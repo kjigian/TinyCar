@@ -95,6 +95,7 @@ function WaitFor($what, $seconds, $test) {
     Start-Sleep -Milliseconds 300
   }
 }
+function Miles { (Get-Content $save -Raw | ConvertFrom-Json).miles } # starts at 123, and the car adds a little by cruising
 # Everything has to be there first, or finding it gone would prove nothing.
 function ExpectAll($when) {
   foreach ($name in $traces.Keys) { if (-not (& $traces[$name])) { throw "$when, this is missing: $name" } }
@@ -107,7 +108,9 @@ function ExpectGone($when, $keepsSave) {
   if ($keepsSave) {
     $left = @(Get-ChildItem $data -Force | ForEach-Object Name)
     if ("$left" -ne 'settings.json') { throw "$when, expected only the save to stay but found: $left" }
-    if ((Get-Content $save -Raw | ConvertFrom-Json).miles -ne 123) { throw "$when, the save was not kept as it was" }
+    $miles = Miles
+    if ([math]::Floor($miles) -ne 123) { throw "$when, the save was not kept as it was: $miles miles" }
+    Write-Host "Save kept, at $miles miles"
   } elseif (Test-Path $data) { throw "$when, the save is still here" }
   if (Test-Path "$data.keep") { throw "$when, a temporary folder is still here" }
   Write-Host "$when`: nothing left$(if ($keepsSave) { ' but the save' })"
@@ -135,7 +138,7 @@ Install
 New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'com.tinycar.app' -Value "`"$($exe.FullName)`"" -Force | Out-Null
 Install
 ExpectAll 'After updating'
-if ((Get-Content $save -Raw | ConvertFrom-Json).miles -ne 123) { throw 'Updating changed the save' }
+if ([math]::Floor((Miles)) -ne 123) { throw "Updating changed the save: $(Miles) miles" }
 Write-Host 'Updated: everything is still there'
 
 # 3. From Windows Settings, which starts the uninstaller without /S. Answer its two questions: OK, then Yes.
