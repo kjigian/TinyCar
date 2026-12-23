@@ -1,0 +1,18 @@
+// The only calls the garage window can make to the rest of the app.
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('garage', {
+  onState: (fn) => ipcRenderer.on('garage-state', (_e, s) => fn(s)),
+  onNotice: (fn) => ipcRenderer.on('garage-notice', (_e, text) => fn(text)),
+  ready: () => ipcRenderer.send('garage-ready'),
+  equip: (slot, id) => ipcRenderer.send('equip', slot, id),
+  seen: (id) => ipcRenderer.send('seen', id),
+  trade: () => ipcRenderer.send('trade'),
+  gift: (item, friendId) => ipcRenderer.send('gift', item, friendId),
+  rename: (name) => ipcRenderer.send('rename', name),
+  join: (code) => ipcRenderer.send('join', code),
+  copyCode: () => ipcRenderer.send('copy-code'),
+  leave: () => ipcRenderer.send('leave'),
+  act: (act, id) => ipcRenderer.send('act', act, id),
+  honkTest: () => ipcRenderer.send('act', 'honk'),
+});

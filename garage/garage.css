@@ -1,0 +1,221 @@
+/* A garage wall: parts hang on pegboard, friends are on a road sign, the car is in the bay below.
+   Bahnschrift is the road-sign lettering that ships with Windows. */
+:root {
+  --ink: #1e1a2b;
+  --board: #2c6e6b;
+  --peg: #22585a;
+  --tag: #ffffff;
+  --road: #45434f;
+  --sign: #0b6b45;
+  --paint: #ffd23f;
+  font: 15px/1.35 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--board); user-select: none; }
+h1, h2, p, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+canvas { image-rendering: pixelated; }
+
+main {
+  height: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  grid-template-rows: minmax(0, 1fr) 236px;
+}
+
+/* ---- pegboard ---- */
+.wall { display: flex; flex-direction: column; min-height: 0; }
+.tabs { display: flex; gap: 4px; padding: 12px 10px 0 18px; }
+.tabs button {
+  flex: 1;
+  padding: 7px 4px 9px;
+  border: 0;
+  border-radius: 7px 7px 0 0;
+  background: #1c4a4c;
+  color: #d5e8e4;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.15;
+  cursor: pointer;
+}
+.tabs button:hover { background: #245a5c; }
+.tabs button[aria-selected="true"] { background: #fff; color: var(--ink); }
+.tabs small { display: block; font-size: 13px; font-weight: 400; }
+.tabs .new { color: var(--paint); font-weight: 600; }
+.tabs [aria-selected="true"] .new { color: #9a5a00; }
+
+.parts {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 12px 8px;
+  padding: 16px 10px 14px 18px;
+  border-top: 4px solid #fff;
+  background: radial-gradient(circle, var(--peg) 2.2px, transparent 2.8px) 0 0 / 20px 20px;
+}
+
+/* Each part hangs from a paper tag in the color of its rarity. */
+.part {
+  position: relative;
+  width: 122px;
+  padding: 6px 4px 0;
+  border: 3px solid transparent;
+  border-radius: 6px;
+  background: rgba(16, 48, 50, 0.45);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.15;
+  color: #fff;
+  cursor: pointer;
+}
+.part canvas { display: block; width: 104px; height: 52px; margin: 0 auto 5px; }
+.part b { display: flex; align-items: center; justify-content: center; min-height: 32px; font-weight: 600; }
+.part em {
+  display: block;
+  margin: 4px -4px 0;
+  padding: 2px 0 3px;
+  border-radius: 0 0 3px 3px;
+  background: var(--rarity);
+  color: var(--rarity-text, #fff);
+  font-style: normal;
+  font-size: 12px;
+}
+.part:hover { background: rgba(16, 48, 50, 0.8); }
+.part.on { background: #fff; color: var(--ink); }
+.part.picked { border-color: var(--paint); }
+.part.missing canvas { filter: brightness(0); opacity: 0.4; }
+.part.missing { color: #c3dcd8; }
+.part.epic:not(.missing), .part.legendary:not(.missing) { box-shadow: 0 0 0 2px var(--rarity); }
+.part.legendary:not(.missing):not(.on) { background: #4a3b12; }
+/* A slow gleam across the legendaries you own. */
+.part.legendary:not(.missing)::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 22px;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 243, 184, 0.6) 50%, transparent 58%) 0 0 / 300% 100%;
+  animation: gleam 3.6s linear infinite;
+}
+@keyframes gleam { from { background-position: 100% 0; } 45%, to { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .part.legendary::after { animation: none; background: none; } }
+.part i {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: #fff;
+  color: var(--ink);
+  font-style: normal;
+  font-weight: 600;
+}
+.part.on i { background: var(--ink); color: #fff; }
+.part i.new { left: 2px; right: auto; background: var(--paint); color: var(--ink); }
+
+/* ---- controls ---- */
+button, input { font: inherit; }
+button:not(.part, [role=tab]) {
+  padding: 6px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: var(--paint);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+button:not(.part, [role=tab]):hover { background: #ffe07a; }
+button:not(.part, [role=tab]):active { transform: translateY(1px); }
+button:disabled { background: #9a98a6; cursor: default; }
+button:disabled:hover { background: #9a98a6; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+input {
+  width: 100%;
+  padding: 6px 8px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  background: #fff;
+  color: var(--ink);
+  text-transform: uppercase;
+  user-select: text;
+}
+input::placeholder { text-transform: none; color: #77748a; }
+
+/* ---- road sign and combo sheet ---- */
+aside { padding: 14px 16px 12px 6px; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.sign {
+  padding: 14px;
+  border-radius: 14px;
+  background: var(--sign);
+  color: #fff;
+  box-shadow: inset 0 0 0 3px var(--sign), inset 0 0 0 6px #fff;
+}
+.sign h2 { font-size: 21px; font-weight: 600; margin: 12px 0 8px; }
+.field { display: block; }
+.field input { margin-top: 3px; }
+.pair { display: flex; gap: 6px; align-items: end; }
+.big { width: 100%; font-size: 17px; margin-bottom: 10px; }
+.code { display: flex; align-items: center; justify-content: space-between; }
+.code output { font-size: 31px; font-weight: 600; letter-spacing: 0.06em; user-select: text; }
+#friends { margin: 8px 0; }
+#friends li { padding: 7px 0; border-top: 2px solid rgba(255, 255, 255, 0.35); }
+#friends b { display: block; font-size: 17px; margin-bottom: 4px; }
+#friends button { padding: 3px 9px; margin-right: 4px; }
+#friends p { padding: 7px 0; }
+.sign .plain { background: none; border-color: #fff; color: #fff; }
+.sign .plain:hover { background: rgba(255, 255, 255, 0.16); }
+
+.sheet { flex: 1 0 auto; padding: 12px 14px; background: #fff; border-radius: 3px; }
+.sheet h2 { font-size: 17px; font-weight: 600; margin-bottom: 5px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font-weight: 400; font-size: 13px; color: #6a6779; padding: 0 0 2px; }
+td { padding: 2px 0; }
+td span { padding: 1px 6px; border-radius: 3px; background: var(--rarity); color: var(--rarity-text, #fff); font-weight: 600; }
+td:last-child, th:last-child { text-align: right; }
+.small { font-size: 13px; color: #6a6779; margin: 6px 0 14px; }
+.sheet li { padding: 3px 0; font-size: 13px; color: #6a6779; }
+.sheet li b { color: var(--ink); font-size: 14px; }
+.sheet li.on b { background: var(--paint); box-shadow: 0 0 0 3px var(--paint); }
+
+/* ---- the bay ---- */
+.bay {
+  grid-column: 1 / -1;
+  position: relative;
+  background: var(--road);
+  color: #fff;
+  border-top: 4px solid var(--ink);
+  display: flex;
+  justify-content: space-between;
+  overflow: hidden;
+}
+#stage { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* Solid enough to read while a legendary move plays behind. */
+.info, .earn { align-self: flex-start; background: rgba(69, 67, 79, 0.9); }
+.info { position: relative; width: 300px; padding: 14px 10px 12px 18px; }
+.info h1 { font-size: 25px; font-weight: 600; line-height: 1.15; }
+.info em { font-style: normal; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: var(--rarity); color: var(--rarity-text, #fff); }
+.info p { margin-top: 5px; }
+.acts { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.earn { position: relative; width: 290px; padding: 14px 16px 6px 14px; }
+progress { width: 100%; height: 14px; margin: 5px 0 10px; appearance: none; border: 2px solid var(--ink); background: #2d2b36; }
+progress::-webkit-progress-bar { background: #2d2b36; }
+progress::-webkit-progress-value { background: var(--paint); }
+.earn button { width: 100%; margin-bottom: 7px; }
+
+#notice {
+  position: fixed;
+  left: 50%;
+  bottom: 248px;
+  transform: translateX(-50%);
+  padding: 8px 16px;
+  background: var(--ink);
+  color: #fff;
+  border-radius: 5px;
+  visibility: hidden;
+}
+#notice.show { visibility: visible; }

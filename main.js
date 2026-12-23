@@ -1,0 +1,442 @@
+// Tiny Car - main process.
+// Owns the see-through strip, the garage window, the tray menu and everything that gets saved.
+const { app, BrowserWindow, Menu, Tray, clipboard, ipcMain, nativeImage, screen } = require('electron');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+const smoke = require('./smoke'); // first: a self-check uses its own save folder
+const input = require('./input');
+const loot = require('./loot');
+const Items = require('./shared/items');
+const updates = require('./updates');
+
+const STRIP_HEIGHT = 300; // room above the car for hops, throws and the race panel
+const TICK_MS = 33;
+
+let win = null;
+let garage = null;
+let tray = null;
+let hiddenByFullscreen = false;
+let convoy = { state: 'off', code: null, people: [] };
+
+// ---------- saving ----------
+const DEFAULTS = {
+  size: 3, // screen pixels per art pixel
+  muted: false,
+  quiet: false,
+  paused: false,
+  hideInFullscreen: true,
+  displayId: null,
+  miles: 0,
+  name: '',
+  convoyCode: null,
+  autoUpdate: true,
+  lastVersion: null,
+  resuming: false, // set while restarting for an update, so a hidden car stays hidden
+  signalServer: null, // { host, port, path, secure } to use your own PeerJS server
+};
+let save = null;
+const saveFile = () => path.join(app.getPath('userData'), 'settings.json');
+
+function load() {
+  let stored = {};
+  try {
+    stored = JSON.parse(fs.readFileSync(saveFile(), 'utf8'));
+  } catch (err) {
+    // First run is normal. A damaged file is kept aside so progress isn't silently lost.
+    if (err.code !== 'ENOENT') {
+      try {
+        fs.copyFileSync(saveFile(), saveFile() + '.damaged');
+      } catch {
+        // Nothing more to do; start fresh.
+      }
+    }
+  }
+  save = loot.repair({ ...DEFAULTS, ...stored });
+  if (!/^[a-z0-9]{8,32}$/.test(save.playerId || '')) save.playerId = crypto.randomBytes(8).toString('hex');
+  if (![2, 3, 4].includes(save.size)) save.size = DEFAULTS.size;
+  save.name = Items.cleanName(save.name);
+  save.convoyCode = Items.cleanCode(save.convoyCode) || null;
+}
+
+function store() {
+  try {
+    const tmp = saveFile() + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(save, null, 2));
+    fs.renameSync(tmp, saveFile());
+  } catch (err) {
+    console.error('Could not save:', err.message);
+  }
+}
+
+// Call after any change: saves it and tells both windows and the menu.
+function changed(patch = {}) {
+  Object.assign(save, patch);
+  store();
+  if (win) win.webContents.send('settings', save);
+  showGarageState();
+  refreshMenu();
+}
+
+const act = (what, id, item) => win && win.webContents.send('action', { act: what, id, item });
+
+function deliver(drops) {
+  if (drops.length && win) win.webContents.send('drops', drops);
+  changed();
+}
+
+// ---------- the strip ----------
+function targetDisplay() {
+  return screen.getAllDisplays().find((d) => d.id === save.displayId) || screen.getPrimaryDisplay();
+}
+
+function stripBounds() {
+  const { x, y, width, height } = targetDisplay().workArea; // excludes the taskbar
+  return { x, y: y + height - STRIP_HEIGHT, width, height: STRIP_HEIGHT };
+}
+
+function placeWindow() {
+  if (win) win.setBounds(stripBounds());
+}
+
+function lockDown(window) {
+  window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  window.webContents.on('will-navigate', (e) => e.preventDefault());
+}
+
+function createStrip() {
+  win = new BrowserWindow({
+    ...stripBounds(),
+    transparent: true,
+    frame: false,
+    hasShadow: false,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    focusable: false, // never steals focus from what you're typing in
+    alwaysOnTop: true,
+    show: false,
+    title: 'Tiny Car',
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, spellcheck: false },
+  });
+  lockDown(win);
+  win.setAlwaysOnTop(true, 'screen-saver');
+  win.setIgnoreMouseEvents(true);
+  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  win.webContents.on('did-finish-load', () => {
+    win.webContents.send('settings', save);
+    applyVisibility();
+  });
+  win.on('closed', () => {
+    win = null;
+    app.quit();
+  });
+}
+
+function applyVisibility() {
+  if (!win) return;
+  const show = !save.paused && !hiddenByFullscreen;
+  if (show && !win.isVisible()) win.showInactive();
+  if (!show && win.isVisible()) win.hide();
+  win.webContents.send('running', show);
+}
+
+// ---------- the garage ----------
+function openGarage() {
+  if (garage) {
+    if (garage.isMinimized()) garage.restore();
+    garage.focus();
+    return;
+  }
+  const area = targetDisplay().workAreaSize;
+  garage = new BrowserWindow({
+    width: Math.min(1160, area.width - 40),
+    height: Math.min(860, area.height - 40),
+    minWidth: 860,
+    minHeight: 560,
+    title: 'Tiny Car garage',
+    backgroundColor: '#2c6e6b',
+    icon: path.join(__dirname, 'assets', 'tray.png'),
+    autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, 'garage', 'preload.js'), spellcheck: false },
+  });
+  garage.setMenu(null);
+  lockDown(garage);
+  garage.loadFile(path.join(__dirname, 'garage', 'index.html'));
+  garage.on('closed', () => {
+    garage = null;
+  });
+}
+
+function showGarageState() {
+  if (!garage) return;
+  garage.webContents.send('garage-state', {
+    look: save.look,
+    owned: save.owned,
+    fresh: save.fresh,
+    combos: save.combos,
+    miles: save.miles,
+    nextDrop: save.nextDrop,
+    dropEvery: loot.DROP_EVERY,
+    extras: loot.totalExtras(save),
+    tradeCost: loot.TRADE_COST,
+    name: save.name,
+    convoy,
+    convoyCode: save.convoyCode,
+  });
+}
+
+const notice = (text) => garage && garage.webContents.send('garage-notice', text);
+
+// ---------- activity ----------
+let lastCursor = { x: -1, y: -1 };
+
+function tick() {
+  if (!win || !win.isVisible()) return;
+  const active = input.poll();
+  const cursor = screen.getCursorScreenPoint();
+  const moved = cursor.x !== lastCursor.x || cursor.y !== lastCursor.y;
+  lastCursor = cursor;
+  if (!active && !moved) return;
+  const b = win.getBounds();
+  win.webContents.send('activity', {
+    x: cursor.x - b.x,
+    y: cursor.y - b.y,
+    // Input happened but the mouse stayed still: a key press, click or scroll.
+    tap: active && !moved,
+    moved,
+  });
+}
+
+function checkFullscreen() {
+  const hide = save.hideInFullscreen && input.fullscreenAppRunning();
+  if (hide !== hiddenByFullscreen) {
+    hiddenByFullscreen = hide;
+    applyVisibility();
+  }
+}
+
+// ---------- menus ----------
+const toggle = (label, key, after) => ({
+  label,
+  type: 'checkbox',
+  checked: save[key],
+  click: () => {
+    changed({ [key]: !save[key] });
+    if (after) after();
+  },
+});
+
+function friendItems({ id, name, visiting, quiet }) {
+  return [
+    { label: `Visit ${name} for 3 minutes`, enabled: !visiting, click: () => act('visit', id) },
+    { label: 'Throw a banana peel', enabled: !quiet && !visiting, click: () => act('peel', id) },
+    { label: 'Bump', enabled: !quiet && !visiting, click: () => act('bump', id) },
+  ];
+}
+
+function buildMenu() {
+  const displays = screen.getAllDisplays();
+  const items = [
+    { label: `${save.miles.toFixed(1)} miles driven`, enabled: false },
+    { label: 'Garage and friends', click: openGarage },
+    { label: 'Race', click: () => act('race') },
+  ];
+  if (convoy.state === 'on' && convoy.people.length) {
+    items.push({ label: 'Friends', submenu: convoy.people.map((p) => ({ label: p.name, submenu: friendItems(p) })) });
+  }
+  items.push(
+    { type: 'separator' },
+    toggle('Hide the car', 'paused', applyVisibility),
+    toggle('Mute', 'muted'),
+    toggle('Quiet mode (no pranks, invites or friends\' moves)', 'quiet'),
+    {
+      label: 'Size',
+      submenu: [['Small', 2], ['Medium', 3], ['Large', 4]].map(([label, size]) => ({
+        label, type: 'radio', checked: save.size === size, click: () => changed({ size }),
+      })),
+    }
+  );
+  if (displays.length > 1) {
+    const current = targetDisplay().id;
+    items.push({
+      label: 'Screen',
+      submenu: displays.map((d, i) => ({
+        label: `${d.label || `Screen ${i + 1}`} (${d.size.width} x ${d.size.height})`,
+        type: 'radio',
+        checked: d.id === current,
+        click: () => {
+          changed({ displayId: d.id });
+          placeWindow();
+        },
+      })),
+    });
+  }
+  items.push(toggle('Hide during fullscreen apps', 'hideInFullscreen', checkFullscreen));
+  if (app.isPackaged) {
+    const { openAtLogin } = app.getLoginItemSettings();
+    items.push({
+      label: 'Start with Windows',
+      type: 'checkbox',
+      checked: openAtLogin,
+      click: () => {
+        app.setLoginItemSettings({ openAtLogin: !openAtLogin });
+        refreshMenu();
+      },
+    });
+  }
+  items.push({ type: 'separator' }, ...updateItems());
+  items.push({ type: 'separator' }, { label: 'Quit', click: () => app.quit() });
+  return Menu.buildFromTemplate(items);
+}
+
+function updateItems() {
+  const version = { label: `Version ${app.getVersion()}`, enabled: false };
+  if (!updates.available()) return [version];
+  const { state, version: next } = updates.status();
+  if (state === 'ready') return [{ label: `Restart to update to ${next}`, click: updates.install }, toggle('Update automatically', 'autoUpdate')];
+  const label = {
+    checking: 'Checking for updates', downloading: `Downloading ${next}`, failed: "Couldn't check for updates. Try again",
+  }[state];
+  return [
+    version,
+    { label: label || 'Check for updates', enabled: state === 'idle' || state === 'failed', click: () => updates.check(true) },
+    toggle('Update automatically', 'autoUpdate', updates.check),
+  ];
+}
+
+function refreshMenu() {
+  if (tray) tray.setContextMenu(buildMenu());
+}
+
+// ---------- requests from the strip and the garage ----------
+const isItem = (id) => typeof id === 'string' && Object.hasOwn(Items.ITEMS, id);
+
+function listen() {
+  ipcMain.on('interactive', (_e, yes) => win && win.setIgnoreMouseEvents(!yes));
+  ipcMain.on('menu', (_e, friendId) => {
+    const friend = convoy.people.find((p) => p.id === friendId);
+    if (tray) tray.popUpContextMenu(friend ? Menu.buildFromTemplate(friendItems(friend)) : buildMenu());
+  });
+  ipcMain.on('drove', (_e, miles) => {
+    if (Number.isFinite(miles) && miles > 0 && miles < 1) deliver(loot.drive(save, miles));
+  });
+  ipcMain.on('convoy', (_e, status) => {
+    convoy = status;
+    showGarageState();
+    refreshMenu();
+  });
+  ipcMain.on('souvenir', (_e, friendId) => {
+    const drop = loot.souvenir(save, String(friendId), new Date().toDateString());
+    if (drop) deliver([drop]);
+    else act('nothing-new');
+  });
+  ipcMain.on('receive', (_e, item, from) => {
+    if (isItem(item)) deliver([{ ...loot.grant(save, item), from: Items.cleanName(from) }]);
+  });
+  ipcMain.on('gave', (_e, item, arrived) => {
+    if (arrived) loot.giveAway(save, item);
+    changed();
+    notice(arrived ? `${Items.ITEMS[item].name} delivered.` : "The gift didn't arrive, so you still have it. Try again in a moment.");
+  });
+
+  ipcMain.on('garage-ready', showGarageState);
+  ipcMain.on('equip', (_e, slot, id) => {
+    if (Items.SLOTS.some((s) => s.id === slot) && loot.equip(save, slot, id)) changed();
+  });
+  ipcMain.on('seen', (_e, id) => {
+    if (!save.fresh.includes(id)) return;
+    changed({ fresh: save.fresh.filter((x) => x !== id) });
+  });
+  ipcMain.on('trade', () => {
+    const got = loot.trade(save);
+    if (!got) return;
+    changed();
+    notice(`You got ${Items.ITEMS[got.item].name}.`);
+  });
+  ipcMain.on('gift', (_e, item, friendId) => {
+    if (isItem(item) && loot.extras(save, item) && convoy.people.some((p) => p.id === friendId)) act('gift', friendId, item);
+  });
+  ipcMain.on('rename', (_e, name) => changed({ name: Items.cleanName(name) }));
+  ipcMain.on('join', (_e, typed) => {
+    const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // nothing that looks like something else
+    const code = typed === null ? Array.from({ length: 6 }, () => letters[crypto.randomInt(letters.length)]).join('') : Items.cleanCode(typed);
+    if (code.length !== 6) return;
+    if (typed === null) clipboard.writeText(code);
+    changed({ convoyCode: code });
+  });
+  ipcMain.on('copy-code', () => save.convoyCode && clipboard.writeText(save.convoyCode));
+  ipcMain.on('leave', () => changed({ convoyCode: null }));
+  ipcMain.on('act', (_e, what, id) => {
+    if (['race', 'honk', 'show-off', 'visit', 'bump', 'peel'].includes(what)) act(what, id);
+  });
+}
+
+// ---------- start ----------
+app.setAppUserModelId('com.tinycar.app');
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); // lets the horn sound
+// Nothing should go online outside a convoy, so Chromium's own background downloads are off.
+app.commandLine.appendSwitch('disable-component-update');
+app.commandLine.appendSwitch('disable-background-networking');
+// That includes the spell checker, which fetches a dictionary for every session it sees.
+app.on('session-created', (s) => {
+  s.setSpellCheckerEnabled(false);
+  if (process.platform !== 'darwin') s.setSpellCheckerLanguages([]);
+});
+// Lets two computers on the same home network find each other directly.
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
+
+if (!app.requestSingleInstanceLock()) {
+  app.quit();
+} else {
+  // Opening the app again brings a hidden car back and opens the garage.
+  app.on('second-instance', () => {
+    if (save.paused) changed({ paused: false });
+    applyVisibility();
+    openGarage();
+  });
+
+  app.whenReady().then(() => {
+    load();
+    const firstRun = !fs.existsSync(saveFile());
+    if (!save.resuming) save.paused = false; // launching it means you want to see it
+    save.resuming = false;
+    const updated = save.lastVersion && save.lastVersion !== app.getVersion();
+    save.lastVersion = app.getVersion();
+    store();
+    tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')));
+    tray.setToolTip('Tiny Car');
+    tray.on('click', () => tray.popUpContextMenu());
+    refreshMenu();
+    listen();
+    createStrip();
+    if (firstRun || smoke.on) openGarage();
+    if (updated) win.webContents.once('did-finish-load', () => setTimeout(() => act('updated', app.getVersion()), 3000));
+    if (smoke.on) smoke.run({ strip: () => win, garage: () => garage, input });
+    else if (updates.available()) {
+      updates.start({
+        onChange: refreshMenu,
+        enabled: () => save.autoUpdate,
+        busy: () => !!garage || hiddenByFullscreen,
+        beforeRestart: () => {
+          save.resuming = true;
+          store();
+        },
+      });
+    }
+
+    for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) {
+      screen.on(event, () => {
+        placeWindow();
+        refreshMenu();
+      });
+    }
+    setInterval(tick, TICK_MS);
+    setInterval(checkFullscreen, 1000);
+  });
+
+  app.on('window-all-closed', () => app.quit());
+}

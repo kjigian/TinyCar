@@ -1,0 +1,20 @@
+// The only calls the desktop strip can make to the rest of the app.
+const { contextBridge, ipcRenderer } = require('electron');
+
+const on = (channel) => (fn) => ipcRenderer.on(channel, (_e, data) => fn(data));
+
+contextBridge.exposeInMainWorld('desk', {
+  onSettings: on('settings'),
+  onActivity: on('activity'),
+  onRunning: on('running'),
+  onDrops: on('drops'),
+  onAction: on('action'),
+  setInteractive: (yes) => ipcRenderer.send('interactive', yes),
+  openMenu: (friendId) => ipcRenderer.send('menu', friendId),
+  drove: (miles) => ipcRenderer.send('drove', miles),
+  convoy: (status) => ipcRenderer.send('convoy', status),
+  equip: (item) => ipcRenderer.send('equip', item.split('.')[0], item),
+  souvenir: (friendId) => ipcRenderer.send('souvenir', friendId),
+  receive: (item, from) => ipcRenderer.send('receive', item, from),
+  gave: (item, arrived) => ipcRenderer.send('gave', item, arrived),
+});

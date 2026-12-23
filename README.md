@@ -1,0 +1,95 @@
+# Tiny Car
+
+A little car that drives along the bottom of your screen. Typing and clicking give it gas,
+driving earns new parts, and friends can join your road.
+
+**Get it:** download `Tiny-Car-Setup.exe` from the latest release and run it. Windows warns about it
+once because it isn't signed: choose More info, then Run anyway. After that it updates itself.
+
+## Playing
+
+- **Type or click anywhere:** gas
+- **Hover the car:** speed and miles. **Click it:** honk. **Drag it:** pick up, drop or throw
+- **Epic and legendary parts:** each has its own move when you honk. Wear several and they take turns.
+  Legendary moves fill the whole screen, and the car stops for them; pick it up to cut one short
+- **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
+- **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
+  Click a new part while it's being shown off to put it on
+- **Garage:** 69 parts to find, 14 combos, and 3 spares trade for a part you don't have
+
+| Rarity | Per crate | Parts |
+| --- | --- | --- |
+| Common | 49% | 19 |
+| Uncommon | 29% | 16 |
+| Rare | 15% | 13 |
+| Epic | 5% | 10 |
+| Legendary | 2% | 6 |
+| Souvenir | visits only | 5 |
+
+After 24 crates in a row without an epic or better, the next one has one.
+
+It dozes off after 3 minutes without input and hides while a fullscreen app is running.
+
+## Friends
+
+Open the garage and start a convoy, then send friends the 6-character code. Up to 8 cars.
+
+- **Quiet mode:** no pranks, race invites or friends' moves on your screen
+- **Click a friend's car:** bump it. **Right-click:** visit, throw a banana peel
+- **Visit:** your car spends 3 minutes on their screen and brings home a souvenir, once a day
+  per friend
+- **Race:** click the panel to shift while the bar is in the green. Last place wears the cone for
+  10 minutes. Racing alone puts you up against Toad
+
+## What it sees and sends
+
+It asks Windows when the last input happened and where the mouse is. It has no keyboard hook, so
+it never learns which key was pressed.
+
+It goes online for two things:
+
+- **Updates.** The installed app asks GitHub for a new version when it starts and every 3 hours. Turn
+  this off with "Update automatically" in the menu.
+- **Convoys.** PeerJS's free public server introduces the computers, Google's STUN server helps them
+  find a path, and then they talk directly, or through a PeerJS relay when a network blocks that.
+  Friends receive your car's position, parts and name, and could look up your IP address, so share
+  codes only with people you know. The convoy is rejoined next time you open the app unless you
+  leave it.
+
+Everything is saved in `%APPDATA%\Tiny Car\settings.json`. To use your own PeerJS server, quit the
+app and set `"signalServer": { "host": "...", "port": 443, "path": "/", "secure": true }` there, on
+every friend's computer.
+
+## Code
+
+| File | What it does |
+| --- | --- |
+| `shared/items.js` | Every part, its rarity, and the combos |
+| `loot.js` | Drops, trades, gifts, souvenirs |
+| `main.js` | Windows, tray menu, saving |
+| `updates.js` | Finds, downloads and installs new versions |
+| `smoke.js`, `tests/windows.ps1` | The check every version passes on Windows before it ships |
+| `input.js` | "Was there any input?" and the fullscreen check |
+| `renderer/sprites.js` | Pixel art |
+| `renderer/world.js` | Cars: driving, how each part behaves, drawing |
+| `renderer/moves.js` | Signature moves for epics |
+| `renderer/legends.js` | Full-screen moves and always-on effects for legendaries |
+| `renderer/crates.js` | How crates arrive, open and show off what's inside |
+| `renderer/game.js` | The strip: friends, visits, pranks |
+| `renderer/net.js` | Convoy connections |
+| `renderer/race.js` | Drag races |
+| `garage/` | The garage window |
+
+To add a part, add a line in `shared/items.js` and its art in `renderer/sprites.js`.
+An epic also needs a move in `renderer/moves.js`, and a legendary one in `renderer/legends.js`.
+
+`npm install`, then `npm start` to run and `npm test` to test. `npm run build` makes the installer,
+but only on Windows.
+
+## Shipping an update
+
+Raise `version` in `package.json` and push to `main`. GitHub builds the installer, installs it on a
+Windows machine, checks that it runs, and publishes it. Installed copies pick it up by themselves:
+they download it in the background and install it once the computer has been idle for 3 minutes.
+
+Pushing without raising the version builds and checks, but publishes nothing.

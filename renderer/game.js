@@ -1,0 +1,674 @@
+// The desktop strip: your car, your friends' cars, crates, visits, peels and races.
+(() => {
+  const FPS = 30;
+  const CRUISE = 45; // px per second when nobody is typing
+  const BOOST = 340; // extra speed at full gas
+  const NAP_AFTER = 180; // seconds without input before the car parks and dozes
+  const PX_PER_MILE = 10000;
+  const VISIT_SECONDS = 180;
+  const CONE_SECONDS = 600;
+  const POKE_GAP = 1.5; // seconds between bumps or peels, sent or received
+
+  const cv = document.getElementById('road');
+  const world = new World(cv);
+  window.addEventListener('resize', () => world.resize());
+  world.resize();
+
+  const mine = new Car(world);
+  const friends = new Map(); // id -> Car, with .target from their latest update
+  let prefs = { muted: false, quiet: false, miles: 0 };
+  let convoy = null;
+  let unsaved = 0;
+  let sinceInput = 0;
+  let running = true;
+  let interactive = false;
+  let held = null;
+  let peels = [];
+  let visit = null; // { id, name, phase: 'leaving' | 'there', left }
+  let race = null;
+  let invite = null; // { race, name, until, host, who }
+  let coneLeft = 0;
+  let sendIn = 0;
+  let lastPoke = -99;
+  let moveTurn = -1;
+  const gifts = new Map(); // gift id -> item, until the friend confirms
+
+  const rand = (n) => Math.floor(Math.random() * n);
+  const newId = () => Array.from({ length: 12 }, () => rand(16).toString(16)).join('');
+  const sound = (make) => !prefs.muted && make();
+  const home = () => !visit || visit.phase === 'leaving';
+  const crates = new Crates(world, mine, {
+    ready: () => !visit && !race,
+    sound,
+    onOpen: () => !mine.airborne && home() && mine.hop(200),
+    onFound: (item) => send({ t: 'fx', kind: 'found', item }),
+  });
+  const person = (id) => convoy && convoy.people.get(id);
+
+  // ---------- your car ----------
+  function honk(car, own) {
+    const horn = car.look.horn;
+    const [bg, fg] = own ? ['#ffffff', Sprites.INK] : ['#ffd23f', Sprites.INK];
+    car.say(Sound.word(horn), 0.9, bg, fg);
+    if (own || !prefs.quiet) sound(() => Sound.horn(horn, own ? 1 : 0.5));
+    if (car.look.topper === 'topper.duck') car.duckUntil = world.time + 0.25;
+    if (car.combos.has('quack')) {
+      sound(() => {
+        Sound.quack(0.3);
+        Sound.quack(0.5);
+      });
+    }
+    if (car.combos.has('party')) world.confetti(car.cx, car.y + car.h, 30);
+    if (own) send({ t: 'fx', kind: 'honk' });
+    if (own && car.combos.has('stampede')) car.v += 320;
+  }
+
+  // Epics and legendaries each have a move. Wearing several plays them one after another.
+  function showOff() {
+    const parts = mine.bigParts;
+    if (!parts.length || mine.move) return false;
+    const id = parts[(moveTurn += 1) % parts.length];
+    mine.startMove(id);
+    sound(() => Sound.move(id));
+    send({ t: 'fx', kind: 'move', item: id });
+    return true;
+  }
+
+  function bonk() {
+    mine.v += 240;
+    if (!mine.airborne) mine.hop(260);
+    mine.say('BONK!', 1, '#ffb3a8');
+    send({ t: 'fx', kind: 'bonk' });
+  }
+
+  function send(msg) {
+    return convoy ? convoy.send(msg) : false;
+  }
+
+  // ---------- convoy ----------
+  function convoyChanged() {
+    for (const [id, who] of convoy.people) {
+      const car = friends.get(id);
+      if (!car) {
+        const fresh = new Car(world, who.look);
+        fresh.x = -world.margin;
+        fresh.id = id;
+        friends.set(id, fresh);
+        fresh.say(`${who.name} JOINED`, 3);
+      } else if (JSON.stringify(car.look) !== JSON.stringify(who.look)) {
+        car.setLook(who.look);
+      }
+    }
+    for (const id of friends.keys()) {
+      if (convoy.people.has(id)) continue;
+      friends.delete(id);
+      if (visit && visit.id === id) comeHome(false);
+      if (race && race.phase !== 'done') race.players = race.players.filter((p) => p.id !== id || p.ms);
+    }
+    desk.convoy({
+      state: convoy.state,
+      code: convoy.code,
+      people: [...convoy.people.values()].map(({ id, name }) => {
+        const t = friends.get(id) && friends.get(id).target;
+        return { id, name, visiting: !!(t && t.visit), quiet: !!(t && t.quiet) };
+      }),
+    });
+  }
+
+  function heard(msg, who) {
+    const car = friends.get(who.id);
+    if (!car) return;
+    switch (msg.t) {
+      case 's': {
+        const before = car.target;
+        if (!before || before.away) car.x = msg.u * world.ring - world.margin;
+        car.target = msg;
+        car.lifted = msg.held;
+        car.napping = msg.nap;
+        car.cone = msg.cone;
+        if (!before || before.quiet !== msg.quiet || before.visit !== msg.visit) {
+          if (msg.visit === convoy.me.id && before && !before.visit) car.say(`${who.name} CAME TO VISIT`, 4, '#8df0a8');
+          convoyChanged();
+        }
+        break;
+      }
+      case 'fx':
+        if (msg.kind === 'honk') honk(car, false);
+        else if (msg.kind === 'backfire') car.backfire(false);
+        else if (msg.kind === 'move') {
+          if (!prefs.quiet && Object.values(car.look).includes(msg.item) && car.startMove(msg.item)) sound(() => Sound.move(msg.item, 0.5));
+        } else if (msg.kind === 'found') {
+          const { name, rarity } = Items.ITEMS[msg.item];
+          const { color, darkText } = Items.RARITY[rarity];
+          car.say(`${who.name} FOUND ${rarity === 'epic' ? 'AN EPIC' : 'A LEGENDARY'}: ${name}`.toUpperCase(), 6, color, darkText ? Sprites.INK : '#ffffff');
+          world.confetti(car.cx, car.y + car.h, 40);
+        }
+        else if (msg.kind === 'bonk') car.say('BONK!', 1, '#ffb3a8');
+        else if (msg.kind === 'slip') car.say('WHOA!', 1.2, '#ffd23f');
+        else car.say('MISSED!', 1.2, '#8df0a8');
+        break;
+      case 'poke':
+        if (prefs.quiet || !home() || world.time - (car.pokedAt || -99) < POKE_GAP * 0.7) break;
+        car.pokedAt = world.time;
+        if (msg.kind === 'bump') bonk();
+        else dropPeel(who.name);
+        break;
+      case 'gift':
+        desk.receive(msg.item, who.name);
+        send({ t: 'thanks', gift: msg.gift, to: who.id });
+        break;
+      case 'thanks':
+        if (gifts.has(msg.gift)) {
+          desk.gave(gifts.get(msg.gift), true);
+          gifts.delete(msg.gift);
+          mine.say(`${who.name} GOT IT`, 2.5, '#8df0a8');
+        }
+        break;
+      case 'race-ask':
+        if (prefs.quiet || race || invite || !home()) break;
+        invite = { race: msg.race, name: who.name, until: world.time + 11 };
+        break;
+      case 'race-in':
+        if (invite && invite.host && invite.race === msg.race && !invite.who.includes(who.id)) {
+          invite.who.push(who.id);
+          if (invite.who.length > convoy.people.size) startRace();
+        }
+        break;
+      case 'race-go':
+        if (invite && invite.race === msg.race && invite.accepted && msg.who.includes(convoy.me.id)) {
+          beginRace(msg.race, msg.who);
+        } else if (invite && invite.race === msg.race) {
+          invite = null; // started without us
+        }
+        break;
+      case 'race-at':
+        if (race && race.id === msg.race) race.heard(who.id, msg.p, msg.ms);
+        break;
+      default:
+    }
+  }
+
+  function broadcast(dt) {
+    sendIn -= dt;
+    if (sendIn > 0 || !convoy || convoy.state !== 'on') return;
+    sendIn = running ? 0.12 : 2;
+    send({
+      t: 's',
+      u: clamp((mine.x + world.margin) / world.ring, 0, 1),
+      y: mine.y,
+      v: mine.v / world.ring,
+      tilt: mine.tilt,
+      held: mine.lifted,
+      nap: mine.napping,
+      cone: mine.cone,
+      quiet: prefs.quiet,
+      away: !running,
+      visit: visit && visit.phase === 'there' ? visit.id : null,
+    });
+  }
+
+  // Friends' cars glide between updates instead of jumping.
+  function followFriend(car, dt) {
+    const t = car.target;
+    if (!t || t.away) return;
+    car.tilt += (t.tilt - car.tilt) * Math.min(1, dt * 14);
+    if (t.visit) {
+      const hostCar = t.visit === convoy.me.id ? mine : friends.get(t.visit);
+      car.hidden = !hostCar || hostCar.hidden || (hostCar === mine && !home());
+      if (car.hidden) return;
+      const queue = [...friends.values()].filter((c) => c.target && c.target.visit === t.visit).sort((a, b) => (a.id < b.id ? -1 : 1));
+      const goal = hostCar.x - (queue.indexOf(car) + 1) * (car.w + 10 * world.S);
+      const was = car.x;
+      if (Math.abs(goal - car.x) > world.W * 0.6) car.x = goal;
+      car.x += (goal - car.x) * Math.min(1, dt * 3);
+      car.v = clamp((car.x - was) / dt, -500, 500);
+      car.y += (0 - car.y) * Math.min(1, dt * 12);
+      car.airborne = false;
+      return;
+    }
+    car.hidden = false;
+    const { ring, margin } = world;
+    car.v = t.v * ring;
+    car.x += car.v * dt;
+    t.u += t.v * dt;
+    let gap = (t.u % 1) * ring - margin - car.x;
+    if (gap > ring / 2) gap -= ring;
+    if (gap < -ring / 2) gap += ring;
+    car.x += gap * Math.min(1, dt * 7);
+    if (car.x > world.W + 30) car.x -= ring;
+    if (car.x < -margin) car.x += ring;
+    const wasUp = car.y;
+    car.y += (t.y - car.y) * Math.min(1, dt * 16);
+    car.airborne = car.y > 3;
+    if (wasUp > 3 && car.y <= 3) car.squash(300);
+  }
+
+  // Cruising cars drift toward the friend ahead, so convoys bunch up on their own.
+  function convoyPull() {
+    let best = Infinity;
+    for (const car of friends.values()) {
+      if (!car.target || car.target.away || car.hidden || car.target.visit) continue;
+      const ahead = (car.x - mine.x + world.ring) % world.ring;
+      if (ahead < world.ring / 2) best = Math.min(best, ahead - mine.w);
+    }
+    if (best === Infinity) return 0;
+    const want = 10 * world.S;
+    return clamp((best - want) * 0.25, -25, 30);
+  }
+
+  // ---------- visits ----------
+  function goVisit(id) {
+    const who = person(id);
+    const car = friends.get(id);
+    if (!who || visit || race) return;
+    if (!car || !car.target || car.target.visit || car.target.away) {
+      mine.say(`${who.name} IS OUT`, 2, '#ffb3a8');
+      return;
+    }
+    visit = { id, name: who.name, phase: 'leaving', left: VISIT_SECONDS };
+    mine.say(`OFF TO ${who.name}`, 3, '#8df0a8');
+  }
+
+  function comeHome(finished) {
+    if (!visit) return;
+    const { id, phase } = visit;
+    visit = null;
+    if (phase === 'leaving') return;
+    mine.x = -world.margin + 10;
+    mine.y = 0;
+    mine.v = 260;
+    mine.airborne = false;
+    mine.say('HOME AGAIN', 3);
+    if (finished) desk.souvenir(id);
+  }
+
+  // ---------- banana peels ----------
+  function dropPeel(name) {
+    let x = mine.x + mine.w + 150 + mine.v * 0.5;
+    if (x > world.W - 20) x = world.W * 0.25;
+    peels.push({ x, y: world.H * 0.7, vy: 0, age: 0 });
+    mine.say(`${name} THREW A PEEL`, 1.6, '#ffd23f');
+  }
+
+  function stepPeels(dt) {
+    for (const p of peels) {
+      p.age += dt;
+      p.vy -= 1300 * dt;
+      p.y = Math.max(0, p.y + p.vy * dt);
+      if (p.y > 0 || mine.y > 12 || !home() || mine.lifted) continue;
+      if (mine.x + mine.w > p.x && mine.x < p.x + 9 * world.S) {
+        p.age = 99;
+        if (mine.look.wheels === 'wheels.hover') {
+          mine.say('MISSED!', 1.2, '#8df0a8');
+          send({ t: 'fx', kind: 'dodge' });
+        } else {
+          mine.slip = 1.4;
+          mine.say('WHOA!', 1.2, '#ffd23f');
+          world.emit({ x: p.x, y: 4, vx: -120, vy: 260, fall: 700, life: 1.4, art: Sprites.peel, front: true });
+          send({ t: 'fx', kind: 'slip' });
+        }
+      }
+    }
+    peels = peels.filter((p) => p.age < 30);
+  }
+
+  function poke(kind, id) {
+    const car = friends.get(id);
+    if (!car || !car.target || world.time - lastPoke < POKE_GAP) return;
+    if (car.target.quiet) {
+      car.say('QUIET MODE', 1.2);
+      return;
+    }
+    lastPoke = world.time;
+    send({ t: 'poke', kind, to: id });
+  }
+
+  // ---------- races ----------
+  function askRace() {
+    if (race || invite || !home()) return;
+    if (convoy && convoy.state === 'on' && convoy.people.size) {
+      invite = { race: newId(), host: true, who: [convoy.me.id], until: world.time + 11 };
+      send({ t: 'race-ask', race: invite.race });
+    } else {
+      beginRace(newId(), []);
+    }
+  }
+
+  function startRace() {
+    const { race: id, who } = invite;
+    if (who.length > 1) send({ t: 'race-go', race: id, who });
+    beginRace(id, who);
+  }
+
+  function beginRace(id, who) {
+    invite = null;
+    const me = { id: 'me', name: prefs.name || 'YOU', look: mine.look };
+    const players = [me];
+    for (const other of who) {
+      const p = person(other);
+      if (p) players.push({ ...p });
+    }
+    // Nobody to race? Toad always turns up.
+    if (players.length === 1) {
+      players.push({
+        id: 'toad', name: 'TOAD', bot: 13.4 + Math.random() * 3,
+        look: { ...Items.STARTER, body: 'body.midnight', wheels: 'wheels.monster' },
+      });
+    }
+    race = new Race(world, id, players, 'me', {
+      sound,
+      onProgress: (p, ms) => send({ t: 'race-at', race: id, p, ms }),
+      onEnd: () => {
+        if (race.lost) coneLeft = CONE_SECONDS;
+        else if (race.won) {
+          coneLeft = 0;
+          world.confetti(mine.cx, mine.y + mine.h, 40);
+        }
+        race = null;
+      },
+    });
+  }
+
+  // ---------- pointer ----------
+  function friendAt(x, y) {
+    for (const car of [...friends.values()].reverse()) {
+      if (car.target && !car.target.away && !car.hidden && car.hit(x, y, 3)) return car;
+    }
+    return null;
+  }
+
+  const signBox = () => ({ x: world.W - 150 * (world.S / 3) - 20, w: 150 * (world.S / 3), h: 46 * world.S });
+
+  // What the mouse is over, if anything of ours. Everything else belongs to the window behind.
+  function under(x, y) {
+    if (race && race.hit(x, y)) return { kind: 'race' };
+    if (race) return null;
+    if (home() && mine.hit(x, y)) return { kind: 'mine' };
+    if (!race && crates.hit(x, y)) return { kind: 'prize' };
+    const crate = crates.current;
+    if (crate && x > crate.x - 6 && x < crate.x + 16 * world.S + 6 && Math.abs(world.H - y - crate.y - 7 * world.S) < 11 * world.S) {
+      return { kind: 'crate' };
+    }
+    const car = friendAt(x, y);
+    if (car) return { kind: 'friend', car };
+    if (!home()) {
+      const s = signBox();
+      if (x > s.x && x < s.x + s.w && y > world.H - s.h) return { kind: 'sign' };
+    }
+    return null;
+  }
+
+  cv.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    const over = under(e.clientX, e.clientY);
+    if (!over) return;
+    if (over.kind === 'race') return race.click();
+    if (over.kind === 'crate') return crates.open();
+    if (over.kind === 'prize') {
+      crates.show.worn = true;
+      crates.show.isNew = false;
+      crates.show.t = Math.max(crates.show.t, crates.show.length - 1.6);
+      return desk.equip(crates.show.item);
+    }
+    if (over.kind === 'sign') return comeHome(false);
+    if (over.kind === 'friend') return poke('bump', over.car.id);
+    cv.setPointerCapture(e.pointerId);
+    held = {
+      dx: e.clientX - mine.x, dy: world.H - e.clientY - mine.y, startX: e.clientX, startY: e.clientY, trail: [],
+    };
+  });
+
+  cv.addEventListener('pointermove', (e) => {
+    world.pointer.x = e.clientX;
+    world.pointer.y = e.clientY;
+    if (!held) return;
+    if (!mine.lifted && Math.hypot(e.clientX - held.startX, e.clientY - held.startY) > 6 && !(visit && visit.phase === 'leaving')) {
+      mine.lifted = true;
+      mine.move = mine.pose = null; // picking the car up ends its move
+    }
+    if (!mine.lifted) return;
+    mine.x = clamp(e.clientX - held.dx, -mine.w / 2, world.W - mine.w / 2);
+    mine.y = clamp(world.H - e.clientY - held.dy, 0, world.H - mine.h);
+    const now = performance.now();
+    held.trail.push({ t: now, x: mine.x, y: mine.y });
+    while (held.trail.length > 2 && now - held.trail[0].t > 100) held.trail.shift();
+  });
+
+  function letGo() {
+    if (!held) return;
+    const { trail } = held;
+    held = null;
+    if (!mine.lifted) {
+      if (invite && !invite.host && !invite.accepted) {
+        invite.accepted = true;
+        invite.until = world.time + 14;
+        send({ t: 'race-in', race: invite.race });
+        return;
+      }
+      honk(mine, true);
+      if (!showOff() && !mine.airborne && !mine.move) mine.hop(280);
+      return;
+    }
+    mine.lifted = false;
+    const a = trail[0];
+    const b = trail[trail.length - 1];
+    const dt = a && b ? (b.t - a.t) / 1000 : 0;
+    const flung = dt > 0 && performance.now() - b.t < 80; // a pause before letting go is just a drop
+    mine.v = flung ? clamp((b.x - a.x) / dt, -1400, 1400) : 0;
+    mine.vy = flung ? clamp((b.y - a.y) / dt, -900, 800) : 0;
+    mine.airborne = true;
+  }
+  cv.addEventListener('pointerup', letGo);
+  cv.addEventListener('pointercancel', letGo);
+  cv.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    const over = under(e.clientX, e.clientY);
+    if (!over) return;
+    if (over.kind === 'friend') desk.openMenu(over.car.id);
+    else desk.openMenu(null);
+  });
+
+  // ---------- simulation ----------
+  function step(dt) {
+    world.step(dt);
+    sinceInput += dt;
+    mine.gas *= Math.exp(-dt / 1.4);
+    mine.napping = sinceInput > NAP_AFTER && !race;
+    coneLeft = Math.max(0, coneLeft - dt);
+    mine.cone = coneLeft > 0;
+
+    if (visit && visit.phase === 'there') {
+      visit.left -= dt;
+      if (visit.left <= 0) comeHome(true);
+    } else {
+      const leaving = visit && visit.phase === 'leaving';
+      const still = mine.napping || (held && !mine.lifted) || crates.opening || mine.onStage;
+      let target = still ? 0 : CRUISE + BOOST * mine.gas;
+      if (leaving) target = 520;
+      else if (!still && mine.gas < 0.25) target += convoyPull();
+      const from = mine.x;
+      if (mine.drive(dt, target) === 'backfire') {
+        mine.backfire(true);
+        send({ t: 'fx', kind: 'backfire' });
+      }
+      if (!mine.lifted && !mine.airborne) {
+        const travelled = Math.abs(mine.x - from) / PX_PER_MILE;
+        unsaved += travelled;
+      }
+      const popping = mine.look.exhaust === 'exhaust.confetti' && mine.speed > 0.55;
+      if (popping && !mine.popped) world.confetti(mine.x, mine.y + 20, 22);
+      mine.popped = mine.speed > (mine.popped ? 0.3 : 0.55);
+      if (!mine.lifted) {
+        if (mine.x > world.W + 30) {
+          if (leaving) visit.phase = 'there';
+          else mine.x -= world.ring;
+        }
+        if (mine.x < -world.margin) mine.x += world.ring;
+      }
+      if (!race) mine.react(dt);
+    }
+
+    for (const car of friends.values()) {
+      if (!car.target || car.target.away) continue;
+      followFriend(car, dt);
+      if (!car.hidden) car.react(dt);
+    }
+    if (!race) crates.step(dt);
+    stepPeels(dt);
+    if (race) race.step(dt);
+    if (invite && world.time > invite.until) {
+      if (invite.host) startRace();
+      else invite = null;
+    }
+    broadcast(dt);
+  }
+
+  // ---------- drawing ----------
+  function draw() {
+    world.clear();
+    const { g, unit, S } = world;
+    const ground = cv.height;
+    world.drawBits(false);
+
+    for (const p of peels) world.stamp(Sprites.peel, world.snap(p.x), ground - world.snap(p.y) - 6 * unit);
+    const racing = (id) => race && race.players.some((p) => p.id === id); // they're in the race panel
+    const onRoad = (car) => car.target && !car.target.away && !car.hidden && !racing(car.id);
+    for (const car of friends.values()) if (onRoad(car)) car.draw();
+    if (!race) crates.draw();
+    if (home() && !race) mine.draw();
+    world.drawBits(true);
+
+    // Labels last, on top of every car.
+    const { x: mx, y: my } = world.pointer;
+    for (const car of friends.values()) {
+      if (!onRoad(car)) continue;
+      const who = person(car.id);
+      if (!car.drawNote() && who && car.hit(mx, my, 3)) {
+        world.tag(who.name, car.cx, car.y + (car.roof || car.h) + 3 * S);
+      }
+      if (car.napping) car.drawSnore();
+    }
+    if (race) {
+      // The panel says everything during a race.
+    } else if (home()) {
+      if (invite) {
+        const left = Math.ceil(invite.until - world.time);
+        const text = invite.host ? `RACE STARTS IN ${Math.max(1, left)}` : invite.accepted ? "YOU'RE IN" : `RACE ${invite.name}? CLICK ME`;
+        world.tag(text, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S, '#ffd23f');
+      } else if (!mine.drawNote()) {
+        if (!held && mine.hit(mx, my)) {
+          const mph = Math.round((Math.abs(mine.v) * 3600) / PX_PER_MILE);
+          world.tag(`${mph} MPH   ${(prefs.miles + unsaved).toFixed(1)} MI`, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S);
+        } else if (mine.napping && mine.v === 0) mine.drawSnore();
+      }
+    } else {
+      const s = signBox();
+      const left = Math.max(0, Math.ceil(visit.left));
+      const clock = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+      const cx = s.x + s.w / 2;
+      // Tall enough for friends to drive underneath.
+      for (let i = 1; i <= 4; i++) world.stamp(Sprites.post, world.snap(cx) - unit, ground - i * 8 * unit);
+      world.tag(`AT ${visit.name}'S ${clock}`, cx, 30 * S, '#2f8f5b', '#ffffff');
+      const inside = mx > s.x && mx < s.x + s.w && my > world.H - s.h;
+      if (inside) world.tag('CLICK TO COME BACK EARLY', cx, 43 * S);
+    }
+    if (!race) crates.drawShow();
+    g.globalAlpha = 1;
+    if (race) race.draw();
+  }
+
+  // ---------- loop ----------
+  let prev = performance.now();
+  let timer = null;
+
+  function frame() {
+    clearTimeout(timer);
+    const now = performance.now();
+    const dt = clamp((now - prev) / 1000, 0.001, 0.1); // never zero: driving divides by it
+    prev = now;
+    step(dt);
+    draw();
+
+    const over = held ? { kind: 'mine' } : under(world.pointer.x, world.pointer.y);
+    if (!!over !== interactive) {
+      interactive = !!over;
+      desk.setInteractive(interactive);
+    }
+    cv.style.cursor = !over ? 'default' : over.kind === 'mine' ? (mine.lifted ? 'grabbing' : 'grab') : 'pointer';
+    if (unsaved > 0.05) {
+      desk.drove(unsaved);
+      prefs.miles += unsaved;
+      unsaved = 0;
+    }
+    const resting = mine.napping && mine.v === 0 && !mine.airborne && !world.bits.length && !friends.size && !crates.queue.length && !crates.show && !mine.move;
+    timer = setTimeout(frame, 1000 / (resting ? 6 : FPS));
+  }
+
+  // While hidden behind a fullscreen app, friends just see this car as away.
+  setInterval(() => !running && broadcast(1), 1000);
+
+  function setRunning(on) {
+    running = on;
+    sendIn = 0;
+    clearTimeout(timer);
+    if (running) {
+      prev = performance.now();
+      frame();
+    }
+  }
+
+  // ---------- messages from the main process ----------
+  desk.onSettings((s) => {
+    world.S = s.size;
+    prefs = { muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name };
+    if (JSON.stringify(Items.cleanLook(s.look)) !== JSON.stringify(mine.look)) mine.setLook(s.look);
+    const me = { id: s.playerId, name: s.name || 'FROG', look: mine.look };
+    if (!convoy) {
+      convoy = new Convoy({ me, server: s.signalServer, onChange: () => convoyChanged(), onMessage: heard });
+    } else if (JSON.stringify(convoy.me) !== JSON.stringify(me)) {
+      convoy.update(me);
+    }
+    if ((s.convoyCode || null) !== convoy.code) {
+      if (s.convoyCode) convoy.join(s.convoyCode);
+      else convoy.leave();
+    }
+  });
+  desk.onDrops((drops) => crates.add(drops));
+  desk.onRunning(setRunning);
+  desk.onAction(({ act, id, item }) => {
+    if (act === 'race') askRace();
+    else if (act === 'honk') honk(mine, true);
+    else if (act === 'show-off') showOff();
+    else if (act === 'visit') goVisit(id);
+    else if (act === 'home') comeHome(false);
+    else if (act === 'bump' || act === 'peel') poke(act, id);
+    else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
+    else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);
+    else if (act === 'gift') {
+      const gift = newId();
+      gifts.set(gift, item);
+      if (!send({ t: 'gift', item, gift, to: id })) {
+        gifts.delete(gift);
+        desk.gave(item, false);
+        return;
+      }
+      setTimeout(() => {
+        if (gifts.delete(gift)) desk.gave(item, false);
+      }, 8000);
+    }
+  });
+  desk.onActivity((a) => {
+    const wasNapping = mine.napping;
+    sinceInput = 0;
+    if (!held) {
+      world.pointer.x = a.x;
+      world.pointer.y = a.y;
+    }
+    if (a.tap) mine.gas += (1 - mine.gas) * 0.16;
+    else if (mine.gas < 0.3) mine.gas += (0.3 - mine.gas) * 0.04;
+    if (wasNapping && running) {
+      if (!mine.airborne && home()) mine.hop(220);
+      frame();
+    }
+  });
+})();

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Tiny Car garage</title>
+<link rel="stylesheet" href="garage.css">
+</head>
+<body>
+<main>
+  <section class="wall" aria-label="Parts">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Kinds of part"></div>
+    <div class="parts" id="parts" role="tabpanel"></div>
+  </section>
+
+  <aside>
+    <section class="sign" aria-label="Friends">
+      <label class="field">Your name
+        <input id="name" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Frog">
+      </label>
+
+      <div id="solo">
+        <h2>Drive with friends</h2>
+        <button class="big" id="start">Start a convoy</button>
+        <form id="joinForm">
+          <label class="field">Or type a friend's code
+            <span class="pair">
+              <input id="code" maxlength="6" autocomplete="off" spellcheck="false">
+              <button id="join" disabled>Join</button>
+            </span>
+          </label>
+        </form>
+      </div>
+
+      <div id="together" hidden>
+        <h2 id="status" role="status"></h2>
+        <div class="code"><output id="shownCode"></output><button id="copy">Copy</button></div>
+        <ul id="friends"></ul>
+        <button class="plain" id="leave">Leave convoy</button>
+      </div>
+    </section>
+
+    <section class="sheet" aria-label="Collection">
+      <h2 id="foundTitle"></h2>
+      <table>
+        <thead><tr><th>Rarity</th><th>Per crate</th><th>Found</th></tr></thead>
+        <tbody id="odds"></tbody>
+      </table>
+      <p class="small">24 crates in a row without an epic or better? The next one has one.</p>
+      <h2 id="comboTitle"></h2>
+      <ul id="combos"></ul>
+    </section>
+  </aside>
+
+  <section class="bay" aria-label="Your car">
+    <canvas id="stage"></canvas>
+    <div class="info">
+      <h1 id="itemName"></h1>
+      <p id="itemNote"></p>
+      <div class="acts" id="itemActs"></div>
+    </div>
+    <div class="earn">
+      <p id="nextText"></p>
+      <progress id="next" max="1" value="0"></progress>
+      <button id="trade"></button>
+      <button id="race">Race</button>
+    </div>
+  </section>
+</main>
+<p id="notice" role="status"></p>
+<script src="../shared/items.js"></script>
+<script src="../renderer/sprites.js"></script>
+<script src="../renderer/world.js"></script>
+<script src="../renderer/moves.js"></script>
+<script src="../renderer/legends.js"></script>
+<script src="garage.js"></script>
+</body>
+</html>
