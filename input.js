@@ -61,4 +61,5 @@ module.exports = {
   fullscreenAppRunning,
   status: () => (readLastInput ? 'native' : 'fallback'),
   seen: () => seen,
+  raw: () => (readLastInput ? readLastInput() : null),
 };

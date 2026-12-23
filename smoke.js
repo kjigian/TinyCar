@@ -21,7 +21,9 @@ async function run({ strip, garage, input }) {
     for (const w of [strip(), garage()]) {
       w.webContents.on('console-message', (e) => e.level === 'error' && problems.push(`page error: ${e.message}`));
     }
-    await wait(6000);
+    facts.lastInputAtStart = input.raw();
+    await wait(12000);
+    facts.lastInputAtEnd = input.raw();
     const win = strip();
     const { workArea } = screen.getPrimaryDisplay();
     const b = win.getBounds();
