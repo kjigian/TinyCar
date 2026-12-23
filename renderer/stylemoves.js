@@ -4,6 +4,7 @@
 (() => {
   const { P, oval, ink, dots, inside, down, glow, rng, lump, TAU } = Styles.tools;
   const { clay, manga, comic, marble, aero } = Styles.STYLES;
+  const { kana } = Styles;
   const ease = (k) => {
     const c = clamp(k, 0, 1);
     return c * c * (3 - 2 * c);
@@ -93,22 +94,6 @@
   }
 
   // ---------- manga ----------
-  // Katakana sound effects, drawn as strokes so they don't depend on installed fonts.
-  const KANA = {
-    do: [[[0.35, 0.02], [0.35, 0.98]], [[0.35, 0.34], [0.76, 0.6]], [[0.62, 0.04], [0.7, 0.22]], [[0.82, 0], [0.9, 0.18]]],
-    go: [[[0.12, 0.2], [0.72, 0.2], [0.7, 0.88]], [[0.08, 0.86], [0.74, 0.86]], [[0.8, 0.0], [0.86, 0.17]], [[0.97, -0.04], [1.03, 0.13]]],
-  };
-  function kana(g, which, x, y, size, turn = 0.12) {
-    g.save();
-    g.translate(x, y);
-    g.rotate(turn);
-    const p = new Path2D();
-    for (const line of KANA[which]) line.forEach(([a, b], i) => (i ? p.lineTo(a * size, b * size) : p.moveTo(a * size, b * size)));
-    ink(g, p, size * 0.36, '#ffffff');
-    ink(g, p, size * 0.2);
-    g.restore();
-  }
-
   // Tapered lines rushing in from every edge toward one point.
   function focusLines(g, v, x, y, clear, n, seed, strength) {
     const rand = rng(seed);
@@ -235,22 +220,25 @@
 
   // ---------- glossy 2000s ----------
   const DOLPHIN = P('M-30 4C-24 -8 -8 -14 6 -11C8 -14 10 -18 14 -20C13 -15 14 -12 15 -9C22 -6 26 -2 30 1C34 1 37 2 38 4C34 6 30 6 27 6C18 9 6 9 -4 6C-6 10 -9 14 -14 15C-13 11 -12 8 -12 4C-18 4 -24 6 -28 9C-29 13 -32 16 -37 17C-36 13 -36 10 -34 7C-37 5 -40 2 -41 -2C-37 -1 -33 1 -30 4Z');
-  function dolphin(g, x, y, turn, k) {
+  function dolphin(g, v, x, y, turn, k) {
+    const img = Styles.baked('dolphin', 82, 40, v.unit, (c) => {
+      c.translate(42, 21);
+      aero.gel(c, DOLPHIN, [-41, -20, 79, 37], ['#d6f6ff', '#3aa4e6', '#0f5ca8']);
+      inside(c, DOLPHIN, () => {
+        c.fillStyle = 'rgba(255, 255, 255, 0.8)';
+        c.fill(P('M36 5C26 5 12 4 -10 6L-4 14H34Z'));
+      });
+      c.fillStyle = '#0b2f50';
+      c.fill(oval(24, 0.4, 1.3));
+      c.fillStyle = '#ffffff';
+      c.fill(oval(23.6, 0, 0.45));
+    });
     g.save();
     g.translate(x, y);
     g.rotate(turn);
     g.scale(k, k);
-    aero.gel(g, DOLPHIN, [-41, -20, 79, 37], ['#d6f6ff', '#3aa4e6', '#0f5ca8']);
-    inside(g, DOLPHIN, () => {
-      g.fillStyle = 'rgba(255, 255, 255, 0.85)';
-      g.fill(P('M36 5C26 5 12 4 -10 6L-4 14H34Z'));
-      g.fillStyle = 'rgba(255, 255, 255, 0.7)';
-      g.fill(oval(4, -7, 18, 2.4, 0.06));
-    });
-    g.fillStyle = '#0b2f50';
-    g.fill(oval(24, 0.4, 1.3));
-    g.fillStyle = '#ffffff';
-    g.fill(oval(23.6, 0, 0.45));
+    g.translate(-42, -21);
+    Styles.lay(g, img);
     g.restore();
   }
 
@@ -655,7 +643,7 @@
             const x = ((i * 131 + 40) % v.W) + Math.sin(t + i) * 6;
             const y = v.H * 0.42 + Math.sin(t * 1.3 + i * 2) * 9 + (i % 2) * 12;
             const r = 5 + (i % 3) * 2.6;
-            aero.gel(g, oval(x, y, r), [x - r, y - r, r * 2, r * 2], [['#eafcff', '#4fc3f7', '#0a6fc2'], ['#f4ffd8', '#9be23a', '#3a8f14'], ['#fff1d8', '#ffb03a', '#d8600f']][i % 3]);
+            aero.sheen(g, oval(x, y, r), [x - r, y - r, r * 2, r * 2], [['#eafcff', '#4fc3f7', '#0a6fc2'], ['#f4ffd8', '#9be23a', '#3a8f14'], ['#fff1d8', '#ffb03a', '#d8600f']][i % 3]);
           }
           g.restore();
         });
@@ -669,7 +657,7 @@
             if (j <= 0 || j >= 1) continue;
             const x = v.W * from + j * 170;
             const y = v.H - 14 - Math.sin(j * Math.PI) * Math.min(66, v.H - 32);
-            dolphin(g, x, y, (j - 0.5) * 1.9, k * 0.72);
+            dolphin(g, v, x, y, (j - 0.5) * 1.9, k * 0.72);
             if (j < 0.08 || j > 0.9) for (let i = 0; i < 3; i++) bit(car, v, x - 13, v.H - 6, { vx: (Math.random() - 0.5) * 260, vy: 160 + Math.random() * 130, fall: 520, life: 0.9, art: Styles.puff('aero', v.unit), front: true });
           }
           if (sea > 0.01) {

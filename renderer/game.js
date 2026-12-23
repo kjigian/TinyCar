@@ -620,6 +620,7 @@
   // ---------- messages from the main process ----------
   desk.onSettings((s) => {
     world.S = s.size;
+    world.sets = s.sets !== false;
     prefs = { muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name };
     if (JSON.stringify(Items.cleanLook(s.look)) !== JSON.stringify(mine.look)) mine.setLook(s.look);
     const me = { id: s.playerId, name: s.name || 'FROG', look: mine.look };

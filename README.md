@@ -27,7 +27,8 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 | Souvenir | visits only | 5 |
 
 Ten of the bodies come from other art styles: claymation, manga, vintage comic books, marble and
-glossy 2000s. They bring their own frog, wheels and smoke, and everything else still fits them.
+glossy 2000s. They bring their own frog, wheels, smoke and scenery, and everything else still fits them. The
+scenery can be turned off in the menu.
 
 After 24 crates in a row without an epic or better, the next one has one.
 

@@ -16,6 +16,7 @@ class World {
     this.time = 0;
     this.pointer = { x: -999, y: -999 };
     this.bits = [];
+    this.sets = true; // art-style skins bring their own scenery
   }
 
   resize() {
@@ -147,6 +148,7 @@ class Car {
     this.vy = 0;
     this.gas = 0;
     this.spin = 0;
+    this.driven = 0; // px, for scenery
     this.tilt = 0; // art pixels the nose is raised
     this.sag = 0; // suspension offset, art pixels
     this.sagV = 0;
@@ -320,6 +322,7 @@ class Car {
     const { world, look, wheel, debt } = this;
     const { S } = world;
     const v = Math.abs(this.v);
+    this.driven += this.lifted ? 0 : this.v * dt;
     const onRoad = !this.airborne && !this.lifted && this.y < 3;
     this.spin += this.lifted ? dt * 9 : (this.v / (S * (wheel.r + 0.5))) * dt;
     this.shaken = this.lifted ? 1 : Math.max(0, this.shaken - dt);
@@ -525,6 +528,7 @@ class Car {
     const { g, unit } = world;
     const ground = world.cv.height;
     if (this.look.trail === 'trail.echo' && Math.abs(this.v) > 90 && !pose) this.drawEchoes();
+    if (this.body.hd && world.sets && !pose) this.drawSet();
     if (this.look.horn === 'horn.giant' && !this.lifted) Moves.froglets(this);
     if (!pose) return this.paint();
 
@@ -574,6 +578,18 @@ class Car {
     return c;
   }
 
+  // The scenery stays on the road, so a car that jumps leaves its own picture.
+  drawSet() {
+    const { world, body } = this;
+    const { g, unit, S } = world;
+    g.save();
+    g.imageSmoothingEnabled = true;
+    g.translate(this.steppedX() + Math.round((body.front.width / 2) * unit), world.cv.height);
+    g.scale(unit, unit);
+    Styles.STYLES[body.style].set(g, { time: world.time, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[body.id].name);
+    g.restore();
+  }
+
   // Clay moves in steps, like the real thing: a new position twelve times a second.
   steppedX() {
     const { world } = this;
@@ -584,6 +600,15 @@ class Car {
       this.beatX = this.x;
     }
     return Math.round(this.beatX * world.dpr);
+  }
+
+  // Stone doesn't lean. Clay is never put back in quite the same place.
+  handled(tilt) {
+    const { style } = this.body;
+    if (style === 'marble') return 0;
+    if (style !== 'clay') return tilt;
+    const v = Math.sin(Math.floor(this.world.time * 12) * 127.1) * 43758.5453;
+    return Math.round(tilt * 2) / 2 + (v - Math.floor(v) - 0.5) * 1.5;
   }
 
   drawEchoes() {
@@ -627,6 +652,7 @@ class Car {
     const bodyY = axleY - (front.height - 1 + Math.round((liftBack + liftFront) / 2) - Math.round(this.sag) + (body.float ? body.float + Math.round(Math.sin(time * 2.6)) : 0)) * unit;
     const sway = look.body === 'body.van' ? Math.sin(time * 5) * (0.4 + this.speed * 2.2) : 0;
     const tilt = this.tilt + sway + (liftFront - liftBack) * 1.2 + (look.body === 'body.cart' && this.speed > 0.05 ? Math.sin(time * 40) * this.speed * 1.6 : 0);
+    const pose = body.hd && !still ? this.handled(tilt) : tilt;
 
     // Leaning slides columns up or down instead of rotating, which would blur the art.
     const shift = (col) => Math.round(-(tilt / w) * (col - w / 2));
@@ -657,7 +683,7 @@ class Car {
       g.save();
       g.imageSmoothingEnabled = true;
       g.translate(x + (w / 2) * unit, bodyY);
-      g.transform(1, -tilt / w, 0, 1, 0, 0);
+      g.transform(1, -pose / w, 0, 1, 0, 0);
       g.scale(unit, unit);
       g.translate(-w / 2, 0);
       Styles.paint(g, body, s, unit);

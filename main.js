@@ -26,6 +26,7 @@ const DEFAULTS = {
   quiet: false,
   paused: false,
   hideInFullscreen: true,
+  sets: true, // scenery behind the art-style skins
   displayId: null,
   miles: 0,
   name: '',
@@ -275,6 +276,7 @@ function buildMenu() {
       })),
     });
   }
+  items.push(toggle('Scenery behind art-style skins', 'sets'));
   items.push(toggle('Hide during fullscreen apps', 'hideInFullscreen', checkFullscreen));
   if (app.isPackaged) {
     const { openAtLogin } = app.getLoginItemSettings();
