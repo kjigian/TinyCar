@@ -146,6 +146,18 @@ Add-Type -Namespace Win -Name Dialogs -MemberDefinition @'
 [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern System.IntPtr FindWindowEx(System.IntPtr parent, System.IntPtr after, string kind, string title);
 [DllImport("user32.dll")] static extern System.IntPtr GetDlgItem(System.IntPtr dialog, int id);
 [DllImport("user32.dll")] static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr w, System.IntPtr l);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(System.IntPtr window, System.Text.StringBuilder text, int size);
+[DllImport("user32.dll")] static extern bool IsWindowVisible(System.IntPtr window);
+public static string Open() {
+  System.Text.StringBuilder all = new System.Text.StringBuilder();
+  System.IntPtr dialog = System.IntPtr.Zero;
+  while ((dialog = FindWindowEx(System.IntPtr.Zero, dialog, "#32770", null)) != System.IntPtr.Zero) {
+    System.Text.StringBuilder text = new System.Text.StringBuilder(200);
+    GetWindowText(dialog, text, 200);
+    all.Append("[" + text + (IsWindowVisible(dialog) ? "" : " (hidden)") + "] ");
+  }
+  return all.ToString();
+}
 public static bool Press(int id) {
   System.IntPtr dialog = System.IntPtr.Zero;
   while ((dialog = FindWindowEx(System.IntPtr.Zero, dialog, "#32770", null)) != System.IntPtr.Zero) {
@@ -157,7 +169,14 @@ public static bool Press(int id) {
 '@
 Start-Process -FilePath (Join-Path $exe.DirectoryName 'Uninstall Tiny Car.exe')
 WaitFor 'the uninstaller asks if you are sure' 30 { [Win.Dialogs]::Press(1) }
-WaitFor 'the uninstaller asks about the save' 60 { [Win.Dialogs]::Press(6) }
+# A press can arrive before the question is ready for it, so OK is pressed again if it's still being asked.
+try {
+  WaitFor 'the uninstaller asks about the save' 90 { if ([Win.Dialogs]::Press(6)) { return $true }; if ([Win.Dialogs]::Press(1)) { Write-Host 'Pressed OK again' }; $false }
+} catch {
+  Write-Host "Questions on screen: $([Win.Dialogs]::Open())"
+  Get-Process | Where-Object { $_.Path -like "$env:TEMP*" -or $_.Name -like '*Tiny*' -or $_.Name -like 'Un_*' } | ForEach-Object { Write-Host "Running: $($_.Name) $($_.Path)" }
+  throw
+}
 ExpectGone 'Uninstalled from Windows Settings' $false
 
 # 4. From the app, everything, with an update still waiting.
