@@ -216,6 +216,7 @@
     renderInfo();
     renderFriends();
     renderRest();
+    $('uninstall').hidden = !state.canUninstall;
     if (JSON.stringify(Items.cleanLook(state.look)) !== JSON.stringify(car.look)) car.setLook(state.look);
   }
 
@@ -280,6 +281,7 @@
     $('join').disabled = true;
   });
   $('leave').addEventListener('click', () => garage.leave());
+  $('uninstall').addEventListener('click', () => garage.uninstall());
   $('copy').addEventListener('click', () => {
     garage.copyCode();
     $('copy').textContent = 'Copied';

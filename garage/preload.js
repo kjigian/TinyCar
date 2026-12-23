@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('garage', {
   join: (code) => ipcRenderer.send('join', code),
   copyCode: () => ipcRenderer.send('copy-code'),
   leave: () => ipcRenderer.send('leave'),
+  uninstall: () => ipcRenderer.send('uninstall'),
   act: (act, id) => ipcRenderer.send('act', act, id),
   honkTest: () => ipcRenderer.send('act', 'honk'),
 });

@@ -55,4 +55,11 @@ async function run({ strip, garage, input }) {
   app.exit(problems.length ? 1 : 0);
 }
 
-module.exports = { on: !!report, run };
+// The other half: --smoke-uninstall=keep or =all goes through with an uninstall, without the question.
+const leaving = process.argv.find((a) => a.startsWith('--smoke-uninstall='));
+function leave(uninstall) {
+  app.setLoginItemSettings({ openAtLogin: true }); // so the check can see it being undone
+  setTimeout(() => uninstall.run({ keep: leaving.endsWith('=keep') }), 12000);
+}
+
+module.exports = { on: !!report, run, leaving: !!leaving, leave };

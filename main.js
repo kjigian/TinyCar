@@ -9,6 +9,7 @@ const input = require('./input');
 const loot = require('./loot');
 const Items = require('./shared/items');
 const updates = require('./updates');
+const uninstall = require('./uninstall');
 
 const STRIP_HEIGHT = 300; // room above the car for hops, throws and the race panel
 const TICK_MS = 33;
@@ -187,6 +188,7 @@ function showGarageState() {
     name: save.name,
     convoy,
     convoyCode: save.convoyCode,
+    canUninstall: uninstall.available(),
   });
 }
 
@@ -291,7 +293,9 @@ function buildMenu() {
     });
   }
   items.push({ type: 'separator' }, ...updateItems());
-  items.push({ type: 'separator' }, { label: 'Quit', click: () => app.quit() });
+  items.push({ type: 'separator' });
+  if (uninstall.available()) items.push({ label: 'Uninstall Tiny Car...', click: uninstall.ask });
+  items.push({ label: 'Quit', click: () => app.quit() });
   return Menu.buildFromTemplate(items);
 }
 
@@ -371,6 +375,7 @@ function listen() {
     changed({ convoyCode: code });
   });
   ipcMain.on('copy-code', () => save.convoyCode && clipboard.writeText(save.convoyCode));
+  ipcMain.on('uninstall', () => uninstall.available() && uninstall.ask());
   ipcMain.on('leave', () => changed({ convoyCode: null }));
   ipcMain.on('act', (_e, what, id) => {
     if (['race', 'honk', 'show-off', 'visit', 'bump', 'peel'].includes(what)) act(what, id);
@@ -421,6 +426,7 @@ if (!app.requestSingleInstanceLock()) {
     else if (updates.available()) {
       updates.start({
         onChange: refreshMenu,
+        justUpdated: !!updated,
         enabled: () => save.autoUpdate,
         busy: () => !!garage || hiddenByFullscreen,
         beforeRestart: () => {
@@ -429,6 +435,8 @@ if (!app.requestSingleInstanceLock()) {
         },
       });
     }
+
+    if (smoke.leaving) smoke.leave(uninstall);
 
     for (const event of ['display-added', 'display-removed', 'display-metrics-changed']) {
       screen.on(event, () => {

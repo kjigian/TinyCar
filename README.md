@@ -60,6 +60,14 @@ It goes online for two things:
   codes only with people you know. The convoy is rejoined next time you open the app unless you
   leave it.
 
+## Removing it
+
+Right-click the car and choose "Uninstall Tiny Car", or use Windows Settings, Apps. Both remove the
+app, its shortcuts, "Start with Windows" and the update files. You choose whether your parts and miles
+go too. The only thing left is the Tiny-Car-Setup file you downloaded.
+
+## Your save
+
 Everything is saved in `%APPDATA%\Tiny Car\settings.json`. To use your own PeerJS server, quit the
 app and set `"signalServer": { "host": "...", "port": 443, "path": "/", "secure": true }` there, on
 every friend's computer.
@@ -72,6 +80,8 @@ every friend's computer.
 | `loot.js` | Drops, trades, gifts, souvenirs |
 | `main.js` | Windows, tray menu, saving |
 | `updates.js` | Finds, downloads and installs new versions |
+| `uninstall.js`, `build/installer.nsh` | Removes the app and everything it left on the computer |
+| `build/trim.js` | Leaves unused parts of Electron out of the installer |
 | `smoke.js`, `tests/windows.ps1` | The check every version passes on Windows before it ships |
 | `input.js` | "Was there any input?" and the fullscreen check |
 | `renderer/sprites.js` | Pixel art |

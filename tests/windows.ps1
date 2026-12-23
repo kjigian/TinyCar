@@ -3,9 +3,13 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Force check | Out-Null
 $report = Join-Path (Resolve-Path check) 'report.json'
 
+function Install {
+  $setup = Start-Process -FilePath (Resolve-Path dist/Tiny-Car-Setup.exe) -ArgumentList '/S' -PassThru -Wait
+  if ($setup.ExitCode -ne 0) { throw "The installer failed with code $($setup.ExitCode)" }
+}
+
 Write-Host 'Installing'
-$setup = Start-Process -FilePath (Resolve-Path dist/Tiny-Car-Setup.exe) -ArgumentList '/S' -PassThru -Wait
-if ($setup.ExitCode -ne 0) { throw "The installer failed with code $($setup.ExitCode)" }
+Install
 $exe = Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter 'Tiny Car.exe' | Select-Object -First 1
 if (-not $exe) { throw 'The installer finished, but Tiny Car.exe is not there' }
 if (-not (Test-Path (Join-Path $exe.DirectoryName 'resources\app-update.yml'))) { throw 'This build would not know where to look for updates' }
@@ -69,4 +73,97 @@ if (-not $found.ok) { throw "Self-check failed: $($found.problems -join '; ')" }
 if ($found.activitySeen -eq 0) { throw 'The app did not notice the test key presses, so typing would not give gas' }
 if (-not $strip) { throw 'Could not find the strip window' }
 if ($behind -eq 'Tiny Car') { throw 'The strip is swallowing clicks meant for the window behind it' }
+Write-Host 'The app runs. Now making sure it can leave.'
+
+# ---------- uninstalling ----------
+$updater = "$env:LOCALAPPDATA\tiny-car-updater"
+$data = "$env:APPDATA\Tiny Car"
+$save = "$data\settings.json"
+$traces = [ordered]@{
+  'the app'            = { Test-Path $exe.DirectoryName }
+  'the update files'   = { Test-Path $updater }
+  'the desktop icon'   = { Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'Tiny Car.lnk') }
+  'the Start menu'     = { Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'Tiny Car.lnk') }
+  'Start with Windows' = { $null -ne (Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'com.tinycar.app' }
+  'the Installed apps list' = { [bool](Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Tiny Car*' }) }
+}
+function Size($folder) { [math]::Round((Get-ChildItem $folder -Recurse -Force -File | Measure-Object Length -Sum).Sum / 1MB) }
+function WaitFor($what, $seconds, $test) {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  while (-not (& $test)) {
+    if ($clock.Elapsed.TotalSeconds -gt $seconds) { throw "Gave up waiting: $what" }
+    Start-Sleep -Milliseconds 300
+  }
+}
+# Everything has to be there first, or finding it gone would prove nothing.
+function ExpectAll($when) {
+  foreach ($name in $traces.Keys) { if (-not (& $traces[$name])) { throw "$when, this is missing: $name" } }
+  if (-not (Test-Path $save)) { throw "$when, the save is missing" }
+}
+function ExpectGone($when, $keepsSave) {
+  foreach ($name in $traces.Keys) { WaitFor "$when, this is still here: $name" 90 { -not (& $traces[$name]) } }
+  Start-Sleep -Seconds 3 # long enough for a late write to give itself away
+  if (Get-Process 'Tiny Car' -ErrorAction SilentlyContinue) { throw "$when, the app is still running" }
+  if ($keepsSave) {
+    $left = @(Get-ChildItem $data -Force | ForEach-Object Name)
+    if ("$left" -ne 'settings.json') { throw "$when, expected only the save to stay but found: $left" }
+    if ((Get-Content $save -Raw | ConvertFrom-Json).miles -ne 123) { throw "$when, the save was not kept as it was" }
+  } elseif (Test-Path $data) { throw "$when, the save is still here" }
+  if (Test-Path "$data.keep") { throw "$when, a temporary folder is still here" }
+  Write-Host "$when`: nothing left$(if ($keepsSave) { ' but the save' })"
+}
+# A save with something to lose. An old lastVersion makes the app think it has just been updated.
+function WriteSave($version) {
+  New-Item -ItemType Directory -Force $data | Out-Null
+  Set-Content $save "{ `"miles`": 123, `"nextDrop`": 9, `"lastVersion`": `"$version`" }"
+}
+function Leftover { New-Item -ItemType Directory -Force "$updater\pending" | Out-Null; Set-Content "$updater\pending\Tiny-Car-Setup.exe" 'old' }
+
+Write-Host "Download $([math]::Round((Get-Item dist/Tiny-Car-Setup.exe).Length / 1MB)) MB, installed $(Size $exe.DirectoryName) MB, update files $(Size $updater) MB"
+
+# 1. From the app, keeping the save, right after an update that left its download behind.
+WriteSave '0.0.1'
+Leftover
+Start-Process -FilePath $exe.FullName -ArgumentList '--smoke-uninstall=keep'
+WaitFor 'the finished update is cleared away' 11 { -not (Test-Path "$updater\pending") }
+WaitFor 'Start with Windows is on' 5 $traces['Start with Windows']
+ExpectAll 'Before uninstalling'
+ExpectGone 'Uninstalled from the app, keeping the save' $true
+
+# 2. Installing over the top is what an update does, and it must not lose anything.
+Install
+New-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'com.tinycar.app' -Value "`"$($exe.FullName)`"" -Force | Out-Null
+Install
+ExpectAll 'After updating'
+if ((Get-Content $save -Raw | ConvertFrom-Json).miles -ne 123) { throw 'Updating changed the save' }
+Write-Host 'Updated: everything is still there'
+
+# 3. From Windows Settings, which starts the uninstaller without /S. Answer its two questions: OK, then Yes.
+Add-Type -Namespace Win -Name Dialogs -MemberDefinition @'
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern System.IntPtr FindWindowEx(System.IntPtr parent, System.IntPtr after, string kind, string title);
+[DllImport("user32.dll")] static extern System.IntPtr GetDlgItem(System.IntPtr dialog, int id);
+[DllImport("user32.dll")] static extern bool PostMessage(System.IntPtr window, uint message, System.IntPtr w, System.IntPtr l);
+public static bool Press(int id) {
+  System.IntPtr dialog = System.IntPtr.Zero;
+  while ((dialog = FindWindowEx(System.IntPtr.Zero, dialog, "#32770", null)) != System.IntPtr.Zero) {
+    System.IntPtr button = GetDlgItem(dialog, id);
+    if (button != System.IntPtr.Zero) return PostMessage(dialog, 0x111, (System.IntPtr)id, button);
+  }
+  return false;
+}
+'@
+Start-Process -FilePath (Join-Path $exe.DirectoryName 'Uninstall Tiny Car.exe')
+WaitFor 'the uninstaller asks if you are sure' 30 { [Win.Dialogs]::Press(1) }
+WaitFor 'the uninstaller asks about the save' 60 { [Win.Dialogs]::Press(6) }
+ExpectGone 'Uninstalled from Windows Settings' $false
+
+# 4. From the app, everything, with an update still waiting.
+Install
+WriteSave $found.version
+Leftover
+Start-Process -FilePath $exe.FullName -ArgumentList '--smoke-uninstall=all'
+WaitFor 'Start with Windows is on' 11 $traces['Start with Windows']
+ExpectAll 'Before uninstalling again'
+ExpectGone 'Uninstalled from the app' $false
+
 Write-Host 'All good'

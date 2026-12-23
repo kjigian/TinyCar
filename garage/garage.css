@@ -181,6 +181,8 @@ td:last-child, th:last-child { text-align: right; }
 .small { font-size: 13px; color: #6a6779; margin: 6px 0 14px; }
 .sheet li { padding: 3px 0; font-size: 13px; color: #6a6779; }
 .sheet li b { color: var(--ink); font-size: 14px; }
+.sheet .textlink { margin-top: 12px; padding: 4px 0; background: none; border: 0; color: #6a6779; font-size: 13px; font-weight: 400; text-decoration: underline; }
+.sheet .textlink:hover { color: var(--ink); }
 .sheet li.on b { background: var(--paint); box-shadow: 0 0 0 3px var(--paint); }
 
 /* ---- the bay ---- */
