@@ -4,9 +4,9 @@ const Items = require('./shared/items');
 const FIRST_DROP = 1; // miles
 const DROP_EVERY = 8; // about 30 minutes of cruising, or 10 of steady typing
 const TRADE_COST = 3;
-const SET_HELP = 0.75; // how often a trade goes toward the set you're closest to finishing
-// Set parts turn up this many times as often as others of their rarity, in the tiers full of everyday parts.
-const SET_WEIGHT = { common: 3, uncommon: 3, rare: 2 };
+const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to finishing
+// How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
+const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const LUCKY_AFTER = 24; // this many crates without an epic or better, and the next one has one
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
 const DROPPABLE = Object.values(Items.ITEMS).filter((i) => Items.RARITY[i.rarity].weight > 0);
@@ -69,7 +69,11 @@ function roll(rand = Math.random, pool = DROPPABLE) {
   const total = tiers.reduce((n, t) => n + Items.RARITY[t].weight, 0);
   let r = rand() * total;
   const tier = tiers.find((t) => (r -= Items.RARITY[t].weight) < 0) || tiers[tiers.length - 1];
-  return pick(pool.filter((i) => i.rarity === tier).flatMap((i) => (i.style ? Array(SET_WEIGHT[tier] || 1).fill(i) : [i])), rand).id;
+  const items = pool.filter((i) => i.rarity === tier);
+  const inSets = items.filter((i) => i.style);
+  const others = items.filter((i) => !i.style);
+  if (!SET_SHARE[tier] || !inSets.length || !others.length) return pick(items, rand).id;
+  return pick(rand() < SET_SHARE[tier] ? inSets : others, rand).id;
 }
 
 // Adds distance and returns any drops it earned.

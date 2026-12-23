@@ -746,5 +746,5 @@ const Parts = (() => {
     opera: rows('..kk..kk...', '.kwkggkwk..', '.kggggggk..', 'kggkkkkggk.', 'kgkrrrrkgk.', 'kggkkkkggk.', '.kwwwwwwk..', '.kwykkywk..', '..kkkkkk...'),
   });
 
-  return { body, wheels, topper, exhaust, trail, ART };
+  return { body, wheels, topper, exhaust, trail, ART, tools: { make, windowed, arches, beacons, shed, smokeBit, pick, chance, flick } };
 })();

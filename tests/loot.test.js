@@ -63,8 +63,8 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('224 parts to find, and never more than 24 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 224);
+test('588 parts to find, and never more than 24 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 588);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;
@@ -146,7 +146,7 @@ test('trades mostly help the set closest to done', () => {
     delete s.owned['trail.aero'];
     if (loot.trade(s).set === 'aero') helped++;
   }
-  assert.ok(helped > 260 && helped < 350, `${helped}`);
+  assert.ok(helped > 335 && helped < 385, `${helped}`);
 });
 
 test('each tier has more parts than the one above it, and set parts turn up more often', () => {
@@ -162,5 +162,15 @@ test('each tier has more parts than the one above it, and set parts turn up more
     if (item.style) sets += 1;
   }
   assert.ok(Math.abs(commons / 40000 - 0.49) < 0.015, 'a common is still 49%');
-  assert.ok(sets / commons > 0.36 && sets / commons < 0.46, `${sets / commons}`); // 45 of 110
+  assert.ok(sets / commons > 0.39 && sets / commons < 0.45, `${sets / commons}`);
+});
+
+test('every part has its own name in its slot, a note, and an id that is used once', () => {
+  const all = Object.values(Items.ITEMS);
+  assert.strictEqual(new Set(all.map((i) => `${i.slot} ${i.name}`)).size, all.length);
+  const listed = [...require('fs').readFileSync(require('path').join(__dirname, '../shared/items.js'), 'utf8').matchAll(/^    \['([^']+)'/gm)].map((m) => m[1]);
+  const ids = [...listed, ...require('../shared/more').map(([id]) => id)];
+  assert.strictEqual(new Set(ids).size, ids.length);
+  assert.strictEqual(ids.length, all.length);
+  for (const i of all) assert.ok(i.note && i.name && !/undefined/.test(i.note), i.id);
 });

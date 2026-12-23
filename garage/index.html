@@ -11,6 +11,14 @@
   <section class="wall" aria-label="Parts">
     <div class="tabs" id="tabs" role="tablist" aria-label="Kinds of part"></div>
     <div class="parts" id="parts" role="tabpanel"></div>
+    <label class="filter" id="filter">Show
+      <select id="show">
+        <option value="all">All parts</option>
+        <option value="have">Parts I've found</option>
+        <option value="need">Parts I still need</option>
+        <option value="new">New parts</option>
+      </select>
+    </label>
   </section>
 
   <aside>
@@ -72,9 +80,18 @@
   </section>
 </main>
 <p id="notice" role="status"></p>
+<script src="../shared/more.js"></script>
 <script src="../shared/items.js"></script>
 <script src="../renderer/sprites.js"></script>
 <script src="../renderer/parts.js"></script>
+<script src="../renderer/more.js"></script>
+<script src="../renderer/more-bodies.js"></script>
+<script src="../renderer/more-bodies2.js"></script>
+<script src="../renderer/more-wheels.js"></script>
+<script src="../renderer/more-toppers.js"></script>
+<script src="../renderer/more-exhausts.js"></script>
+<script src="../renderer/more-horns.js"></script>
+<script src="../renderer/more-trails.js"></script>
 <script src="../renderer/styles.js"></script>
 <script src="../renderer/moreskins.js"></script>
 <script src="../renderer/skins3.js"></script>

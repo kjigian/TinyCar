@@ -22,6 +22,8 @@ const Sprites = (() => {
     k: INK, w: '#ffffff', y: '#ffd23f', o: '#ff8c2e', r: '#e8484f', d: '#b32c42', b: '#3f7fd6',
     B: '#2b5aa3', g: '#6cc24a', G: '#3f7d2c', s: '#c3c9d8', S: '#8b91a6', n: '#9a6238',
     N: '#744526', p: '#f48fb8', c: '#8fd0ec', C: '#dcf4fc', v: '#8a63d2', t: '#d9a566', T: '#b9803f',
+    K: '#3a3548', e: '#fff6e6', L: '#a6e07a', m: '#4fc9a4', M: '#2f967b', O: '#c95f12', P: '#c9588f', V: '#5a3fa8',
+    Y: '#d1921a', R: '#ff9a8f', i: '#59e3ff', l: '#f0c98d', h: '#fff3b8', D: '#54331d', u: '#ffc27a',
   };
 
   // '.' is see-through; every other letter is a colour from PAL.
@@ -1071,6 +1073,21 @@ const Sprites = (() => {
     'horn.trombone': '#d9a566', 'horn.laser': '#8a63d2',
   };
 
+  // Without the empty space some moving parts keep around themselves.
+  function trimmed(art) {
+    const { width: w, height: h } = art;
+    const a = art.getContext('2d').getImageData(0, 0, w, h).data;
+    let [l, t, r, b] = [w, h, 0, 0];
+    for (let i = 0; i < w * h; i++) {
+      if (a[i * 4 + 3] < 40) continue;
+      const [x, y] = [i % w, Math.floor(i / w)];
+      [l, t, r, b] = [Math.min(l, x), Math.min(t, y), Math.max(r, x + 1), Math.max(b, y + 1)];
+    }
+    const c = canvas(r - l, b - t);
+    c.getContext('2d').drawImage(art, -l, -t);
+    return c;
+  }
+
   function icon(id) {
     if (Styles.BODIES[id]) return remember(`i${id}`, () => Styles.icon(id, ICON));
     if (Styles.kitOf(id)) return remember(`i${id}`, () => Styles.partIcon(id, ICON));
@@ -1092,10 +1109,11 @@ const Sprites = (() => {
         g.drawImage(b.front, x, y);
         if (b.over) for (const o of b.over(0, false)) g.drawImage(o.img, x + o.x, y + o.y);
       } else if (slot === 'wheels') {
-        const img = wheel(id).frames[id === 'wheels.legs' ? 0 : 1];
+        const { frames, whole } = wheel(id);
+        const img = frames[whole || id === 'wheels.legs' ? 0 : 1]; // faces the right way up
         place(img, 2);
       } else if (slot === 'topper') {
-        const art = id === 'topper.eyes' ? eyes(1, 1) : topper(id, { time: 0.4, bags: 3, shaken: false, speed: 0.6, v: 200 });
+        const art = id === 'topper.eyes' ? eyes(1, 1) : trimmed(topper(id, { time: 0.4, bags: 3, shaken: false, speed: 0.6, v: 200 }));
         place(art, art.height <= 13 && art.width < 24 ? 2 : 1);
       } else if (slot === 'exhaust') {
         const art = exhaust(id, 0);
@@ -1178,7 +1196,7 @@ const Sprites = (() => {
     exhaust, icon, ICON, hole, rays, ghost, crate, dunce: dunceArt, chute: chuteArt, peel: peelArt, post: postArt,
     foot: footArt, star: starArt, petal: petalArt,
     leaves: leafArts, bolt: boltArt, music: noteArt, toast: toastArt, pop: popArt, coin: coinArt, glow: glowArt,
-    tools: { painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
+    tools: { PAL, painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
     giantFrog, phoenix, cow: cowArt, wing: wingArt, cloud: cloudArt,
   };
 })();

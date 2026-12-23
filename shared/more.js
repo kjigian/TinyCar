@@ -1,0 +1,414 @@
+// Names, rarities and notes for the big batches of everyday parts. One line each: id | name | note.
+(function (root, make) {
+  if (typeof module === 'object' && module.exports) module.exports = make();
+  else root.MoreItems = make();
+})(typeof self !== 'undefined' ? self : this, () => {
+  const out = [];
+  const add = (slot, rarity, lines) => lines.trim().split('\n').forEach((line) => {
+    const [id, name, note] = line.trim().split(' | ');
+    out.push([`${slot}.${id}`, name, rarity, note]);
+  });
+
+  add('body', 'common', `
+    bubblecar | Bubble Car | Mostly bumper.
+    delivery | Delivery Van | Arriving between now and Thursday.
+    mail | Mail Truck | Some of it gets there.
+    taco | Taco | Structurally unsound.
+    sandwich | Sandwich | The driver is the filling.
+    carrot | Carrot | Good for your headlights.
+    lemon | Lemon | The dealer said it ran fine.
+    strawberry | Strawberry | Seeds on the outside, frog on the top.
+    avocado | Avocado | Ripe for about eleven minutes.
+    eggplant | Eggplant | Smooth. A bit too smooth in corners.
+    peapod | Pea Pod | Room for two quiet passengers.
+    corn | Corn on the Cob | Loses a few kernels.
+    potato | Potato | Lumpy ride.
+    croissant | Croissant | Flakes at speed.
+    pancakes | Pancake Stack | Comes with suspension.
+    bucket | Bucket | Has a hole in it. Dear Liza.
+    wheelbarrow | Wheelbarrow | Technically it already had a wheel.
+    redwagon | Little Red Wagon | Bumpy, and worth it.
+    toolbox | Toolbox | Everything but the size you need.
+    suitcase | Suitcase | Packed in a hurry.
+    book | Library Book | Eleven years overdue.
+    pencil | Pencil | Leaves notes.
+    crayon | Crayon | Colors outside the lane.
+    rainboot | Rain Boot | The other one is around somewhere.
+    bricks | Stack of Bricks | Built like one.
+    pillow | Pillow | Lands softly. Molts.
+    drawer | Dresser Drawer | Leaves a trail of socks.
+    turtle | Turtle | Quick, for a turtle.
+    hedgehog | Hedgehog | Please don't pat the hood.
+    mouse | Mouse | The kind without buttons.
+    dinghy | Rubber Dinghy | Bobs, even on land.
+    canoe | Canoe | Paddle not optional.
+    golfcart | Golf Cart | Always on the back nine.
+    gokart | Go-Kart | Corners first, questions later.
+    cowprint | Cow Print Hatchback | Gets milk.
+  `);
+  add('body', 'uncommon', `
+    limo | Limousine | Turning circle: one county.
+    forklift | Forklift | Certified since Tuesday.
+    mixer | Cement Mixer | Never stops thinking it over.
+    garbage | Garbage Truck | 6 a.m. somewhere.
+    tacotruck | Taco Truck | Follows you home.
+    camper | Camper Van | Home is where you stall.
+    moonbuggy | Moon Buggy | Still thinks gravity is optional.
+    bed | Bed | Five more miles.
+    desk | Desk | Working from road.
+    grill | Barbecue | Smells better than any car.
+    washer | Washing Machine | Permanently on spin.
+    toilet | Toilet | Don't ask. Just honk.
+    guitar | Guitar | Plays one song well.
+    drum | Drum | Every bump is a solo.
+    chest | Treasure Chest | X marks the parking spot.
+    slipper | Bunny Slipper | Hops in its sleep.
+    croc | Crocodile | Smiling, probably.
+    elephant | Elephant | Never forgets a shortcut.
+    bigduck | Enormous Rubber Duck | The bath was too small.
+    sushi | Salmon Sushi | Runs on soy.
+    cupcake | Cupcake | Sprinkles everywhere.
+    cone | Dropped Ice Cream | Five second rule.
+    popcornbox | Popcorn Box | Pops when it gets warm.
+    gift | Present | It's a car. Act surprised.
+    typewriter | Typewriter | Types along with you.
+    cassette | Cassette | Rewind by hand.
+    boombox | Boombox | The neighbors know.
+    gamepad | Game Controller | A is for jump.
+  `);
+  add('body', 'rare', `
+    steamroller | Steamroller | Leaves the road better than it found it.
+    blimp | Blimp | Refuses to leave the ground.
+    castle | Castle | The drawbridge is mostly for show.
+    windmill | Windmill | Grinds flour, and gears.
+    aquarium | Aquarium | The fish think it's a movie.
+    snowdome | Snow Dome | Every speed bump is a blizzard.
+    carousel | Carousel | Still going round after you park.
+    jukebox | Jukebox | One coin, forty miles.
+    pinball | Pinball Table | Do not tilt.
+    pirate | Pirate Ship | Fires a warning shot. Backward.
+    island | Desert Island | Population: one frog.
+    haunted | Haunted House | Nobody lives there. Several times over.
+    sleigh | Sleigh | Two days early.
+    gondola | Gondola | The frog sings. You can't stop it.
+    monster | Fuzzy Monster | Came out from under the bed.
+    toytank | Flower Tank | Fires bouquets.
+    tram | City Tram | Mind the gap.
+  `);
+  add('wheels', 'common', `
+    chrome | Chrome Rims | Wash weekly. Or don't.
+    redrims | Red Rims | Scientifically quicker.
+    goldrims | Gold Rims | Worth more than the car.
+    lemon | Lemon Slices | Squeaky and sour.
+    kiwi | Kiwi Slices | The fuzz is for traction.
+    tomato | Tomato Slices | Technically fruit wheels.
+    cucumber | Cucumber Slices | Very relaxing for the road.
+    egg | Fried Eggs | Over easy. Over and over.
+    waffle | Waffles | Excellent tread.
+    bagel | Bagels | Everything on them, including gravel.
+    log | Tree Rings | Count them to find the mileage.
+    bottlecap | Bottle Caps | Twist off.
+    cd | Compact Discs | Skip on bumps.
+    baseball | Baseballs | Throws a curve.
+    basketball | Basketballs | Double dribble.
+    soccer | Soccer Balls | No hands.
+    golf | Golf Balls | Fore! Four, in fact.
+    bowling | Bowling Balls | Heading for a spare.
+    eightball | Eight Balls | Signs point to yes.
+    target | Targets | Please don't.
+    daisy | Daisies | She loves me, she loves me not.
+    checkers | Checkered Wheels | Already across the line.
+    poker | Poker Chips | All in.
+    plate | Good China | For guests only.
+    onion | Onion Rings | Not crying. It's the wheels.
+    smiley | Smileys | Happy to be here. Dizzy.
+    ladybird | Ladybug Wheels | Four of them. Eight spots each.
+    sushi | Maki Rolls | Best eaten the same day.
+  `);
+  add('wheels', 'uncommon', `
+    compass | Compasses | North is wherever you were.
+    roulette | Roulette Wheels | The house always parks.
+    pumpkin | Jack-o'-Lanterns | Grin the whole way round.
+    catface | Cat Wheels | Leave paw prints. Regret nothing.
+    studded | Studded Tires | Throw sparks.
+    bike | Bicycle Wheels | With the little reflector.
+    cheese | Cheese Wheels | The original.
+    radar | Radar Wheels | Nothing on them. Good.
+    turtleshell | Turtle Shells | Nobody was using them.
+    hypno | Hypno Wheels | You are getting mileage.
+    moon | Moon Wheels | One small step per turn.
+    helm | Ship's Wheels | Hard to starboard, all of them.
+    reel | Film Reels | Unspool as they go.
+    lilypad | Lily Pads | The driver's favorite.
+    hedgehog | Curled Hedgehogs | They volunteered.
+    pie | Cherry Pies | Cooling on the road.
+    palette | Paint Palettes | Every trip is a painting.
+    snailshell | Snail Shells | Faster than you'd think.
+    fan | Fans | Keep the frog cool.
+    lantern | Paper Lanterns | Light the way back.
+  `);
+  add('wheels', 'rare', `
+    bubble | Bubble Wheels | Have not popped so far.
+    portal | Portals | The road goes in one and out the other.
+    magma | Magma Wheels | Keep moving.
+    ice | Ice Wheels | Leave a frosted line.
+    neon | Neon Wheels | Drawn with light.
+    pinwheel | Pinwheels | Run on wind and optimism.
+    kaleido | Kaleidoscopes | Never the same turn twice.
+    goldfish | Goldfish Wheels | He forgets every lap.
+    sun | Little Suns | It's always morning down there.
+    tornado | Tornadoes | Four of them, mostly tame.
+    glass | Stained Glass | Cast colors on the road.
+    slime | Slime Wheels | Stick to it.
+    saucer | Saucer Wheels | Lights in the sky, but lower.
+    web | Spider Webs | Occupied.
+  `);
+  add('topper', 'common', `
+    apple | Apple | Keeps the doctor in the slow lane.
+    banana | Banana | The peel is someone else's problem.
+    carrot | Carrot | Something to chase.
+    cherry | Cherries | On top, as promised.
+    strawberry | Strawberry | A little one.
+    melonslice | Melon Slice | Summer, by the wedge.
+    avocado | Avocado Half | Still not ripe.
+    egg | Fried Egg | The hood was hot enough.
+    toast | Buttered Toast | Always lands this way up.
+    donut | Donut | Sprinkles included.
+    cupcake | Little Cupcake | No candle. Your secret's safe.
+    icecream | Ice Cream Cone | Two scoops, one roof.
+    sushi | Sushi Roll | One piece. Don't share.
+    fries | Fries | At least one is on the floor.
+    soda | Soda | Sloshes.
+    coffee | Coffee | Left on the roof again.
+    teacup | Teacup | Spills a bit on the turns.
+    books | Stack of Books | To be read.
+    pencil | Pencil | Standing by.
+    paperplane | Paper Plane | Glides on the way down.
+    bucket | Bucket of Water | Somebody put it above the door.
+    beanie | Beanie | Knitted by a grandmother.
+    chef | Chef's Hat | Yes, chef.
+    hardhat | Hard Hat | Safety first. Speed second.
+    papercrown | Paper Crown | Came free with lunch.
+    nightcap | Nightcap | Snores when you stop.
+    tulip | Tulip | In a very small pot.
+    sunflower | Sunflower | Facing the monitor.
+    rock | Rock | It's a rock.
+    nest | Bird's Nest | Somebody is about to hatch.
+    sock | Lost Sock | Found it.
+    tproll | Toilet Roll | Over, not under.
+    boot | Old Boot | Caught it this morning.
+    present | Tiny Present | Don't shake it.
+    candle | Candle | Smells like vanilla and exhaust.
+    beachball | Beach Ball | Any second now.
+    tent | Tent | Sleeps one frog.
+    checkered | Checkered Flag | You won. Congratulations.
+  `);
+  add('topper', 'uncommon', `
+    wizard | Wizard Hat | Drops stars. Never explains.
+    pirate | Pirate Hat | Arrr-guably roadworthy.
+    viking | Viking Helmet | Not historically accurate.
+    antlers | Antlers | Watch the garage door.
+    bunny | Bunny Ears | One flops.
+    unicorn | Unicorn Horn | Sheds a little magic.
+    halo | Halo | Hovers. Slightly smug.
+    cat | Sleeping Cat | Do not disturb.
+    penguin | Penguin | Waddles in place.
+    owl | Owl | Knows how late it is.
+    fishbowl | Fishbowl | He likes the view.
+    robot | Robot Head | Beeps at toasters.
+    saucer | Tiny Saucer | They come in peace, and gently.
+    lavalamp | Lava Lamp | Deeply calm.
+    gnome | Garden Gnome | He was in a different garden yesterday.
+    scarecrow | Scarecrow | Outstanding in his field.
+    telescope | Telescope | Finds the odd star.
+    gramophone | Gramophone | Scratchy, but jazzy.
+    tower | Radio Tower | Coming in loud and clear.
+    siren | Siren | Nobody knows what the emergency is.
+    hourglass | Hourglass | Time to go.
+    clock | Alarm Clock | Five more minutes.
+    sandcastle | Sandcastle | High tide is not a worry up here.
+    surfboard | Surfboard | Waiting for a wave.
+    trophy | Trophy | For participation.
+    crab | Crab | Prefers going sideways.
+    snail | Snail | Enjoying the speed.
+    vane | Weather Vane | Points wherever it likes.
+  `);
+  add('topper', 'rare', `
+    windmill | Little Windmill | Spins with the speedometer.
+    merrygo | Merry-Go-Round | Three horses, no brakes.
+    launchpad | Launch Pad | We have liftoff. Every four seconds.
+    dragonegg | Dragon Egg | It moved. It definitely moved.
+    chest | Overfull Chest | Somebody keeps leaving the lid open.
+    ghost | Friendly Ghost | Just wants a lift.
+    bonsai | Cherry Bonsai | Always in bloom.
+    crystal | Crystal Cluster | Hums in the key of E.
+    well | Wishing Well | Refunds the odd coin.
+    cauldron | Cauldron | Needs more newt.
+    rod | Lightning Rod | Bold choice.
+    bubbler | Bubble Machine | Has one setting.
+    drone | Drone | Catches you when you fall.
+    parrot | Parrot | Repeats everything. Mostly rude.
+    castle | Tiny Castle | Pink. Non-negotiable.
+    oracle | Crystal Ball | Sees a trip in your future.
+    toytrain | Toy Railway | Next stop: the same stop.
+    moon | Small Planet | Comes with its own moon.
+  `);
+  add('exhaust', 'common', `
+    straw | Crazy Straw | Fizzes at the bend.
+    pepper | Pepper Mill | The driver sneezes later.
+    salt | Salt Shaker | Good on icy roads.
+    hairdryer | Hair Dryer | Hot air, mostly.
+    hose | Garden Hose | Someone is standing on it.
+    tissues | Tissue Box | There's always one more.
+    pillow | Torn Pillow | Feathers for miles.
+    sandbucket | Sand Bucket | Half the beach came home.
+    milk | Milk Carton | Don't cry.
+    paint | Paint Tubes | Squeezed from the middle.
+    sharpener | Pencil Sharpener | Makes its point.
+    candle | Scented Candle | New Car.
+    flour | Bag of Flour | It gets on everything.
+    sodacan | Shaken Soda | Stand back.
+    perfume | Perfume | Eau de Pond.
+    coffee | Coffee Pot | Runs on it, like everyone.
+    spray | Spray Can | Freshly tagged.
+    balloons | Balloon Bunch | Keeps losing them.
+  `);
+  add('exhaust', 'uncommon', `
+    letters | Mail Slot | Forwarding address unknown.
+    shredder | Paper Shredder | Those were probably fine to lose.
+    leafblower | Leaf Blower | At seven in the morning.
+    beaker | Beaker | Do not drink the blue one. Or the green one.
+    cauldron | Bubbling Cauldron | Purple means it's ready.
+    bees | Bee Box | They come back. They always come back.
+    money | Money Printer | Please don't spend it.
+    shell | Seashell | You can hear the ocean falling out.
+    lavalamp | Tipped Lava Lamp | Blobs, unhurried.
+    bats | Bat Cave | Out for the evening.
+    origami | Origami Cranes | A thousand, eventually.
+    dice | Dice Cup | Snake eyes again.
+    socks | Tumble Dryer | So that's where they go.
+    marshmallow | Marshmallow Launcher | Some come pre-toasted.
+    glitter | Glitter Jar | You will find it for years.
+    steamwhistle | Steam Whistle | Toots on schedule.
+  `);
+  add('exhaust', 'rare', `
+    aurora | Bottled Aurora | Open only at night. Or whenever.
+    plasma | Plasma Coil | Hums when you look at it.
+    dragonhead | Dragon Head | Burps fire.
+    stormjar | Storm in a Jar | Punch no holes in the lid.
+    pinata | Pinata | Hit a bump, get candy.
+    geyser | Geyser | Every few seconds, like clockwork.
+    ghosts | Haunted Lantern | They were getting cramped.
+    disco | Disco Ball | Lights up the whole lane.
+    meteors | Meteor Shower | Make several wishes.
+    parachutes | Frog Drop | The cousins are arriving by air.
+  `);
+  add('horn', 'common', `
+    pig | Pig | Oink, twice.
+    goat | Goat | Sounds like the neighbor yelling.
+    horse | Horse | Nobody told it about cars.
+    mouse | Mouse | A very small complaint.
+    bird | Songbird | Up since four.
+    owl | Owl | Asks who. Never listens.
+    bee | Bee | Somewhere near your ear.
+    crow | Crow | Remembers your license plate.
+    kazoo | Kazoo | A serious instrument.
+    triangle | Triangle | Waited all concert for this.
+    drum | Rimshot | Try the fish.
+    clap | Applause | You earned it.
+    pop | Pop | Just the one.
+    sneeze | Sneeze | Bless you.
+    burp | Burp | Excuse the frog.
+    ding | Desk Bell | Service, please.
+    coin | Cash Register | Ka-ching.
+    squeak | Squeaky Bone | Every dog on the street looks up.
+    hiccup | Hiccups | Have you tried holding your breath?
+    foghorn | Foghorn | Land ho.
+    marimba | Marimba | Somebody's phone, surely.
+    snore | Snore | Asleep at the horn.
+  `);
+  add('horn', 'uncommon', `
+    harmonica | Harmonica | Best played on a porch.
+    accordion | Accordion | Clears a street politely.
+    guitar | Electric Guitar | One chord. The good one.
+    banjo | Banjo | Chased by it.
+    flute | Flute | Small birds may follow.
+    violin | Violin | From the scary part.
+    musicbox | Music Box | Pretty in daylight.
+    siren | Siren | Everyone pulls over. Even you.
+    telegraph | Telegraph | Dit dit dit, dah dah dah.
+    modem | Dial-Up | Connecting. Nobody pick up the phone.
+    elephant | Elephant | Trunk call.
+    monkey | Monkey | Has notes on your parking.
+    lion | Lion | Mostly wants a nap.
+    dolphin | Dolphin | So long, and thanks.
+    alarm | Alarm Clock | It is always 6:30.
+    slide | Slide Whistle | Up. And down again.
+  `);
+  add('horn', 'rare', `
+    organ | Haunted Organ | Someone in a cape is playing it.
+    gong | Gong | Dinner. Everywhere.
+    theremin | Theremin | Played without touching it.
+    bagpipes | Bagpipes | Heard from the next valley.
+    wobble | Bass Drop | Loosens the bolts.
+    yodel | Yodel | The hills are used to it.
+    mariachi | Mariachi | Eight players, one trunk.
+    spaceship | Warp Drive | Engage.
+    spell | Magic Spell | Your car is now a car.
+    beatbox | Beatbox | Boots and cats, all day.
+  `);
+  add('trail', 'common', `
+    grass | Cut Grass | Somebody just mowed.
+    pebbles | Pebbles | One is always in your shoe.
+    mud | Mud | Took the scenic route.
+    sand | Loose Sand | Straight from the beach.
+    paws | Paw Prints | Something is following you.
+    hooves | Hoofprints | Something bigger is following you.
+    birdprints | Bird Tracks | Walked. On purpose.
+    buttons | Spare Buttons | You never have the right one.
+    beads | Beads | The string broke back there.
+    popcorn | Popcorn | The movie was fine.
+    dust | Dust | You're out of here.
+    puddles | Puddles | It wasn't raining.
+    bubbles | Bubbles | Bath night.
+    seeds | Dandelion Seeds | Make a wish, times forty.
+    ink | Ink Blots | What do you see in them?
+    crayon | Pink Crayon | On the good furniture.
+    tape | Hazard Tape | Caution: you.
+    arrows | Arrows | This way. No, this way.
+    question | Question Marks | Where are you going!?
+  `);
+  add('trail', 'uncommon', `
+    mushrooms | Mushrooms | Pop up overnight, or right now.
+    candy | Dropped Candy | Still in the wrapper. Still good.
+    fish | Jumping Fish | There's no river here.
+    planes | Paper Planes | From the back of the class.
+    bats | Bats | Early risers, for bats.
+    gems | Loose Gems | You can afford it.
+    keys | Lost Keys | So that's where they were.
+    stitches | Stitches | Mending the road behind you.
+    cones | Traffic Cones | Your lane is closed.
+    sparks | Sparks | Something is dragging.
+    ladybugs | Ladybugs | Good luck, in bulk.
+    dragonflies | Dragonflies | Escort service.
+    letters | Love Notes | Do you like me? Check a box.
+    sprouts | Sprouts | Give them a week.
+    clouds | Little Clouds | Mostly sunny.
+    lanterns | Sky Lanterns | One for every mile.
+  `);
+  add('trail', 'rare', `
+    galaxy | Galaxy Dust | Small stars, still warm.
+    ghosts | Ghost Parade | They have nowhere else to be.
+    ants | Marching Ants | Hurrah, hurrah.
+    sheep | Flock of Sheep | Count them. Stay awake.
+    vines | Flowering Vines | The garden is catching up.
+    toytrain | Toy Train | Four carriages, no tickets.
+    aurora | Northern Lights | On the taskbar, of all places.
+    lava | Lava Flow | The floor is it.
+    keyboard | Piano Keys | Drive up a scale.
+    waves | Surf | Always just behind you.
+    cards | House of Cards | It was going so well.
+  `);
+
+  return out;
+});

@@ -1,9 +1,9 @@
 // The catalogue: every part, how rare it is, and which pairs do something special together.
 // Loaded by the main process (require) and by both windows (script tag).
 (function (root, make) {
-  if (typeof module === 'object' && module.exports) module.exports = make();
-  else root.Items = make();
-})(typeof self !== 'undefined' ? self : this, () => {
+  if (typeof module === 'object' && module.exports) module.exports = make(require('./more'));
+  else root.Items = make(root.MoreItems);
+})(typeof self !== 'undefined' ? self : this, (more) => {
   const SLOTS = [
     { id: 'body', name: 'Bodies' },
     { id: 'wheels', name: 'Wheels' },
@@ -274,6 +274,7 @@
     ['trail.aero', 'Fresh Grass', 'uncommon', 'Greener on this side.'],
     ['trail.petals', 'Petals', 'souvenir', 'Brought home from a visit.'],
     ['trail.fireflies', 'Fireflies', 'souvenir', 'Followed you home from a visit.'],
+    ...more, // the big batches, in more.js
   ];
 
   const ITEMS = {};

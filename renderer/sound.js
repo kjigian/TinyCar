@@ -370,6 +370,11 @@ const Sound = (() => {
   }
 
   return {
+    // For horns kept elsewhere (more-horns.js): make(output, note) plays it.
+    add(id, word, make) {
+      WORDS[id] = word;
+      HORNS[id] = (o) => make(o, note);
+    },
     word: (id) => WORDS[id] || 'BEEP!',
     horn: (id, volume) => play(HORNS[id] || HORNS['horn.beep'], volume),
     quack: (at = 0) => play((o) => note(at, 0.13, 760, 420, { ...o, type: 'sawtooth' })),

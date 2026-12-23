@@ -61,9 +61,9 @@
       tab.setAttribute('role', 'tab');
       wireTab(tab, slot.id);
       for (const item of inSlot(slot.id)) {
-        const b = el('button', { className: `part ${item.rarity}` }, item.style ? el('span', { className: 'blank' }) : copyOf(Sprites.icon(item.id)), el('b', { textContent: item.name }), el('em', { textContent: Items.RARITY[item.rarity].name }));
+        const b = el('button', { className: `part ${item.rarity}` }, el('span', { className: 'blank' }), el('b', { textContent: item.name }), el('em', { textContent: Items.RARITY[item.rarity].name }));
         paint(b, item.rarity);
-        if (item.style) unpainted.push(item);
+        unpainted.push(item);
         b.addEventListener('click', () => choose(item));
         buttons[item.id] = b;
       }
@@ -89,15 +89,18 @@
     showSlot();
   }
 
-  // Art-style pictures are slow to make, so the garage opens first and they follow one at a time,
-  // starting with the tab you're looking at. Scenery waits until its tab is open.
+  // There are hundreds of pictures, so the garage opens first and they follow a few at a time, starting
+  // with the tab you're looking at. Scenery waits until its tab is open.
   const unpainted = [];
   function paintTiles() {
     if (!state) return;
     if (unpainted.length && open !== SCENES) {
-      const here = unpainted.findIndex((i) => i.slot === open);
-      const [item] = unpainted.splice(Math.max(0, here), 1);
-      buttons[item.id].firstChild.replaceWith(copyOf(Sprites.icon(item.id)));
+      const until = performance.now() + 12;
+      do {
+        const here = unpainted.findIndex((i) => i.slot === open);
+        const [item] = unpainted.splice(Math.max(0, here), 1);
+        buttons[item.id].firstChild.replaceWith(copyOf(Sprites.icon(item.id)));
+      } while (unpainted.length && performance.now() < until);
       return;
     }
     if (open !== SCENES) return;
@@ -116,8 +119,21 @@
       $('parts').scrollTop = 0;
       return;
     }
-    $('parts').replaceChildren(...inSlot(open).map((i) => buttons[i.id]));
+    listed = null;
+    listParts();
     $('parts').scrollTop = 0;
+  }
+
+  // Which tiles are up depends on the filter and on what you own.
+  let listed = null;
+  function listParts() {
+    if (!state) return;
+    const show = $('show').value;
+    const items = inSlot(open).filter((i) => show === 'all' || (show === 'have' ? has(i.id) : show === 'need' ? !has(i.id) : state.fresh.includes(i.id) || i.id === picked));
+    const key = items.map((i) => i.id).join();
+    if (key === listed) return;
+    listed = key;
+    $('parts').replaceChildren(...(items.length ? items.map((i) => buttons[i.id]) : [el('p', { className: 'empty', textContent: { have: 'Nothing found here yet. Keep driving.', need: 'You have every one of these.', new: 'Nothing new here since you last looked.' }[show] })]));
   }
 
   function choose(item) {
@@ -147,7 +163,9 @@
     tabs[SCENES].setAttribute('aria-selected', open === SCENES);
     tabs[SCENES].tabIndex = open === SCENES ? 0 : -1;
     tabs[SCENES].querySelector('small').textContent = `${usable.length} of ${allScenes.length}`;
+    $('filter').hidden = open === SCENES;
     if (open === SCENES) return renderScenes();
+    listParts();
     for (const item of inSlot(open)) {
       const { id } = item;
       const b = buttons[id];
@@ -401,6 +419,10 @@
   $('trade').addEventListener('click', () => garage.trade());
   $('race').addEventListener('click', () => garage.act('race'));
 
+  $('show').addEventListener('change', () => {
+    showSlot();
+    render();
+  });
   window.addEventListener('resize', () => world.resize());
   world.resize();
   buildWall();
