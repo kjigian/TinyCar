@@ -19,7 +19,7 @@
     g.save();
     g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
     g.imageSmoothingEnabled = true;
-    const v = { W: world.W / S, H: world.H / S, cx: car.cx / S, tall: car.h / S, wide: car.w / S, unit: world.unit };
+    const v = { W: world.W / S, H: world.H / S, cx: car.cx / S, tall: car.h / S, wide: car.w / S, unit: world.unit, car };
     draw(g, v);
     g.restore();
   }

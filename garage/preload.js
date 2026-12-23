@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('garage', {
   onNotice: (fn) => ipcRenderer.on('garage-notice', (_e, text) => fn(text)),
   ready: () => ipcRenderer.send('garage-ready'),
   equip: (slot, id) => ipcRenderer.send('equip', slot, id),
+  scene: (body) => ipcRenderer.send('equip', 'scene', body),
   seen: (id) => ipcRenderer.send('seen', id),
   trade: () => ipcRenderer.send('trade'),
   gift: (item, friendId) => ipcRenderer.send('gift', item, friendId),

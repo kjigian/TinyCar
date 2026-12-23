@@ -882,15 +882,25 @@ const Styles = (() => {
     zu: [[[0.12, 0.18], [0.7, 0.18], [0.5, 0.58], [0.08, 0.94]], [[0.48, 0.58], [0.84, 0.94]], [[0.82, 0], [0.88, 0.17]], [[0.98, -0.04], [1.04, 0.13]]],
     n: [[[0.1, 0.2], [0.34, 0.38]], [[0.12, 0.92], [0.52, 0.78], [0.9, 0.28]]],
     long: [[[0.04, 0.5], [0.96, 0.5]]],
+    ra: [[[0.2, 0.1], [0.8, 0.1]], [[0.08, 0.38], [0.9, 0.38], [0.74, 0.72], [0.34, 0.98]]],
+    me: [[[0.8, 0.06], [0.6, 0.55], [0.1, 0.96]], [[0.24, 0.3], [0.82, 0.76]]],
+    ru: [[[0.3, 0.12], [0.28, 0.6], [0.06, 0.92]], [[0.58, 0.06], [0.58, 0.9], [0.96, 0.56]]],
+    ki: [[[0.14, 0.32], [0.84, 0.22]], [[0.08, 0.62], [0.92, 0.5]], [[0.42, 0.04], [0.6, 0.98]]],
+    shi: [[[0.12, 0.14], [0.34, 0.28]], [[0.02, 0.44], [0.24, 0.56]], [[0.12, 0.94], [0.55, 0.8], [0.92, 0.3]]],
+    bo: [[[0.08, 0.32], [0.84, 0.32]], [[0.46, 0.06], [0.46, 0.96], [0.35, 0.9]], [[0.24, 0.5], [0.08, 0.8]], [[0.66, 0.5], [0.84, 0.8]], [[0.84, -0.02], [0.9, 0.15]], [[1, -0.06], [1.06, 0.11]]],
     ro: [[[0.16, 0.2], [0.84, 0.2], [0.82, 0.86], [0.18, 0.86], [0.16, 0.2]]],
     o: [[[0.08, 0.34], [0.92, 0.34]], [[0.6, 0.06], [0.6, 0.96], [0.46, 0.88]], [[0.58, 0.36], [0.12, 0.8]]],
   };
+  function strokes(which, size = 1) {
+    const p = new Path2D();
+    for (const line of KANA[which]) line.forEach(([a, b], i) => (i ? p.lineTo(a * size, b * size) : p.moveTo(a * size, b * size)));
+    return p;
+  }
   function kana(g, which, x, y, size, turn = 0.12) {
     g.save();
     g.translate(x, y);
     g.rotate(turn);
-    const p = new Path2D();
-    for (const line of KANA[which]) line.forEach(([a, b], i) => (i ? p.lineTo(a * size, b * size) : p.moveTo(a * size, b * size)));
+    const p = strokes(which, size);
     ink(g, p, size * 0.36, '#ffffff');
     ink(g, p, size * 0.2);
     g.restore();
@@ -991,7 +1001,7 @@ const Styles = (() => {
       g.fillStyle = '#14121c';
       g.textAlign = 'left';
       g.textBaseline = 'middle';
-      g.fillText(str, -35.6, -43.1);
+      g.fillText(str, -35.6, -43.1, 64);
     }
   };
 
@@ -1045,7 +1055,7 @@ const Styles = (() => {
       c.font = 'bold 2.7px Georgia, "Times New Roman", serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText(label, 17, 3.2);
+      c.fillText(label, 17, 3.2, 31.6);
     });
     g.save();
     g.translate(-17, -43);
@@ -1645,12 +1655,6 @@ const Styles = (() => {
     g.setTransform(k * fit, 0, 0, k * fit, ((size.w - w * fit) / 2) * k, ((size.h - (h + 4.5) * fit) / 2) * k);
     const s = { time: 0.6, speed: 0, look: 1, mood: 'ok' };
     paint(g, body, s, k * 2);
-    for (const ax of body.axles) {
-      g.save();
-      g.translate(ax + 0.5, h - 0.5);
-      wheel(g, body.style, 0.4, s, k * 2);
-      g.restore();
-    }
     c.k = k;
     return c;
   }
@@ -1662,7 +1666,10 @@ const Styles = (() => {
   function set(g, body, s, k, name) {
     const draw = (to) => STYLES[body.style].set(to, s, k, name, body.scene);
     const id = `${body.id}@${k}`;
-    if (ready.has(id)) return draw(g);
+    if (ready.has(id)) {
+      draw(g);
+      return true;
+    }
     const scrap = Sprites.canvas(1, 1).getContext('2d');
     scrap.scale(k, k);
     deadline = performance.now() + 12;
@@ -1674,8 +1681,8 @@ const Styles = (() => {
     } finally {
       deadline = 0;
     }
-    return undefined;
+    return false;
   }
 
-  return { BODIES, STYLES, add, set, kana, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
+  return { BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
 })();

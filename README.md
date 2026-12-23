@@ -15,20 +15,26 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
-- **Garage:** 89 parts to find, 14 combos, and 3 spares trade for a part you don't have
+- **Garage:** 134 parts to find, 14 combos, 5 sets, and 3 spares trade for a part you don't have
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 49% | 19 |
-| Uncommon | 29% | 16 |
-| Rare | 15% | 22 |
-| Epic | 5% | 16 |
-| Legendary | 2% | 11 |
+| Common | 49% | 34 |
+| Uncommon | 29% | 31 |
+| Rare | 15% | 27 |
+| Epic | 5% | 21 |
+| Legendary | 2% | 16 |
 | Souvenir | visits only | 5 |
 
-Twenty of the bodies come from other art styles: claymation, manga, vintage comic books, marble and
-glossy 2000s. They bring their own frog, wheels, smoke and scenery, and everything else still fits them. The
-scenery can be turned off in the menu.
+### Sets and backgrounds
+
+Forty of the bodies come from five other art styles: claymation, manga, comic book, marble and glossy
+2000s. Each style also has its own wheels, topper, exhaust, horn and trail. Find those five and any one
+body of the style, and the set is complete.
+
+A finished set unlocks backgrounds: the scenery of every body you own in that style. Pick one in the
+garage's Backgrounds tab. It works behind any car, and friends see it too. "Show backgrounds" in the menu
+hides them all. Three out of four trades go toward the set you're closest to finishing.
 
 After 24 crates in a row without an epic or better, the next one has one.
 
@@ -86,7 +92,10 @@ every friend's computer.
 | `input.js` | "Was there any input?" and the fullscreen check |
 | `renderer/sprites.js` | Pixel art |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |
-| `renderer/moreskins.js`, `renderer/moremoves.js` | Ten more bodies in those styles, with their own scenery and moves |
+| `renderer/moreskins.js`, `renderer/skins3.js`, `renderer/skins4.js` | The other thirty bodies, with their scenery |
+| `renderer/moremoves.js`, `renderer/moves3.js` | Their moves |
+| `renderer/kits.js` | Each style's wheels, topper, exhaust, horn and trail |
+| `renderer/scenes.js` | Scenery for five of the first ten bodies |
 | `renderer/world.js` | Cars: driving, how each part behaves, drawing |
 | `renderer/moves.js` | Signature moves for epics |
 | `renderer/legends.js` | Full-screen moves and always-on effects for legendaries |

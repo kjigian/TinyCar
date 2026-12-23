@@ -1049,6 +1049,7 @@ const Sprites = (() => {
 
   function icon(id) {
     if (Styles.BODIES[id]) return remember(`i${id}`, () => Styles.icon(id, ICON));
+    if (Styles.kitOf(id)) return remember(`i${id}`, () => Styles.partIcon(id, ICON));
     return remember(`i${id}`, () => {
       const c = canvas(ICON.w, ICON.h);
       const g = c.getContext('2d');
@@ -1145,7 +1146,7 @@ const Sprites = (() => {
     'body.banana': banana,
   };
   const body = (id) => remember(`b${id}`, BODIES[id]);
-  const wheel = (id) => remember(`w${id}`, WHEELS[id]);
+  const wheel = (id) => remember(`w${id}`, WHEELS[id] || WHEELS['wheels.stock']); // art-style wheels only borrow the size
   const driver = (look, mood) => remember(`f${look}${mood}`, () => frog(look, mood));
 
   return {

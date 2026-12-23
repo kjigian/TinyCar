@@ -44,6 +44,7 @@ main {
 }
 .tabs button:hover { background: #245a5c; }
 .tabs button[aria-selected="true"] { background: #fff; color: var(--ink); }
+@media (max-width: 1080px) { .tabs button { font-size: 13px; } }
 .tabs small { display: block; font-size: 13px; font-weight: 400; }
 .tabs .new { color: var(--paint); font-weight: 600; }
 .tabs [aria-selected="true"] .new { color: #9a5a00; }
@@ -92,6 +93,21 @@ main {
 .part.picked { border-color: var(--paint); }
 .part.missing canvas { filter: brightness(0); opacity: 0.4; }
 .part.missing { color: #c3dcd8; }
+/* ---- backgrounds, grouped by the set that unlocks them ---- */
+.group { width: 100%; }
+.group h3 { margin: 2px 0 8px; font-size: 14px; font-weight: 400; color: #d5e8e4; }
+.group h3 b { margin-right: 4px; font-size: 17px; font-weight: 600; color: #fff; }
+.group div { display: flex; flex-wrap: wrap; gap: 8px; }
+.scene { padding-bottom: 2px; }
+.part .blank { display: block; width: 104px; height: 52px; margin: 0 auto 5px; }
+.scene .blank { border: 2px dashed rgba(255, 255, 255, 0.35); border-radius: 4px; }
+.scene.on .blank { border-color: rgba(30, 26, 43, 0.4); }
+.info small { display: block; margin-top: 6px; font-size: 14px; color: var(--paint); }
+#sets li { display: flex; justify-content: space-between; align-items: center; }
+#sets b { font-weight: 600; }
+.pips { display: flex; gap: 4px; }
+.pips i { width: 11px; height: 11px; border: 2px solid #8b8899; border-radius: 50%; }
+.pips i.got { background: var(--paint); border-color: var(--ink); }
 .part.epic:not(.missing), .part.legendary:not(.missing) { box-shadow: 0 0 0 2px var(--rarity); }
 .part.legendary:not(.missing):not(.on) { background: #4a3b12; }
 /* A slow gleam across the legendaries you own. */

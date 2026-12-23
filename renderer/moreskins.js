@@ -1024,6 +1024,7 @@
     },
   });
 
+  Object.assign(Styles.tools, { at, box, fill, plates, sheet });
   Styles.level = level;
   Styles.neat = neat;
   Styles.box = box;

@@ -30,40 +30,92 @@
     return c;
   };
   let open = 'body';
+  const SCENES = 'scene'; // the last tab: scenery, unlocked by finished sets
+  const allScenes = Items.STYLES.flatMap((s) => s.bodies.map((b) => Items.ITEMS[`body.${b}`]));
+  const tiles = {};
   const buttons = {};
   const tabs = {};
+
+  function wireTab(tab, id) {
+    tab.addEventListener('click', () => {
+      open = id;
+      picked = null;
+      showSlot();
+      render();
+    });
+    tab.addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const all = Object.values(tabs);
+      const next = all[(all.indexOf(tab) + step + all.length) % all.length];
+      next.focus();
+      next.click();
+    });
+    tabs[id] = tab;
+    $('tabs').append(tab);
+  }
 
   function buildWall() {
     for (const slot of Items.SLOTS) {
       const tab = el('button', {}, slot.name, el('small'));
       tab.setAttribute('role', 'tab');
-      tab.addEventListener('click', () => {
-        open = slot.id;
-        picked = null;
-        showSlot();
-        render();
-      });
-      tab.addEventListener('keydown', (e) => {
-        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-        if (!step) return;
-        const all = Object.values(tabs);
-        const next = all[(all.indexOf(tab) + step + all.length) % all.length];
-        next.focus();
-        next.click();
-      });
-      tabs[slot.id] = tab;
-      $('tabs').append(tab);
+      wireTab(tab, slot.id);
       for (const item of inSlot(slot.id)) {
-        const b = el('button', { className: `part ${item.rarity}` }, copyOf(Sprites.icon(item.id)), el('b', { textContent: item.name }), el('em', { textContent: Items.RARITY[item.rarity].name }));
+        const b = el('button', { className: `part ${item.rarity}` }, item.style ? el('span', { className: 'blank' }) : copyOf(Sprites.icon(item.id)), el('b', { textContent: item.name }), el('em', { textContent: Items.RARITY[item.rarity].name }));
         paint(b, item.rarity);
+        if (item.style) unpainted.push(item);
         b.addEventListener('click', () => choose(item));
         buttons[item.id] = b;
       }
     }
+    const tab = el('button', {}, 'Backgrounds', el('small'));
+    tab.setAttribute('role', 'tab');
+    wireTab(tab, SCENES);
+    const none = el('button', { className: 'part scene' }, el('span', { className: 'blank' }), el('b', { textContent: 'No background' }));
+    none.addEventListener('click', () => {
+      picked = null;
+      garage.scene(null);
+    });
+    tiles.none = none;
+    for (const item of allScenes) {
+      const b = el('button', { className: 'part scene' }, el('span', { className: 'blank' }), el('b', { textContent: item.name }));
+      b.addEventListener('click', () => {
+        picked = item.id;
+        if (Items.canUseScene(state.owned, item.id)) garage.scene(state.look.scene === item.id ? null : item.id);
+        render();
+      });
+      tiles[item.id] = b;
+    }
     showSlot();
   }
 
+  // Art-style pictures are slow to make, so the garage opens first and they follow one at a time,
+  // starting with the tab you're looking at. Scenery waits until its tab is open.
+  const unpainted = [];
+  function paintTiles() {
+    if (!state) return;
+    if (unpainted.length && open !== SCENES) {
+      const here = unpainted.findIndex((i) => i.slot === open);
+      const [item] = unpainted.splice(Math.max(0, here), 1);
+      buttons[item.id].firstChild.replaceWith(copyOf(Sprites.icon(item.id)));
+      return;
+    }
+    if (open !== SCENES) return;
+    const next = allScenes.find((i) => !tiles[i.id].done && Items.canUseScene(state.owned, i.id));
+    if (!next) return;
+    const art = Styles.sceneIcon(next.id, { w: 52, h: 26 });
+    if (!art) return;
+    tiles[next.id].done = true;
+    tiles[next.id].firstChild.replaceWith(copyOf(art));
+  }
+
   function showSlot() {
+    if (open === SCENES) {
+      const groups = Items.STYLES.map((s) => el('section', { className: 'group' }, el('h3', { id: `set-${s.id}` }), el('div', {}, ...s.bodies.map((b) => tiles[`body.${b}`]))));
+      $('parts').replaceChildren(el('section', { className: 'group' }, el('div', {}, tiles.none)), ...groups);
+      $('parts').scrollTop = 0;
+      return;
+    }
     $('parts').replaceChildren(...inSlot(open).map((i) => buttons[i.id]));
     $('parts').scrollTop = 0;
   }
@@ -84,12 +136,18 @@
 
   function renderWall() {
     for (const [slot, tab] of Object.entries(tabs)) {
+      if (slot === SCENES) continue;
       const all = inSlot(slot).filter((i) => i.rarity !== 'starter');
       const fresh = all.some((i) => state.fresh.includes(i.id));
       tab.setAttribute('aria-selected', slot === open);
       tab.tabIndex = slot === open ? 0 : -1;
       tab.querySelector('small').replaceChildren(`${all.filter((i) => has(i.id)).length} of ${all.length}`, ...(fresh ? [' ', el('span', { className: 'new', textContent: 'New' })] : []));
     }
+    const usable = allScenes.filter((i) => Items.canUseScene(state.owned, i.id));
+    tabs[SCENES].setAttribute('aria-selected', open === SCENES);
+    tabs[SCENES].tabIndex = open === SCENES ? 0 : -1;
+    tabs[SCENES].querySelector('small').textContent = `${usable.length} of ${allScenes.length}`;
+    if (open === SCENES) return renderScenes();
     for (const item of inSlot(open)) {
       const { id } = item;
       const b = buttons[id];
@@ -104,11 +162,55 @@
     }
   }
 
+  const slotName = (id) => ({ body: 'a body', wheels: 'the wheels', topper: 'the topper', exhaust: 'the exhaust', horn: 'the horn', trail: 'the trail' }[id]);
+  const listOf = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
+  const missing = (have) => listOf(Items.SLOTS.filter((s) => !have.includes(s.id)).map((s) => slotName(s.id)));
+
+  function renderScenes() {
+    for (const style of Items.STYLES) {
+      const { have, total, done } = Items.setProgress(state.owned, style.id);
+      $(`set-${style.id}`).replaceChildren(el('b', { textContent: style.name }), done ? ' Set complete' : ` ${have.length} of ${total} found. Still missing ${missing(have)}`);
+      for (const b of style.bodies) {
+        const id = `body.${b}`;
+        const can = Items.canUseScene(state.owned, id);
+        tiles[id].classList.toggle('missing', !can);
+        tiles[id].classList.toggle('on', state.look.scene === id);
+        tiles[id].classList.toggle('picked', picked === id);
+        tiles[id].setAttribute('aria-pressed', state.look.scene === id);
+      }
+    }
+    tiles.none.classList.toggle('on', !state.look.scene);
+    tiles.none.setAttribute('aria-pressed', !state.look.scene);
+  }
+
+  // What stands between you and a background.
+  function renderSceneInfo() {
+    const id = picked || state.look.scene;
+    $('itemActs').replaceChildren();
+    if (!id) {
+      $('itemName').textContent = 'Backgrounds';
+      $('itemNote').textContent = 'Finish an art style\'s set to put its scenery behind any car: one body of that style, plus its wheels, topper, exhaust, horn and trail.';
+      return;
+    }
+    const item = Items.ITEMS[id];
+    const style = Items.STYLES.find((s) => s.id === item.style);
+    const { have, done } = Items.setProgress(state.owned, style.id);
+    $('itemName').textContent = item.name;
+    if (Items.canUseScene(state.owned, id)) $('itemNote').textContent = state.look.scene === id ? 'Behind your car now. Works with every car.' : 'Click it again to put it up.';
+    else if (done) $('itemNote').textContent = `You've finished the ${style.name} set. Find the ${item.name} itself to unlock this one.`;
+    else $('itemNote').textContent = `Finish the ${style.name} set to unlock this. Still missing ${missing(have)}.`;
+  }
+
   function renderInfo() {
+    if (open === SCENES) return renderSceneInfo();
     const item = Items.ITEMS[picked || state.look[open] || state.look.body];
     $('itemName').textContent = item.name;
     const tag = paint(el('em', { textContent: Items.RARITY[item.rarity].name }), item.rarity);
     $('itemNote').replaceChildren(tag, ` ${item.note}`);
+    if (item.style) {
+      const { have, total, done } = Items.setProgress(state.owned, item.style);
+      $('itemNote').append(el('small', { textContent: `${Items.STYLES.find((s) => s.id === item.style).name} set: ${done ? 'complete' : `${have.length} of ${total}`}` }));
+    }
     const acts = $('itemActs');
     acts.replaceChildren();
     if (!has(item.id)) {
@@ -191,6 +293,14 @@
           el('td', { textContent: `${these.filter((i) => has(i.id)).length} of ${these.length}` }));
       })
     );
+    const sets = Items.STYLES.map((s) => ({ ...s, ...Items.setProgress(state.owned, s.id) }));
+    $('setTitle').textContent = `Sets finished: ${sets.filter((s) => s.done).length} of ${sets.length}`;
+    $('sets').replaceChildren(
+      ...sets.map((s) => {
+        const pips = el('span', { className: 'pips' }, ...Items.SLOTS.map(({ id }) => el('i', { className: s.have.includes(id) ? 'got' : '' })));
+        return el('li', { title: s.done ? 'Backgrounds unlocked' : `Still missing ${missing(s.have)}` }, el('b', { textContent: s.name }), pips);
+      })
+    );
     const worn = new Set(Items.combosFor(state.look));
     $('comboTitle').textContent = `Combos found: ${state.combos.length} of ${Items.COMBOS.length}`;
     $('combos').replaceChildren(
@@ -229,7 +339,7 @@
   function animate() {
     const dt = 1 / 30;
     // Speeds up and eases off, so parts that react to speed get a turn.
-    if (queued && Object.values(car.look).includes(queued)) {
+    if (queued && Items.worn(car.look).includes(queued)) {
       car.move = car.pose = null;
       car.startMove(queued);
       queued = null;
@@ -252,6 +362,7 @@
     for (let x = -stripes; x < world.W; x += 120) g.fillRect(Math.round(x * dpr), world.cv.height - 9 * dpr, 60 * dpr, 4 * dpr);
     g.save();
     g.translate(0, -16 * dpr);
+    car.drawSet();
     world.drawBits(false);
     car.draw();
     world.drawBits(true);
@@ -293,6 +404,10 @@
   window.addEventListener('resize', () => world.resize());
   world.resize();
   buildWall();
-  setInterval(() => !document.hidden && animate(), 1000 / 30);
+  setInterval(() => {
+    if (document.hidden) return;
+    animate();
+    paintTiles();
+  }, 1000 / 30);
   garage.ready();
 })();

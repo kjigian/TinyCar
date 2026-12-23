@@ -63,8 +63,8 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('89 parts to find, and never more than 24 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 89);
+test('134 parts to find, and never more than 24 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 134);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;
@@ -84,4 +84,67 @@ test('every kind of part has a legendary', () => {
   for (const { id } of Items.SLOTS) {
     assert.ok(Object.values(Items.ITEMS).some((i) => i.slot === id && Items.isLegendary(i.id)), id);
   }
+});
+
+const kit = (style, body) => Object.fromEntries([body, ...['wheels', 'topper', 'exhaust', 'horn', 'trail'].map((s) => `${s}.${style}`)].map((id) => [id, 1]));
+
+test('every art style has one part for each slot and eight bodies', () => {
+  for (const { id, bodies } of Items.STYLES) {
+    assert.equal(bodies.length, 8);
+    for (const b of bodies) assert.equal(Items.ITEMS[`body.${b}`].style, id);
+    for (const slot of ['wheels', 'topper', 'exhaust', 'horn', 'trail']) assert.equal(Items.ITEMS[`${slot}.${id}`].style, id);
+  }
+});
+test('scenery needs the whole set and the body it belongs to', () => {
+  const s = fresh({ split: true, owned: kit('clay', 'body.pig') });
+  delete s.owned['horn.clay'];
+  assert.ok(!loot.equip(s, 'scene', 'body.pig'));
+  const drop = loot.grant(s, 'horn.clay');
+  assert.equal(drop.set, 'clay');
+  assert.equal(loot.grant(s, 'horn.clay').set, undefined);
+  assert.ok(loot.equip(s, 'scene', 'body.pig'));
+  assert.ok(!loot.equip(s, 'scene', 'body.dino')); // not found yet
+  assert.ok(!loot.equip(s, 'scene', 'body.mint')); // has none
+  assert.equal(s.look.scene, 'body.pig');
+  loot.equip(s, 'body', 'body.mint'); // any car can use it
+  assert.equal(s.look.body, 'body.hatch');
+  assert.equal(s.look.scene, 'body.pig');
+  assert.ok(loot.equip(s, 'scene', null));
+  assert.equal(s.look.scene, null);
+});
+test('scenery follows the car only when it was that car\'s own', () => {
+  const s = fresh({ split: true, owned: { ...kit('clay', 'body.pig'), 'body.dino': 1 } });
+  loot.equip(s, 'body', 'body.pig');
+  loot.equip(s, 'scene', 'body.pig');
+  loot.equip(s, 'body', 'body.dino');
+  assert.equal(s.look.scene, 'body.dino');
+  loot.equip(s, 'scene', 'body.pig');
+  loot.equip(s, 'body', 'body.pig');
+  loot.equip(s, 'scene', 'body.dino');
+  loot.equip(s, 'body', 'body.dino');
+  loot.equip(s, 'body', 'body.pig');
+  assert.equal(s.look.scene, 'body.pig');
+});
+test('a save from before sets keeps the wheels and smoke its skins came with', () => {
+  const s = fresh({ miles: 90, owned: { 'body.mecha': 1, 'body.mint': 1 }, look: { ...Items.STARTER, body: 'body.mecha' } });
+  assert.equal(s.owned['wheels.manga'], 1);
+  assert.equal(s.owned['exhaust.manga'], 1);
+  assert.equal(s.owned['wheels.clay'], undefined);
+  assert.equal(s.look.wheels, 'wheels.manga');
+  s.owned['wheels.manga'] = 0;
+  assert.equal(loot.repair(s).owned['wheels.manga'], undefined); // only once
+});
+test('scenery from a friend is only accepted if it is real, and never counts as a worn part', () => {
+  assert.equal(Items.cleanLook({ scene: 'body.dino' }).scene, 'body.dino');
+  for (const scene of ['body.mint', 'wheels.clay', '__proto__', 7, {}]) assert.equal(Items.cleanLook({ scene }).scene, null);
+  assert.ok(!Items.worn(Items.cleanLook({ scene: 'body.dino' })).includes('body.dino'));
+});
+test('trades mostly help the set closest to done', () => {
+  let helped = 0;
+  for (let i = 0; i < 400; i++) {
+    const s = fresh({ split: true, owned: { ...kit('aero', 'body.pod'), 'body.mint': 4 } });
+    delete s.owned['trail.aero'];
+    if (loot.trade(s).set === 'aero') helped++;
+  }
+  assert.ok(helped > 260 && helped < 350, `${helped}`);
 });

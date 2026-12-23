@@ -23,7 +23,17 @@
       g.scale(size, size);
       g.translate(-w / 2, -h - 4);
       Styles.paint(g, body, s, k);
-      for (const ax of body.axles) at(g, ax + 0.5, h - 0.5, () => Styles.wheel(g, body.style, s.time * (s.roll || 0), s, k));
+      // Whatever wheels the car is really wearing.
+      const { kit, wheel } = v.car;
+      const turn = s.time * (s.roll || 0);
+      for (const ax of body.axles) at(g, ax + 0.5, h - 0.5, () => {
+        if (kit.wheels) return void Styles.wheel(g, kit.wheels, turn, s, k);
+        const { frames } = wheel;
+        const img = frames[Math.floor(Math.abs(turn) * 2) % frames.length];
+        g.imageSmoothingEnabled = false;
+        g.drawImage(img, -img.width / 2, -img.height / 2);
+        g.imageSmoothingEnabled = true;
+      });
     });
   }
 
@@ -776,4 +786,6 @@
       }) }));
     },
   });
+
+  Object.assign(Moves.kit, { giant, drip });
 })();

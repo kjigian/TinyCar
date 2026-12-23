@@ -174,14 +174,17 @@ class Car {
     this.combos = new Set(Items.combosFor(this.look));
     this.body = Styles.BODIES[this.look.body] || Sprites.body(this.look.body);
     this.wheel = Sprites.wheel(this.look.wheels);
+    this.scene = Styles.BODIES[this.look.scene] || null;
+    // Parts drawn in an art style: wheels, topper, exhaust and trail each name theirs, or null.
+    this.kit = Object.fromEntries(['wheels', 'topper', 'exhaust', 'trail'].map((slot) => [slot, Styles.kitOf(this.look[slot])]));
     this.bags = 3;
     this.past = [];
-    if (this.move && !Object.values(this.look).includes(this.move.id)) this.move = this.pose = null;
+    if (this.move && !Items.worn(this.look).includes(this.move.id)) this.move = this.pose = null;
   }
 
   // Epic and legendary parts being worn. Honking plays their moves in turn.
   get bigParts() {
-    return Object.values(this.look).filter((id) => Items.isBig(id));
+    return Items.worn(this.look).filter((id) => Items.isBig(id));
   }
 
   // Mid-way through a legendary move, which needs the car to hold still.
@@ -351,7 +354,7 @@ class Car {
       });
     }
     if (!this.cone) this.topperBits(dt);
-    for (const id of Object.values(this.look)) if (Moves.always[id]) Moves.always[id](this, dt);
+    for (const id of Items.worn(this.look)) if (Moves.always[id]) Moves.always[id](this, dt);
     if (this.combos.has('solar') && Math.random() < dt * 5) {
       world.emit({ x: this.x + (Math.random() * 1.6 - 0.3) * this.w, y: this.y + Math.random() * this.h * 1.6, vx: this.v * 0.8, life: 0.8, art: Sprites.star });
     }
@@ -425,7 +428,7 @@ class Car {
       'exhaust.toaster': 0.35 + this.speed * 1.6,
       'exhaust.popcorn': (1.5 + this.speed * 9) * (this.combos.has('movie') ? 3 : 1),
       'exhaust.blackhole': 9 + this.speed * 10,
-    }[look.exhaust];
+    }[look.exhaust] || 1.2 + this.speed * 12;
     debt.smoke += rate * dt;
     while (debt.smoke >= 1) {
       debt.smoke -= 1;
@@ -466,9 +469,9 @@ class Car {
           world.emit({ x: x - 9 * S, y: y + (Math.random() - 0.5) * 3 * S, vx: back - 90, vy: 0, size: 2, grow: -1, life: 0.25, color: any(['#ffd23f', '#ff8c2e', '#e8484f']) });
           break;
         default:
-          if (body.hd) {
-            // The skin's own kind of smoke, in its own art style. The picture has a wide empty border.
-            world.emit({ x: x - 15 * S, y: y - 13 * S, vx: back - 30, vy: 22 + Math.random() * 18, life: 0.9, art: Styles.puff(body.style, world.unit) });
+          if (this.kit.exhaust) {
+            // Smoke in an art style. The picture has a wide empty border.
+            world.emit({ x: x - 15 * S, y: y - 13 * S, vx: back - 30, vy: 22 + Math.random() * 18, life: 0.9, art: Styles.puff(this.kit.exhaust, world.unit) });
             break;
           }
           world.emit({ x: x - 3 * S, y, vx: back - 30, vy: 16 + Math.random() * 16, size: 1 + this.speed, grow: 2, life: 0.7, alpha: 0.85, color: '#eeedf5', under: '#a9a7b8' });
@@ -480,11 +483,18 @@ class Car {
     const { world, look, debt } = this;
     const { S } = world;
     if (look.trail === 'trail.none' || v < 5) return;
-    const gap = { 'trail.rainbow': 2, 'trail.stars': 14, 'trail.feet': 11, 'trail.flames': 4, 'trail.petals': 16, 'trail.fireflies': 18, 'trail.paint': 2, 'trail.lightning': 6, 'trail.leaves': this.combos.has('lawn') ? 3 : 10, 'trail.echo': 1e6 }[look.trail] * S;
+    const kit = this.kit.trail && Styles.KITS[this.kit.trail].trail;
+    const gap = { 'trail.rainbow': 2, 'trail.stars': 14, 'trail.feet': 11, 'trail.flames': 4, 'trail.petals': 16, 'trail.fireflies': 18, 'trail.paint': 2, 'trail.lightning': 6, 'trail.leaves': this.combos.has('lawn') ? 3 : 10, 'trail.echo': 1e6 }[look.trail];
+    const every = (kit ? kit.gap : gap) * S;
     debt.trail += v * dt;
-    while (debt.trail >= gap) {
-      debt.trail -= gap;
+    while (debt.trail >= every) {
+      debt.trail -= every;
       const x = this.x + 3 * S - debt.trail * Math.sign(this.v);
+      if (kit) {
+        // Whatever lies on the road stays there; the rest can be in the air.
+        if (v > (kit.min || 0) && (onRoad || kit.high)) world.emit(Styles.trailBit(this.kit.trail, world, x, kit.high ? this.y + 3 * S : 0));
+        continue;
+      }
       switch (look.trail) {
         case 'trail.rainbow':
           if (v > 90) world.emit({ x, y: this.y + 5 * S, life: 0.55, art: Car.rainbow, alpha: 0.95 });
@@ -528,7 +538,6 @@ class Car {
     const { g, unit } = world;
     const ground = world.cv.height;
     if (this.look.trail === 'trail.echo' && Math.abs(this.v) > 90 && !pose) this.drawEchoes();
-    if (this.body.hd && world.sets && !pose) this.drawSet();
     if (this.look.horn === 'horn.giant' && !this.lifted) Moves.froglets(this);
     if (!pose) return this.paint();
 
@@ -566,7 +575,8 @@ class Car {
   picture() {
     const { world } = this;
     const c = (this.sheet = this.sheet || Sprites.canvas(1, 1));
-    const k = this.body.hd ? world.unit : 1;
+    const smooth = this.body.hd || this.kit.wheels || this.kit.topper;
+    const k = smooth ? world.unit : 1;
     c.k = k;
     c.width = (this.body.front.width + Car.PAD * 2) * k; // also clears it
     c.height = Car.PAD_H * k;
@@ -578,15 +588,17 @@ class Car {
     return c;
   }
 
-  // The scenery stays on the road, so a car that jumps leaves its own picture.
+  // The scenery stays on the road, so a car that jumps leaves its own picture. Drawn before every
+  // car, so nobody's background hides somebody else. A signature move takes it down for a moment.
   drawSet() {
-    const { world, body } = this;
+    const { world, body, scene } = this;
+    if (!scene || !world.sets || this.pose) return;
     const { g, unit, S } = world;
     g.save();
     g.imageSmoothingEnabled = true;
-    g.translate(this.steppedX() + Math.round((body.front.width / 2) * unit), world.cv.height);
+    g.translate((body.hd ? this.steppedX() : world.snap(this.x)) + Math.round((body.front.width / 2) * unit), world.cv.height);
     g.scale(unit, unit);
-    Styles.set(g, body, { time: world.time, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[body.id].name);
+    Styles.set(g, scene, { time: world.time, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[scene.id].name);
     g.restore();
   }
 
@@ -665,8 +677,8 @@ class Car {
       }
     };
 
-    const plain = body.hd && look.wheels === 'wheels.stock'; // the skin brings its own wheels
-    const pipe = body.hd && look.exhaust === 'exhaust.stock' ? null : Sprites.exhaust(look.exhaust, time);
+    const smooth = { time, speed: still ? 0 : this.speed, look: 1, mood: 'ok' };
+    const pipe = this.kit.exhaust || (body.hd && look.exhaust === 'exhaust.stock') ? null : Sprites.exhaust(look.exhaust, time);
     if (pipe) {
       const py = look.exhaust === 'exhaust.stack' ? body.pipe[1] - 6 : body.pipe[1] - Math.floor(pipe.height / 2);
       world.stamp(pipe, x + (body.pipe[0] - pipe.width + 1) * unit, bodyY + (py + shift(0)) * unit, unit);
@@ -688,16 +700,6 @@ class Car {
       g.translate(-w / 2, 0);
       Styles.paint(g, body, s, unit);
       g.restore();
-      if (plain) {
-        for (const ax of body.axles) {
-          g.save();
-          g.imageSmoothingEnabled = true;
-          g.translate(x + (ax + 0.5) * unit, axleY + (0.5 + (this.y > 4 ? -(tilt / w) * (ax - w / 2) : 0)) * unit);
-          g.scale(unit, unit);
-          Styles.wheel(g, body.style, this.spin, s, unit);
-          g.restore();
-        }
-      }
       g.imageSmoothingEnabled = false;
     } else {
       const [fx, fy] = body.frog;
@@ -706,7 +708,17 @@ class Car {
     }
 
     const step = (a) => ((Math.floor((a / Math.PI) * Sprites.FRAMES) % Sprites.FRAMES) + Sprites.FRAMES) % Sprites.FRAMES;
-    if (!plain) body.axles.forEach((ax, i) => {
+    if (this.kit.wheels) {
+      for (const ax of body.axles) {
+        g.save();
+        g.imageSmoothingEnabled = true;
+        g.translate(x + (ax + 0.5) * unit, axleY + (0.5 + (this.y > 4 ? -(tilt / w) * (ax - w / 2) : 0)) * unit);
+        g.scale(unit, unit);
+        Styles.wheel(g, this.kit.wheels, this.spin, smooth, unit);
+        g.restore();
+      }
+      g.imageSmoothingEnabled = false;
+    } else body.axles.forEach((ax, i) => {
       const a = this.spin + (i ? Math.PI / 4 : 0);
       const turned = look.wheels === 'wheels.gear' ? Math.floor(a * 1.6) / 1.6 : wheel.spun ? a * 0.9 + i : a;
       const img = wheel.frames[wheel.flat && !wheel.spun ? Math.floor(time * 12) % Sprites.FRAMES : step(turned)];
@@ -728,8 +740,22 @@ class Car {
       const img = Sprites.eyes(clamp(lookX, -1, 1), lookY);
       world.stamp(img, x + (body.nose[0] - 6) * unit, bodyY + (body.nose[1] - 6 + shift(body.nose[0])) * unit, unit);
     }
+    const kit = !this.cone && this.kit.topper;
+    if (kit) {
+      const [tx, ty] = body.top;
+      g.save();
+      g.imageSmoothingEnabled = true;
+      g.translate(x + (tx + 0.5) * unit, bodyY + (ty + shift(tx)) * unit);
+      g.scale(unit, unit);
+      Styles.KITS[kit].topper(g, smooth, unit);
+      g.restore();
+      g.imageSmoothingEnabled = false;
+      roof = Math.max(0, Styles.KITS[kit].tall - ty);
+    }
     const hat = this.cone
       ? Sprites.dunce
+      : kit
+      ? null
       : Sprites.topper(look.topper, { time, bags: this.bags, shaken: this.shaken > 0 });
     if (hat) {
       const [tx, ty] = body.top;

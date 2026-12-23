@@ -1,8 +1,8 @@
 // Crates: how they arrive, how they open, and the show when something good is inside.
 // Rarer crates look different on the way down and take longer to burst.
 class Crates {
-  constructor(world, car, { ready, sound, onOpen, onFound }) {
-    Object.assign(this, { world, car, ready, sound, onOpen, onFound });
+  constructor(world, car, { ready, sound, onOpen, onFound, onSet }) {
+    Object.assign(this, { world, car, ready, sound, onOpen, onFound, onSet });
     this.queue = [];
     this.show = null; // the part being shown off
   }
@@ -74,17 +74,19 @@ class Crates {
     const crate = this.queue.shift();
     const { world } = this;
     const { S } = world;
+    const set = crate.set && Items.STYLES.find((s) => s.id === crate.set);
     const big = Items.isBig(crate.item);
     const legendary = crate.rarity === 'legendary';
     const cx = crate.x + 8 * S;
-    world.confetti(cx, crate.y + 8 * S, legendary ? 90 : big ? 60 : crate.isNew ? 40 : 14);
-    this.sound(() => (big ? Sound.fanfare(legendary) : Sound.prize()));
+    world.confetti(cx, crate.y + 8 * S, legendary || set ? 90 : big ? 60 : crate.isNew ? 40 : 14);
+    this.sound(() => (big || set ? Sound.fanfare(legendary || !!set) : Sound.prize()));
     this.show = {
-      ...crate, big, legendary, cx, t: 0, length: legendary ? 9 : big ? 7 : 5, nextFirework: 0.2,
+      ...crate, set, big, legendary, cx, t: 0, length: legendary || set ? 9 : big ? 7 : 5, nextFirework: 0.2,
       name: `${crate.isNew ? '' : 'SPARE '}${Items.ITEMS[crate.item].name}`.toUpperCase(),
     };
     this.onOpen();
     if (big) this.onFound(crate.item);
+    if (set) this.onSet(set);
   }
 
   stepShow(dt) {
@@ -94,7 +96,7 @@ class Crates {
       this.show = null;
       return;
     }
-    if (show.legendary) {
+    if (show.legendary || show.set) {
       if (Math.random() < dt * 40) {
         world.emit({ x: Math.random() * world.W, y: world.H, vx: 0, vy: -90, fall: 60, life: 2.4, size: 1 + Math.random(), color: any(['#ffd23f', '#fff3b8', '#ffb347']) });
       }
@@ -231,6 +233,10 @@ class Crates {
     const text = show.worn ? 'ON IT GOES' : invite ? 'CLICK TO PUT IT ON' : from + (show.big || !show.isNew ? show.name : `NEW! ${show.name}`);
     world.tag(text, cx, y - 12 * S, color, darkText ? Sprites.INK : '#ffffff');
     if (!show.big) world.tag(name.toUpperCase(), cx, y - 23 * S);
+    if (show.set && show.t > 0.8) {
+      const line = Math.floor(show.t / 2.2) % 2 ? 'NEW BACKGROUNDS IN THE GARAGE' : `${show.set.name.toUpperCase()} SET COMPLETE!`;
+      world.tag(line, cx, y - (show.big ? 24 : 35) * S, '#1e1a2b', '#ffd23f');
+    }
     g.globalAlpha = 1;
   }
 }

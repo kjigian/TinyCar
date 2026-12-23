@@ -27,7 +27,7 @@ const DEFAULTS = {
   quiet: false,
   paused: false,
   hideInFullscreen: true,
-  sets: true, // scenery behind the art-style skins
+  sets: true, // show scenery that has been put on
   displayId: null,
   miles: 0,
   name: '',
@@ -278,7 +278,7 @@ function buildMenu() {
       })),
     });
   }
-  items.push(toggle('Scenery behind art-style skins', 'sets'));
+  items.push(toggle('Show backgrounds', 'sets'));
   items.push(toggle('Hide during fullscreen apps', 'hideInFullscreen', checkFullscreen));
   if (app.isPackaged) {
     const { openAtLogin } = app.getLoginItemSettings();
@@ -351,7 +351,7 @@ function listen() {
 
   ipcMain.on('garage-ready', showGarageState);
   ipcMain.on('equip', (_e, slot, id) => {
-    if (Items.SLOTS.some((s) => s.id === slot) && loot.equip(save, slot, id)) changed();
+    if ((slot === 'scene' || Items.SLOTS.some((s) => s.id === slot)) && loot.equip(save, slot, id)) changed();
   });
   ipcMain.on('seen', (_e, id) => {
     if (!save.fresh.includes(id)) return;
@@ -361,7 +361,8 @@ function listen() {
     const got = loot.trade(save);
     if (!got) return;
     changed();
-    notice(`You got ${Items.ITEMS[got.item].name}.`);
+    const set = got.set && Items.STYLES.find((s) => s.id === got.set);
+    notice(`You got ${Items.ITEMS[got.item].name}.${set ? ` That finishes the ${set.name} set! Pick a background.` : ''}`);
   });
   ipcMain.on('gift', (_e, item, friendId) => {
     if (isItem(item) && loot.extras(save, item) && convoy.people.some((p) => p.id === friendId)) act('gift', friendId, item);

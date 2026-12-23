@@ -42,6 +42,12 @@
     sound,
     onOpen: () => !mine.airborne && home() && mine.hop(200),
     onFound: (item) => send({ t: 'fx', kind: 'found', item }),
+    // The reward for a finished set goes up right away, unless there's already a background.
+    onSet: ({ id }) => {
+      if (mine.look.scene) return;
+      const own = Items.ITEMS[mine.look.body].style === id ? mine.look.body : Object.keys(prefs.owned || {}).find((b) => Items.canUseScene(prefs.owned, b) && Items.ITEMS[b].style === id);
+      if (own) desk.scene(own);
+    },
   });
   const person = (id) => convoy && convoy.people.get(id);
 
@@ -136,7 +142,7 @@
         if (msg.kind === 'honk') honk(car, false);
         else if (msg.kind === 'backfire') car.backfire(false);
         else if (msg.kind === 'move') {
-          if (!prefs.quiet && Object.values(car.look).includes(msg.item) && car.startMove(msg.item)) sound(() => Sound.move(msg.item, 0.5));
+          if (!prefs.quiet && Items.worn(car.look).includes(msg.item) && car.startMove(msg.item)) sound(() => Sound.move(msg.item, 0.5));
         } else if (msg.kind === 'found') {
           const { name, rarity } = Items.ITEMS[msg.item];
           const { color, darkText } = Items.RARITY[rarity];
@@ -528,11 +534,12 @@
     world.clear();
     const { g, unit, S } = world;
     const ground = cv.height;
-    world.drawBits(false);
-
-    for (const p of peels) world.stamp(Sprites.peel, world.snap(p.x), ground - world.snap(p.y) - 6 * unit);
     const racing = (id) => race && race.players.some((p) => p.id === id); // they're in the race panel
     const onRoad = (car) => car.target && !car.target.away && !car.hidden && !racing(car.id);
+    for (const car of friends.values()) if (onRoad(car)) car.drawSet();
+    if (home() && !race) mine.drawSet();
+    world.drawBits(false);
+    for (const p of peels) world.stamp(Sprites.peel, world.snap(p.x), ground - world.snap(p.y) - 6 * unit);
     for (const car of friends.values()) if (onRoad(car)) car.draw();
     if (!race) crates.draw();
     if (home() && !race) mine.draw();
@@ -621,7 +628,7 @@
   desk.onSettings((s) => {
     world.S = s.size;
     world.sets = s.sets !== false;
-    prefs = { muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name };
+    prefs = { muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, owned: s.owned };
     if (JSON.stringify(Items.cleanLook(s.look)) !== JSON.stringify(mine.look)) mine.setLook(s.look);
     const me = { id: s.playerId, name: s.name || 'FROG', look: mine.look };
     if (!convoy) {

@@ -1,0 +1,306 @@
+// The parts that turn an art style into a set: its wheels, topper, exhaust, horn and trail.
+// They fit every car, pixel ones included. Bodies and scenery are in styles.js and the skins files.
+(() => {
+  const { P, oval, ink, dots, down, glow, rng, lump, hash, TAU, at, fill, print } = Styles.tools;
+  const { clay, manga, comic, marble, aero } = Styles.STYLES;
+  const { baked, lay, neat, kana } = Styles;
+  const EDGE = 9;
+
+  // topper(g, s, k): drawn standing on 0,0. tall: how high it reaches.
+  // trail: how far apart, how long it lasts, and drop(k, n), the picture for the nth piece.
+  // horn(c): a picture for the garage, 26 by 18.
+  const KITS = {
+    clay: {
+      tall: 13,
+      topper(g, s, k) {
+        const beat = Math.floor(s.time * 12);
+        const take = beat % 3;
+        const hop = Math.max(0, Math.sin(beat * (0.45 + s.speed * 0.4))) * (1 + s.speed * 3);
+        const chick = baked(`kit.chick.${take}`, 15, 14, k, (c) => {
+          const rand = rng(take + 3);
+          for (const x of [5.6, 9]) clay.piece(c, lump([[x - 0.5, 11], [x + 0.5, 11], [x + 1.6, 13.4], [x - 1, 13.4]], 0.15, rand), '#f0883a', '', '', rand, [x - 1, 11, 3, 2.6]);
+          clay.ball(c, 7.4, 7.6, 4.6, '#ffd84a', '', '', rand);
+          clay.piece(c, lump([[2.4, 7], [5.6, 6.4], [6.8, 8.6], [4, 10.4], [1.6, 9.2]], 0.25, rand), '#f2bd2e', '', '', rand, [1.6, 6.4, 5.4, 4]);
+          clay.piece(c, lump([[11, 6.4], [14.4, 7.2], [11.2, 8.4]], 0.15, rand), '#f0883a', '', '', rand, [11, 6.2, 3.6, 2.4]);
+          clay.ball(c, 9.4, 5.6, 1.15, '#fbf6ea', '', '', rand);
+          fill(c, oval(9.8, 5.7, 0.55), '#241c1a');
+          for (const [x, y] of [[6.4, 2.4], [7.6, 1.8], [8.6, 2.6]]) clay.ball(c, x, y, 0.7, '#ffd84a', '', '', rand);
+        });
+        at(g, -7.4, -13.2 - hop, () => lay(g, chick));
+      },
+      trail: {
+        gap: 7, life: 2.4,
+        drop: (k, n) => baked(`kit.crumb.${n % 5}`, 5, 4, k, (c) => {
+          const r = 0.9 + (n % 3) * 0.45;
+          clay.ball(c, 2.5, 4 - r, r, ['#e8586a', '#ffd84a', '#4f9fd0', '#6cb046', '#f0883a'][n % 5], '', '', rng((n % 5) + 2));
+        }),
+      },
+      horn(c) {
+        const rand = rng(5);
+        clay.piece(c, lump([[9, 7], [18, 3], [23, 1], [23.4, 16], [18, 13.6], [9, 11]], 0.3, rand), '#ffd84a', '', '', rand, [9, 1, 15, 15]);
+        clay.ball(c, 5.4, 9, 4, '#e0524a', '', '', rand);
+        clay.ball(c, 23.2, 8.4, 1.6, '#f0883a', '', '', rand);
+      },
+    },
+
+    manga: {
+      tall: 15,
+      topper(g, s) {
+        const jolt = Math.sin(Math.floor(s.time * 8) * 2.1) * (0.05 + s.speed * 0.12);
+        g.rotate(jolt);
+        const p = new Path2D();
+        for (let i = 0; i < 22; i++) {
+          const a = (i / 22) * TAU;
+          const r = i % 2 ? 0.68 : 0.95 + hash(i, Math.floor(s.time * 4) % 2) * 0.2;
+          p.lineTo(Math.cos(a) * 8 * r, -8.6 + Math.sin(a) * 6.8 * r);
+        }
+        p.closePath();
+        ink(g, p, 2.2, '#ffffff');
+        fill(g, p, '#ffffff');
+        ink(g, p, 0.75);
+        for (const [x, turn] of [[-1.7, -0.12], [1.9, 0.1]]) at(g, x, -8.6, () => {
+          g.rotate(turn);
+          fill(g, P('M-1.1 -4.2Q0 -5 1.1 -4.2L0.45 1.4H-0.45Z'), '#14121c');
+          fill(g, oval(0, 3.2, 0.95), '#14121c');
+        });
+      },
+      trail: {
+        gap: 6, life: 0.4, min: 70, high: 17,
+        drop: (k, n) => baked(`kit.speed.${n % 6}`, 26, 3, k, (c) => {
+          const w = 0.7 + (n % 3) * 0.6;
+          ink(c, P('M1 1.5H25'), w + 0.8, 'rgba(255, 255, 255, 0.9)');
+          manga.stroke(c, 25, 1.5, 2 + (n % 4) * 3, 1.5, w * 2.1);
+        }),
+      },
+      horn(c) {
+        // A taiko on its stand.
+        const drum = P('M5 3Q13 0.4 21 3L22.6 9L21 15Q13 17.6 5 15L3.4 9Z');
+        ink(c, drum, 1.8, '#ffffff');
+        fill(c, drum, '#14121c');
+        const skin = oval(13, 9, 6.4, 6);
+        fill(c, skin, '#ffffff');
+        dots(c, [6, 9, 20, 15], 0.95, 0.24, '#14121c');
+        ink(c, skin, 0.8);
+        for (let i = 0; i < 12; i++) fill(c, oval(13 + Math.cos((i / 12) * TAU) * 7.6, 9 + Math.sin((i / 12) * TAU) * 6.9, 0.45), '#ffffff');
+        kana(c, 'do', 8.8, 5.2, 7.4, 0);
+      },
+    },
+
+    comic: {
+      tall: 19,
+      topper(g, s) {
+        const float = Math.sin(s.time * 2) * 0.5;
+        const puffs = [[-0.6, -1, 0.9], [0.8, -3.6, 1.4]];
+        const cloud = P('M-7.6 -7.4A3.4 3.4 0 0 1 -7.8 -13.4A4 4 0 0 1 -2 -16.6A4.4 4.4 0 0 1 5.4 -16A3.6 3.6 0 0 1 9 -11A3.3 3.3 0 0 1 6 -6.6A5 5 0 0 1 -0.6 -5.8A4.6 4.6 0 0 1 -7.6 -7.4Z');
+        g.translate(0, float);
+        for (const [x, y, r] of puffs) {
+          ink(g, oval(x, y, r), 1.4, '#ffffff');
+          fill(g, oval(x, y, r), '#ffffff');
+          ink(g, oval(x, y, r), 0.5);
+        }
+        ink(g, cloud, 2.2, '#ffffff');
+        fill(g, cloud, '#ffffff');
+        comic.tint(g, cloud, [-9, -9.6, 10, -5], '#6fd3f2', 0.4);
+        ink(g, cloud, 0.85);
+        const [x, y] = [0.4, -11.4];
+        const mind = s.speed > 0.35 ? 3 : Math.floor(s.time / 3.5) % 3;
+        if (mind === 0) {
+          // A fly. Always a fly.
+          const buzz = Math.sin(s.time * 40) * 0.5;
+          for (const side of [-1, 1]) {
+            const w = oval(x + side * 1.8, y - 1.6 + buzz * side, 2, 1.1, side * -0.5);
+            fill(g, w, '#bfeafa');
+            ink(g, w, 0.35);
+          }
+          fill(g, oval(x, y + 0.4, 1.3, 1.9), '#14121c');
+          for (const side of [-1, 1]) fill(g, oval(x + side * 0.7, y - 1.4, 0.6), '#ee2a2a');
+        } else if (mind === 1) {
+          print(g, P(`M${x - 3.6} ${y + 1}Q${x} ${y + 3.4} ${x + 3.6} ${y + 1}Q${x + 2} ${y - 0.6} ${x} ${y - 0.4}T${x - 3.6} ${y + 1}Z`), '#4fb04a', null, null, 0.45);
+          print(g, P(`M${x} ${y}Q${x - 2} ${y - 2} ${x - 0.6} ${y - 3.4}L${x} ${y - 2.6}L${x + 0.6} ${y - 3.4}Q${x + 2} ${y - 2} ${x} ${y}Z`), '#ff8ab8', null, null, 0.4);
+        } else if (mind === 2) {
+          g.font = 'italic 900 5.4px Impact, "Arial Black", sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillStyle = '#14121c';
+          g.fillText('?', x, y + 0.2);
+        } else {
+          print(g, P(`M${x + 1.4} ${y - 3.6}L${x - 2.4} ${y + 0.6}H${x}L${x - 1.2} ${y + 3.8}L${x + 2.8} ${y - 0.8}H${x + 0.4}Z`), '#ffd91a', null, null, 0.5);
+        }
+      },
+      trail: {
+        gap: 3.4, life: 0.8, high: 13,
+        drop: (k, n) => baked(`kit.dot.${n % 12}`, 5, 5, k, (c) => {
+          const r = 0.8 + (n % 3) * 0.6;
+          ink(c, oval(2.5, 2.5, r), 0.8, 'rgba(255, 255, 255, 0.9)');
+          fill(c, oval(2.5, 2.5, r), ['#2aa8e8', '#ee2a7a', '#ffd91a', '#14121c'][n % 4]);
+        }),
+      },
+      horn(c) {
+        const rand = rng(17);
+        const p = new Path2D();
+        for (let i = 0; i < 24; i++) {
+          const a = (i / 24) * TAU;
+          const r = i % 2 ? 0.7 : 0.9 + rand() * 0.2;
+          p.lineTo(13 + Math.cos(a) * 13 * r, 9 + Math.sin(a) * 8.6 * r);
+        }
+        p.closePath();
+        ink(c, p, 1.8, '#ffffff');
+        print(c, p, '#ffd91a', '#ff8c1a', [0, 9, 26, 18], 0.8);
+        c.font = 'italic 900 7px Impact, "Arial Black", sans-serif';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.lineJoin = 'round';
+        c.lineWidth = 1.9;
+        c.strokeStyle = '#14121c';
+        c.strokeText('POW', 13, 9.4);
+        c.fillStyle = '#ffffff';
+        c.fillText('POW', 13, 9.4);
+      },
+    },
+
+    marble: {
+      tall: 17,
+      topper(g, s, k) {
+        const bowl = baked('kit.brazier', 14, 10, k, (c) => {
+          marble.stone(c, P('M5.4 4.6H8.6L9.4 8H4.6Z'), [4.6, 4.6, 4.8, 3.4], 301, 0);
+          marble.stone(c, P('M3 7.6H11V10H3Z'), [3, 7.6, 8, 2.4], 302, 0);
+          marble.gilt(c, P('M0.6 1H13.4Q12.6 5 9 5.4H5Q1.4 5 0.6 1Z'), 1, 5.4, [0.6, 1, 12.8, 4.4]);
+        });
+        const lean = -s.speed * 4;
+        for (const [q, wide, color] of [[1, 3.8, 'rgba(255, 130, 40, 0.9)'], [0.72, 2.7, 'rgba(255, 205, 70, 0.95)'], [0.42, 1.5, 'rgba(255, 252, 220, 1)']]) {
+          const w = Math.sin(s.time * 9 + q * 4) * 0.9;
+          const h = 8.6 * q * (0.92 + 0.1 * Math.sin(s.time * 13 + q * 7));
+          fill(g, P(`M${-wide} -8.6Q${-wide * 1.1} ${-8.6 - h * 0.5} ${w * 0.4 + lean * 0.5 * q} ${-8.6 - h * 0.6}Q${w + lean * 0.7 * q} ${-8.6 - h * 0.9} ${w * 0.7 + lean * q} ${-8.6 - h}Q${wide * 1.2 + lean * 0.4 * q} ${-8.6 - h * 0.45} ${wide} -8.6Z`), color);
+        }
+        at(g, -7, -10, () => lay(g, bowl));
+        g.fillStyle = glow(g, lean * 0.4, -12, 9, `rgba(255, 190, 80, ${0.3 + 0.07 * Math.sin(s.time * 11)})`, 'rgba(255, 170, 60, 0)');
+        g.fill(oval(lean * 0.4, -12, 9));
+      },
+      trail: {
+        gap: 9, life: 1.7, high: 14, vy: -9,
+        drop: (k, n) => baked(`kit.leaf.${n % 5}`, 6, 5, k, (c) => {
+          c.translate(3, 2.5);
+          c.rotate(n * 1.3);
+          marble.gilt(c, P('M-2.4 0Q-0.6 -1.7 2.4 -0.4Q0.8 1.5 -2.4 0Z'), -1.6, 1.4);
+          ink(c, P('M-2 0Q0 -0.2 1.8 -0.3'), 0.18, 'rgba(120, 76, 16, 0.8)');
+        }),
+      },
+      horn(c) {
+        // A lyre: two gold arms, seven strings.
+        const frame = P('M8.4 15C3 12 3.6 6 6.6 1.6L8.4 2.8C6.4 6.6 6.8 10.4 10 12.4H16C19.2 10.4 19.6 6.6 17.6 2.8L19.4 1.6C22.4 6 23 12 17.6 15Z');
+        marble.gilt(c, frame, 1, 15, [3, 1.6, 20, 13.4]);
+        marble.gilt(c, P('M7 4H19V5.4H7Z'), 4, 5.4, [7, 4, 12, 1.4]);
+        for (let i = 0; i < 5; i++) ink(c, P(`M${10.2 + i * 1.4} 5.2V12.8`), 0.3, '#fff3c0');
+        marble.stone(c, P('M7 14.6H19V17H7Z'), [7, 14.6, 12, 2.4], 303, 0);
+      },
+    },
+
+    aero: {
+      tall: 13,
+      topper(g, s, k) {
+        // Twelve beads. One of them knows how long this will take.
+        const lead = Math.floor(s.time * (9 + s.speed * 16)) % 12;
+        for (let i = 0; i < 12; i++) {
+          const behind = (lead - i + 12) % 12;
+          const level = Math.max(0, 3 - Math.floor(behind / 2));
+          const a = (i / 12) * TAU - Math.PI / 2;
+          const bead = baked(`kit.bead.${level}`, 4, 4, k, (c) => aero.gel(c, oval(2, 2, 1.35), [0.65, 0.65, 2.7, 2.7], [['#ffffff', '#d4e4f0', '#94aec2'], ['#e8fbff', '#a8e0f8', '#5aa8d0'], ['#d8f8ff', '#5cc8f4', '#1a86c8'], ['#eaffd8', '#8cf03c', '#2f9a1c']][level]));
+          at(g, Math.cos(a) * 5 - 2, -6.8 + Math.sin(a) * 5 - 2, () => lay(g, bead));
+        }
+        const pct = Math.min(99, Math.floor((s.time * 3) % 104));
+        neat(g, `${pct}`, 0, -6.6, 3.6, '#ffffff');
+      },
+      trail: {
+        gap: 3.2, life: 2,
+        drop: (k, n) => baked(`kit.grass.${n % 9}`, 6, 9, k, (c) => {
+          const tall = 4 + hash(n % 9, 4) * 4;
+          for (const [x, lean, q] of [[1.6, -0.9, 0.8], [3, 0.3, 1], [4.2, 1.1, 0.7]]) {
+            c.fillStyle = down(c, 9 - tall, 9, '#dcff9a', '#3fa51c');
+            c.fill(P(`M${x - 0.55} 9Q${x} ${9 - tall * q * 0.5} ${x + lean} ${9 - tall * q}Q${x + 0.8} ${9 - tall * q * 0.5} ${x + 0.6} 9Z`));
+          }
+          if (n % 9 === 4) {
+            for (let i = 0; i < 5; i++) fill(c, oval(3.3 + Math.cos((i / 5) * TAU) * 1, 2.4 + Math.sin((i / 5) * TAU) * 1, 0.8), '#ffffff');
+            fill(c, oval(3.3, 2.4, 0.65), '#ffc21a');
+          } else if (n % 3 === 0) aero.bead(c, 3.2, 9 - tall + 0.6, 0.6);
+        }),
+      },
+      horn(c) {
+        const cone = P('M3 6H8L15 1V17L8 12H3Z');
+        aero.gel(c, cone, [3, 1, 12, 16], ['#ffffff', '#d8e8f4', '#7fa0b8']);
+        for (const [r, a] of [[4, 1], [7, 0.75], [10, 0.5]]) {
+          const p = new Path2D();
+          p.arc(15, 9, r, -0.8, 0.8);
+          ink(c, p, 1.5, `rgba(20, 110, 200, ${a})`);
+          ink(c, p, 0.6, `rgba(190, 245, 255, ${a})`);
+        }
+      },
+    },
+  };
+
+  const styleOf = (id) => (id && !id.startsWith('body.') && Items.ITEMS[id] ? Items.ITEMS[id].style : null);
+
+  // One piece of a style's trail, ready for world.emit. x and y are where it should sit, in CSS pixels.
+  let count = 0;
+  function trailBit(style, world, x, y) {
+    const { trail } = KITS[style];
+    const { S } = world;
+    const art = trail.drop(world.unit, count++);
+    const w = art.width / art.k;
+    return { x: x - (w / 2) * S, y: y - EDGE * S + (trail.high ? Math.random() * trail.high * S : 0), vy: trail.vy || 0, life: trail.life, art };
+  }
+
+  // Garage and reveal pictures for everything that isn't a body.
+  function partIcon(id, size) {
+    const [slot] = id.split('.');
+    const style = styleOf(id);
+    const kit = KITS[style];
+    const k = 4;
+    const c = Sprites.canvas(size.w * k, size.h * k);
+    const g = c.getContext('2d');
+    const s = { time: 0.7, speed: 0, look: 1, mood: 'ok' };
+    const put = (x, y, scale, draw) => {
+      g.save();
+      g.setTransform(k * scale, 0, 0, k * scale, x * k, y * k);
+      draw();
+      g.restore();
+    };
+    const [mx, my] = [size.w / 2, size.h / 2];
+    if (slot === 'wheels') put(mx, my, 2.3, () => Styles.wheel(g, style, 0.4, s, k * 3));
+    else if (slot === 'topper') put(mx, size.h - 1.5, Math.min(1.7, (size.h - 3) / kit.tall), () => kit.topper(g, s, k * 2));
+    else if (slot === 'horn') put(mx - 17, my - 11.7, 1.3, () => kit.horn(g));
+    else if (slot === 'exhaust') for (const [x, y, scale, n] of [[38, 16, 2, 0], [26, 12, 2.4, 1], [12, 9, 2.7, 2]]) put(x - 4 * scale, y - 4 * scale, scale, () => {
+      lay(g, Styles.puff(style, k * 3, n));
+      if (style === 'aero') ink(g, oval(4, 4, 1.2 + n * 0.8), 0.25, 'rgba(60, 150, 210, 0.8)'); // or it vanishes on white
+    });
+    else {
+      const { trail } = kit;
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9] }[style];
+      for (let i = 0; i < n; i++) {
+        const art = trail.drop(k * 2, i);
+        const w = art.width / art.k - EDGE * 2;
+        const h = art.height / art.k - EDGE * 2;
+        const x = 3 + ((i + 0.5) / n) * (size.w - 6);
+        const y = trail.high ? 3 + ((i * 7) % 11) / 10 * (size.h - 8) : size.h - 3 - h * scale / 2;
+        put(style === 'manga' ? mx - (w * scale) / 2 + (i % 2) * 4 : x - (w * scale) / 2, (style === 'manga' ? 4 + i * 5.4 : y) - (h * scale) / 2 + (trail.high ? 1 : 0), scale, () => lay(g, art));
+      }
+    }
+    c.k = k;
+    return c;
+  }
+
+  // A small view of a scene, for picking one. It has to be painted bit by bit, so this returns
+  // null until it's finished; ask again on the next frame.
+  function sceneIcon(id, size) {
+    const k = 4;
+    const body = Styles.BODIES[id];
+    const c = Sprites.canvas(size.w * k, size.h * k);
+    const g = c.getContext('2d');
+    const fit = size.h / 49;
+    g.setTransform(k * fit, 0, 0, k * fit, (size.w / 2) * k, (size.h - 0.6) * k);
+    if (!Styles.set(g, body, { time: 5, speed: 0, v: 40, dist: 40 }, 2, Items.ITEMS[id].name)) return null;
+    c.k = k;
+    return c;
+  }
+
+  Object.assign(Styles, { KITS, kitOf: styleOf, trailBit, partIcon, sceneIcon });
+})();

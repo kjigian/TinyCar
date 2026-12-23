@@ -58,6 +58,30 @@ const Sound = (() => {
     'horn.giant': (o) => {
       for (const f of [98, 147, 196]) note(0, 1.3, f, f * 0.94, { ...o, type: 'sawtooth', vol: 0.05 });
     },
+    'horn.clay': (o) => {
+      note(0, 0.12, 160, 460, { ...o, type: 'sine', vol: 0.1 });
+      note(0.11, 0.18, 520, 110, { ...o, type: 'sine', vol: 0.1 });
+      note(0.3, 0.07, 240, 620, { ...o, type: 'sine', vol: 0.07 });
+    },
+    'horn.manga': (o) => {
+      for (const at of [0, 0.3, 0.45]) {
+        note(at, 0.3, 120, 48, { ...o, type: 'sine', vol: 0.18 });
+        note(at, 0.05, 420, 160, { ...o, type: 'triangle', vol: 0.06 });
+      }
+    },
+    'horn.comic': (o) => {
+      note(0, 0.1, 220, 980, { ...o, type: 'sawtooth', vol: 0.04 });
+      note(0.1, 0.32, 900, 70, { ...o, type: 'sawtooth', vol: 0.05 });
+      note(0.1, 0.2, 160, 45, { ...o, type: 'triangle', vol: 0.12 });
+    },
+    'horn.marble': (o) => [392, 494, 587, 784, 988].forEach((f, i) => {
+      note(i * 0.07, 0.7 - i * 0.05, f, f * 0.999, { ...o, type: 'triangle', vol: 0.045 });
+      note(i * 0.07, 0.15, f * 3, f * 3, { ...o, type: 'sine', vol: 0.014 });
+    }),
+    'horn.aero': (o) => [[0, 622, 1], [0.16, 932, 0.9], [0.32, 831, 0.9], [0.5, 1245, 1.3]].forEach(([at, f, len]) => {
+      note(at, len, f, f, { ...o, type: 'sine', vol: 0.05 });
+      note(at, len, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.03 });
+    }),
     'horn.choir': (o) => {
       for (const f of [262, 330, 392, 523, 659]) note(0, 1.8, f, f * 1.003, { ...o, type: 'triangle', vol: 0.03 });
     },
@@ -185,6 +209,90 @@ const Sound = (() => {
         note(0.75 + i * 0.5, 0.2, tune[i] * 1.5, tune[i] * 1.5, { ...o, type: 'triangle', vol: 0.03 });
       }
     },
+    'body.octopus': (o) => {
+      note(0, 0.7, 70, 180, { ...o, type: 'sine', vol: 0.1 });
+      for (let i = 0; i < 5; i++) {
+        note(1 + i, 0.4, 260, 760, { ...o, type: 'sine', vol: 0.07 });
+        note(1.5 + i, 0.4, 760, 240, { ...o, type: 'sine', vol: 0.07 });
+        [392, 440, 523, 440].forEach((f, n) => note(1 + i + n * 0.25, 0.1, f, f, { ...o, type: 'triangle', vol: 0.05 }));
+      }
+    },
+    'body.ninja': (o) => {
+      note(0.35, 0.15, 900, 2200, { ...o, type: 'sine', vol: 0.05 });
+      note(0.7, 0.2, 180, 50, { ...o, type: 'triangle', vol: 0.12 });
+      for (let i = 0; i < 6; i++) note(1.4 + i * 0.4, 0.12, 2400, 700, { ...o, type: 'sawtooth', vol: 0.02 });
+      for (let i = 0; i < 7; i++) note(4 + i * 0.24, 0.12, 420 + i * 40, 90, { ...o, type: 'triangle', vol: 0.09 });
+      note(6, 0.8, 1180, 1170, { ...o, type: 'sine', vol: 0.04 });
+    },
+    'body.crypt': (o) => {
+      for (const at of [0.9, 2.5, 3.4]) {
+        note(at, 0.9, 120, 30, { ...o, type: 'sawtooth', vol: 0.09 });
+        note(at, 0.12, 2600, 300, { ...o, type: 'sawtooth', vol: 0.03 });
+      }
+      [220, 233, 220, 208, 196].forEach((f, i) => note(1.2 + i * 0.45, 0.42, f, f, { ...o, type: 'triangle', vol: 0.05 }));
+      note(3.6, 1.5, 300, 760, { ...o, type: 'sine', vol: 0.08 });
+      note(3.6, 1.5, 310, 740, { ...o, type: 'sine', vol: 0.06 });
+    },
+    'body.sphinx': (o) => {
+      note(0, 1.2, 50, 80, { ...o, type: 'sawtooth', vol: 0.05 });
+      [294, 311, 370, 392, 370, 311, 294].forEach((f, i) => note(1.3 + i * 0.36, 0.45, f, f, { ...o, type: 'sawtooth', vol: 0.025 }));
+      for (const f of [294, 370, 440, 587]) note(4.3, 1.5, f, f * 1.002, { ...o, type: 'triangle', vol: 0.045 });
+      note(6.3, 1, 90, 40, { ...o, type: 'sawtooth', vol: 0.05 });
+    },
+    'body.butterfly': (o) => {
+      [523, 659, 784, 988, 1175, 988, 784, 1047, 1319, 1568, 1319, 1047].forEach((f, i) => {
+        note(0.6 + i * 0.46, 0.9, f, f, { ...o, type: 'sine', vol: 0.045 });
+        note(0.83 + i * 0.46, 0.4, f * 1.5, f * 1.5, { ...o, type: 'triangle', vol: 0.018 });
+      });
+    },
+    'body.train': (o) => {
+      for (const at of [0.2, 3]) for (const f of [349, 440, 523]) {
+        note(at, 0.25, f, f, { ...o, type: 'triangle', vol: 0.05 });
+        note(at + 0.35, 0.7, f, f * 0.98, { ...o, type: 'triangle', vol: 0.05 });
+      }
+      for (let i = 0; i < 34; i++) {
+        const at = 1 + i * 0.24;
+        note(at, 0.07, 170, 70, { ...o, type: 'sawtooth', vol: i % 4 ? 0.03 : 0.055 });
+      }
+    },
+    'body.oni': (o) => {
+      for (let i = 0; i < 12; i++) note(1 + i * 0.55, 0.3, i % 4 ? 110 : 140, 46, { ...o, type: 'sine', vol: i % 4 ? 0.1 : 0.16 });
+      [587, 554, 440, 392, 440, 554, 587, 440].forEach((f, i) => note(1.2 + i * 0.8, 0.7, f, f * 0.985, { ...o, type: 'triangle', vol: 0.045 }));
+      note(7.7, 0.3, 300, 70, { ...o, type: 'triangle', vol: 0.12 });
+      for (const f of [392, 494, 587, 784]) note(8, 1.5, f, f, { ...o, type: 'triangle', vol: 0.035 });
+    },
+    'body.timemachine': (o) => {
+      for (let i = 0; i < 7; i++) note(0.1 + i * 0.14, 0.03, i % 2 ? 1700 : 1300, 900, { ...o, vol: 0.03 });
+      [1.1, 2.5, 3.9, 5.3, 6.7, 8.1].forEach((at) => {
+        note(at - 0.3, 0.45, 180, 1700, { ...o, type: 'sawtooth', vol: 0.035 });
+        note(at + 0.15, 0.4, 1700, 220, { ...o, type: 'sawtooth', vol: 0.03 });
+      });
+      note(1.7, 0.6, 90, 60, { ...o, type: 'sawtooth', vol: 0.08 });
+      [523, 523, 784].forEach((f, i) => note(3.1 + i * 0.16, 0.15, f, f, { ...o, type: 'sawtooth', vol: 0.035 }));
+      [1200, 1200].forEach((f, i) => note(4.6 + i * 0.3, 0.12, f, f, { ...o, type: 'sine', vol: 0.05 }));
+      [147, 147, 175, 147, 196].forEach((f, i) => note(5.8 + i * 0.16, 0.13, f, f, { ...o, type: 'sawtooth', vol: 0.05 }));
+      [880, 1109, 1319, 1760].forEach((f, i) => note(7.2 + i * 0.1, 0.12, f, f, { ...o, type: 'sine', vol: 0.05 }));
+    },
+    'body.orrery': (o) => {
+      [[0.8, 196], [1.8, 294], [2.8, 392], [3.8, 494], [4.8, 440], [5.8, 587], [6.8, 494], [7.8, 392], [8.8, 294]].forEach(([at, f]) => {
+        note(at, 1.6, f, f, { ...o, type: 'sine', vol: 0.06 });
+        note(at + 0.5, 0.9, f * 3, f * 3, { ...o, type: 'sine', vol: 0.018 });
+        note(at, 1.6, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.03 });
+      });
+      for (const at of [4, 6.3, 7.4]) note(at, 0.7, 2600, 900, { ...o, type: 'sine', vol: 0.03 });
+    },
+    'body.computer': (o) => {
+      note(0.5, 0.12, 900, 900, { ...o, vol: 0.03 });
+      for (let i = 0; i < 9; i++) note(0.8 + i * 0.09, 0.04, 200 + (i * 137) % 500, 180, { ...o, vol: 0.015 });
+      [[2, 622], [2.14, 932], [2.28, 831], [2.42, 1245]].forEach(([at, f]) => note(at, 0.6, f, f, { ...o, type: 'sine', vol: 0.045 }));
+      for (let i = 0; i < 16; i++) {
+        const at = 2.9 + 2.8 * ((i + 1) / 16) ** 0.6;
+        note(at, 0.09, i % 3 ? 740 : 523, i % 3 ? 740 : 415, { ...o, type: 'triangle', vol: 0.05 });
+      }
+      note(5.9, 0.7, 180, 175, { ...o, type: 'square', vol: 0.05 });
+      note(7.9, 0.5, 1800, 40, { ...o, type: 'sine', vol: 0.08 });
+      [523, 784].forEach((f, i) => note(8.9 + i * 0.12, 0.3, f, f, { ...o, type: 'sine', vol: 0.05 }));
+    },
     'trail.rainbow': (o) => [523, 587, 659, 784, 880, 1047].forEach((f, i) => note(i * 0.13, 0.22, f, f, { ...o, type: 'triangle', vol: 0.05 })),
     'trail.lightning': (o) => {
       note(0.35, 0.08, 2400, 100, { ...o, type: 'sawtooth', vol: 0.06 });
@@ -201,6 +309,7 @@ const Sound = (() => {
     'horn.beep': 'BEEP!', 'horn.quack': 'QUACK!', 'horn.clown': 'HONK!', 'horn.train': 'CHOO!',
     'horn.trombone': 'WOMP WOMP', 'horn.laser': 'PEW!',
     'horn.cow': 'MOO', 'horn.bell': 'RING RING!', 'horn.robot': 'BEEP BOOP', 'horn.whale': 'WOOOOO', 'horn.choir': 'AAAAH', 'horn.giant': 'BWAAAAMP',
+    'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA',
   };
 
   function play(make, volume = 1) {
