@@ -586,7 +586,7 @@ class Car {
     g.imageSmoothingEnabled = true;
     g.translate(this.steppedX() + Math.round((body.front.width / 2) * unit), world.cv.height);
     g.scale(unit, unit);
-    Styles.STYLES[body.style].set(g, { time: world.time, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[body.id].name);
+    Styles.set(g, body, { time: world.time, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[body.id].name);
     g.restore();
   }
 
@@ -679,7 +679,7 @@ class Car {
     const scared = this.lifted || this.slip > 0 || (this.airborne && this.y > 40);
     const mood = scared ? 'scared' : this.napping || time % 4.2 < 0.13 || (this.combos.has('cozy') && this.speed < 0.15 && time % 9 > 3) ? 'blink' : 'ok';
     if (body.hd) {
-      const s = { time, speed: still ? 0 : this.speed, look: lookX, mood };
+      const s = { time, speed: still ? 0 : this.speed, look: lookX, mood, fly: !still && (this.y > 4 || (!!this.move && this.move.id === body.id && this.move.t > 1.4 && this.move.t < 7.7)) };
       g.save();
       g.imageSmoothingEnabled = true;
       g.translate(x + (w / 2) * unit, bodyY);

@@ -78,10 +78,15 @@ const Styles = (() => {
   }
 
   const cache = new Map();
+  let deadline = 0; // set while scenery is being prepared
   function baked(key, w, h, k, draw) {
     const id = `${key}@${k}`;
     if (!cache.has(id)) {
-      if (cache.size > 600) cache.clear();
+      if (deadline && performance.now() > deadline) throw NOT_YET;
+      if (cache.size > 900) {
+        cache.clear();
+        ready.clear();
+      }
       const c = Sprites.canvas(Math.ceil((w + EDGE * 2) * k), Math.ceil((h + EDGE * 2) * k));
       const g = c.getContext('2d');
       g.setTransform(k, 0, 0, k, EDGE * k, EDGE * k);
@@ -740,17 +745,17 @@ const Styles = (() => {
   // 0,0 is the road under the middle of the car and y goes up as it gets smaller. The scenery slides
   // by with s.dist; the car itself is drawn on top and is free to jump out of the frame.
   const wrap = (n, span) => ((n % span) + span) % span;
-  const SET = { w: 74, h: 45 };
   const scenery = (g, dist, span, count, draw) => {
     for (let i = 0; i < count; i++) draw(wrap((i * span) / count - dist, span) - span / 2, i);
   };
 
-  clay.set = (g, s, k) => {
+  // A skin can bring its own place: colours for the board and ground, and what stands on it.
+  clay.set = (g, s, k, name, { id = '', board: sky = '#8fc7e8', ground = '#6cb046', draw } = {}) => {
     const take = Math.floor(s.time * 12) % 4;
-    const board = baked('clay.board', 78, 48, k, (c) => {
+    const board = baked(`clay.board${id}`, 78, 48, k, (c) => {
       const rand = rng(3);
       c.translate(39, 46);
-      clay.piece(c, lump([[-36, -1], [-37, -20], [-35, -43], [-12, -44.4], [14, -43.6], [35, -44], [37, -22], [36, -1]], 0.5, rand), '#8fc7e8', '', '', rand, [-37, -45, 74, 45]);
+      clay.piece(c, lump([[-36, -1], [-37, -20], [-35, -43], [-12, -44.4], [14, -43.6], [35, -44], [37, -22], [36, -1]], 0.5, rand), sky, '', '', rand, [-37, -45, 74, 45]);
     });
     g.save();
     g.translate(-39, -46);
@@ -766,6 +771,7 @@ const Styles = (() => {
     const wobble = (i) => (hash(i, Math.floor(s.time * 12)) - 0.5) * 0.5;
     const frame = P('M-35 -2V-42.6H35V-2Z');
     inside(g, frame, () => {
+      if (draw) return void draw(g, s, { thing, place, wobble });
       const cloud = thing('cloud', 16, 9, (c, rand) => clay.piece(c, lump([[1, 7], [2, 3.4], [6, 3], [8, 0.8], [11.4, 2], [12, 4], [15, 5], [15, 8], [8, 8.6]], 0.5, rand), '#fbf6ee', '', '', rand, [1, 0, 14, 9]));
       scenery(g, s.dist * 0.2, 96, 3, (x, i) => {
         ink(g, P(`M${x + 8} -46V${-37 + i * 3}`), 0.25, 'rgba(60, 60, 70, 0.7)'); // hung on a wire
@@ -794,9 +800,9 @@ const Styles = (() => {
       scenery(g, s.dist * 0.8, 120, 5, (x, i) => place(i % 2 ? tree : flower, x, (i % 2 ? -20 : -14) + wobble(i)));
     });
     // Lawn along the front of the board.
-    const lawn = baked('clay.lawn', 78, 6, k, (c) => {
+    const lawn = baked(`clay.lawn${id}`, 78, 6, k, (c) => {
       const rand = rng(12);
-      clay.piece(c, lump([[2, 5.6], [1.4, 2.6], [12, 1], [24, 2], [39, 0.8], [54, 2], [66, 1], [76.4, 2.4], [76, 5.6], [39, 6]], 0.5, rand), '#6cb046', '', '', rand, [1, 0.6, 76, 5.4]);
+      clay.piece(c, lump([[2, 5.6], [1.4, 2.6], [12, 1], [24, 2], [39, 0.8], [54, 2], [66, 1], [76.4, 2.4], [76, 5.6], [39, 6]], 0.5, rand), ground, '', '', rand, [1, 0.6, 76, 5.4]);
     });
     g.save();
     g.translate(-39, -5.6);
@@ -819,7 +825,7 @@ const Styles = (() => {
   };
 
   const slanted = P('M-34 -44.6L38 -42.4L34.4 -0.4L-37.6 -0.4Z');
-  manga.set = (g, s, k) => {
+  manga.set = (g, s, k, name, { draw, calm = ['bu', 'ro', 'ro'], loud = ['go', 'o', 'o', 'o'] } = {}) => {
     const take = Math.floor(s.time * 8) % 2;
     ink(g, slanted, 4.4, '#ffffff');
     g.fillStyle = '#ffffff';
@@ -827,7 +833,8 @@ const Styles = (() => {
     inside(g, slanted, () => {
       const fast = s.speed > 0.3;
       const sky = baked('manga.sky', 84, 46, k, (c) => dots(c, [0, 0, 84, 46], 1.25, (x, y) => 0.58 * Math.max(0, 1 - y / 30), '#14121c'));
-      if (!fast) {
+      if (!fast && draw) draw(g, s, k);
+      else if (!fast) {
         g.save();
         g.translate(-42, -45.4);
         lay(g, sky);
@@ -859,7 +866,7 @@ const Styles = (() => {
         }
       }
       // The engine, spelled out: buroro when cruising, goooo at speed.
-      const word = fast ? ['go', 'o', 'o', 'o'] : s.v > 4 ? ['bu', 'ro', 'ro'] : [];
+      const word = fast ? loud : s.v > 4 ? calm : [];
       word.forEach((c, i) => kana(g, c, (fast ? -35 : -33) + i * (fast ? 7.6 : 6.4), -42 + i * (fast ? 3.4 : 2.6) + (hash(i, Math.floor(s.time * 12)) - 0.5) * (fast ? 1 : 0.4), fast ? 9 : 6.2, -0.08));
     });
     ink(g, slanted, 1.15 + take * 0.12);
@@ -870,6 +877,11 @@ const Styles = (() => {
     do: [[[0.35, 0.02], [0.35, 0.98]], [[0.35, 0.34], [0.76, 0.6]], [[0.62, 0.04], [0.7, 0.22]], [[0.82, 0], [0.9, 0.18]]],
     go: [[[0.12, 0.2], [0.72, 0.2], [0.7, 0.88]], [[0.08, 0.86], [0.74, 0.86]], [[0.8, 0.0], [0.86, 0.17]], [[0.97, -0.04], [1.03, 0.13]]],
     bu: [[[0.1, 0.2], [0.74, 0.2], [0.62, 0.62], [0.26, 0.98]], [[0.8, 0.0], [0.86, 0.17]], [[0.97, -0.04], [1.03, 0.13]]],
+    ga: [[[0.08, 0.32], [0.76, 0.32], [0.68, 0.92], [0.52, 0.84]], [[0.42, 0.06], [0.36, 0.55], [0.1, 0.96]], [[0.82, 0], [0.88, 0.17]], [[0.98, -0.04], [1.04, 0.13]]],
+    za: [[[0.02, 0.36], [0.88, 0.36]], [[0.26, 0.12], [0.26, 0.62]], [[0.62, 0.1], [0.62, 0.54], [0.54, 0.8], [0.34, 0.98]], [[0.82, 0], [0.88, 0.17]], [[0.98, -0.04], [1.04, 0.13]]],
+    zu: [[[0.12, 0.18], [0.7, 0.18], [0.5, 0.58], [0.08, 0.94]], [[0.48, 0.58], [0.84, 0.94]], [[0.82, 0], [0.88, 0.17]], [[0.98, -0.04], [1.04, 0.13]]],
+    n: [[[0.1, 0.2], [0.34, 0.38]], [[0.12, 0.92], [0.52, 0.78], [0.9, 0.28]]],
+    long: [[[0.04, 0.5], [0.96, 0.5]]],
     ro: [[[0.16, 0.2], [0.84, 0.2], [0.82, 0.86], [0.18, 0.86], [0.16, 0.2]]],
     o: [[[0.08, 0.34], [0.92, 0.34]], [[0.6, 0.06], [0.6, 0.96], [0.46, 0.88]], [[0.58, 0.36], [0.12, 0.8]]],
   };
@@ -887,7 +899,45 @@ const Styles = (() => {
   const CAPTIONS = [
     'MEANWHILE, ON THE TASKBAR...', 'THE FROG DROVE ON.', 'BUT WHO WAS TYPING?', 'LITTLE DID HE KNOW...', 'NO TICKET COULD STOP HIM!', 'LATER, SAME TASKBAR...',
   ];
-  comic.set = (g, s, k) => {
+  const skyline = (g, s, k) => {
+    const moon = oval(22, -31, 7);
+    comic.color(g, moon, '#ffd91a');
+    comic.tint(g, moon, [15, -38, 30, -24], '#ff9a1a', 0.4);
+    ink(g, moon, 0.7);
+    const town = (name, color, dot, seed) => baked(`comic.${name}`, 128, 34, k, (c) => {
+      let d = 'M0 34';
+      let x = 0;
+      const rand = rng(seed);
+      const lit = [];
+      while (x < 124) {
+        const w = Math.min(8 + rand() * 9, 128 - x);
+        const h = 10 + rand() * 19;
+        d += `V${34 - h}H${x + w}`;
+        for (let a = 0; a < Math.floor(w / 3); a++) for (let b = 0; b < h / 4 - 1; b++) if (rand() > 0.45) lit.push([x + 1.4 + a * 2.8, 36.6 - h + b * 4]);
+        x += w;
+      }
+      const p = P(`${d}V34Z`);
+      c.fillStyle = '#f3e3ba';
+      c.fill(p);
+      comic.color(c, p, color);
+      comic.tint(c, p, [0, 0, 128, 34], dot, 0.5);
+      c.fillStyle = '#ffe23a';
+      for (const [a, b] of lit) c.fillRect(a, b, 1.5, 2.2);
+      ink(c, p, 0.9);
+    });
+    const roll = (img, dist, y) => {
+      const at = -wrap(dist, 128);
+      for (const x of [at - 40, at + 88]) {
+        g.save();
+        g.translate(x, y);
+        g.drawImage(img, EDGE * k, 0, 128 * k, img.height, 0, -EDGE, 128, img.height / k);
+        g.restore();
+      }
+    };
+    roll(town('far', '#e86aa8', '#c42a78', 5), s.dist * 0.2, -35);
+    roll(town('near', '#5a3fae', '#2b1a6b', 9), s.dist * 0.5, -26);
+  };
+  comic.set = (g, s, k, name, { draw, shout = 'VROOOM!', captions = CAPTIONS } = {}) => {
     const card = P('M-36 -44H36V0H-36Z');
     ink(g, card, 5, '#ffffff');
     // Cheap paper: yellowed, with flecks in it.
@@ -905,42 +955,8 @@ const Styles = (() => {
       g.translate(-38, -45);
       lay(g, paper);
       g.restore();
-      const moon = oval(22, -31, 7);
-      comic.color(g, moon, '#ffd91a');
-      comic.tint(g, moon, [15, -38, 30, -24], '#ff9a1a', 0.4);
-      ink(g, moon, 0.7);
-      const town = (name, color, dot, seed) => baked(`comic.${name}`, 128, 34, k, (c) => {
-        let d = 'M0 34';
-        let x = 0;
-        const rand = rng(seed);
-        const lit = [];
-        while (x < 124) {
-          const w = Math.min(8 + rand() * 9, 128 - x);
-          const h = 10 + rand() * 19;
-          d += `V${34 - h}H${x + w}`;
-          for (let a = 0; a < Math.floor(w / 3); a++) for (let b = 0; b < h / 4 - 1; b++) if (rand() > 0.45) lit.push([x + 1.4 + a * 2.8, 36.6 - h + b * 4]);
-          x += w;
-        }
-        const p = P(`${d}V34Z`);
-        c.fillStyle = '#f3e3ba';
-        c.fill(p);
-        comic.color(c, p, color);
-        comic.tint(c, p, [0, 0, 128, 34], dot, 0.5);
-        c.fillStyle = '#ffe23a';
-        for (const [a, b] of lit) c.fillRect(a, b, 1.5, 2.2);
-        ink(c, p, 0.9);
-      });
-      const roll = (img, dist, y) => {
-        const at = -wrap(dist, 128);
-        for (const x of [at - 40, at + 88]) {
-          g.save();
-          g.translate(x, y);
-          g.drawImage(img, EDGE * k, 0, 128 * k, img.height, 0, -EDGE, 128, img.height / k);
-          g.restore();
-        }
-      };
-      roll(town('far', '#e86aa8', '#c42a78', 5), s.dist * 0.2, -35);
-      roll(town('near', '#5a3fae', '#2b1a6b', 9), s.dist * 0.5, -26);
+      if (draw) draw(g, s, k);
+      else skyline(g, s, k);
       g.fillStyle = '#14121c';
       g.fillRect(-40, -2.4, 80, 3);
       if (s.speed > 0.3) {
@@ -955,16 +971,16 @@ const Styles = (() => {
         g.lineJoin = 'round';
         g.lineWidth = 3;
         g.strokeStyle = '#14121c';
-        g.strokeText('VROOOM!', 0, 0);
+        g.strokeText(shout, 0, 0);
         g.fillStyle = '#ffe23a';
-        g.fillText('VROOOM!', 0, 0);
+        g.fillText(shout, 0, 0);
         g.restore();
       }
     });
     ink(g, card, 1.5);
     const turn = Math.floor(s.time / 7);
     if (s.time % 7 < 3.6 && s.speed <= 0.3) {
-      const str = CAPTIONS[turn % CAPTIONS.length];
+      const str = captions[turn % captions.length];
       g.font = 'bold 3px "Comic Sans MS", "Segoe UI", sans-serif';
       const w = Math.min(68, g.measureText(str).width + 4);
       const p = P(`M-37.6 -46.4h${w}v6.2h${-w}Z`);
@@ -979,13 +995,14 @@ const Styles = (() => {
     }
   };
 
-  marble.set = (g, s, k) => {
+  marble.set = (g, s, k, name, { id = '', wall: paintWall, draw, label = 'PLEASE DO NOT HONK' } = {}) => {
     // A gallery at night: red walls, a spotlight, columns sliding by, and a label.
-    const wall = baked('marble.wall', 78, 46, k, (c) => {
+    const wall = baked(`marble.wall${id}`, 78, 46, k, (c) => {
       c.fillStyle = '#4b1420';
       const room = P('M2 1H76V46H2Z');
       c.fill(room);
       inside(c, room, () => {
+        if (paintWall) return void paintWall(c);
         for (let x = 3; x < 78; x += 4) for (let y = 3; y < 36; y += 5) ink(c, P(`M${x} ${y + ((x / 4) % 2 ? 2.5 : 0)}l1.1 1.6l-1.1 1.6l-1.1 -1.6Z`), 0.25, 'rgba(255, 190, 120, 0.14)'); // damask
         c.fillStyle = glow(c, 39, 24, 34, 'rgba(255, 228, 180, 0.6)', 'rgba(255, 200, 140, 0.16)', 'rgba(20, 0, 8, 0.45)');
         c.fillRect(0, 0, 80, 48);
@@ -1003,6 +1020,7 @@ const Styles = (() => {
     lay(g, wall);
     g.restore();
     inside(g, P('M-36.6 -43.4H36.6V0H-36.6Z'), () => {
+      if (draw) return void draw(g, s, k);
       const column = baked('marble.column', 12, 44, k, (c) => {
         marble.stone(c, P('M2.4 5H9.6L10 38H2Z'), [2, 5, 8, 33], 61, 1, (px) => Math.sin(px * 4.6) * 0.3);
         marble.stone(c, P('M0 0H12V2.4L10 5H2L0 2.4Z'), [0, 0, 12, 5], 62, 0);
@@ -1021,13 +1039,13 @@ const Styles = (() => {
         g.fill(oval(Math.sin(s.time * 0.22 + i * 1.9) * 21, -40 + wrap(s.time * (0.9 + (i % 3) * 0.4) + i * 7, 36), 0.35));
       }
     });
-    const plate = baked('marble.plate', 34, 6, k, (c) => {
+    const plate = baked(`marble.plate${id}`, 34, 6, k, (c) => {
       marble.gilt(c, P('M0 0H34V6H0Z'), 0, 6, [0, 0, 34, 6]);
       c.fillStyle = 'rgba(70, 40, 6, 0.95)';
       c.font = 'bold 2.7px Georgia, "Times New Roman", serif';
       c.textAlign = 'center';
       c.textBaseline = 'middle';
-      c.fillText('PLEASE DO NOT HONK', 17, 3.2);
+      c.fillText(label, 17, 3.2);
     });
     g.save();
     g.translate(-17, -43);
@@ -1035,7 +1053,7 @@ const Styles = (() => {
     g.restore();
   };
 
-  aero.set = (g, s, k, name) => {
+  aero.set = (g, s, k, name, { draw } = {}) => {
     // A window on a better desktop: frosted frame, jelly buttons, endless summer inside.
     const pane = new Path2D();
     pane.roundRect(-38, -47, 76, 47.6, 3.4);
@@ -1078,6 +1096,7 @@ const Styles = (() => {
     const view = new Path2D();
     view.roundRect(-35.6, -39.6, 71.2, 39.2, 1.4);
     inside(g, view, () => {
+      if (draw) return void draw(g, s, k);
       g.fillStyle = down(g, -40, 0, '#1b7fd6', '#6cc4f7', '#d9f6ff', '#f6fff0');
       g.fillRect(-36, -40, 72, 40);
       aero.sun(g, 21, -31, 19);
@@ -1127,7 +1146,7 @@ const Styles = (() => {
     ink(g, view, 0.4, 'rgba(10, 70, 120, 0.6)');
   };
 
-  // ---------- the ten bodies ----------
+  // ---------- the first ten bodies ----------
   // draw: the body itself, painted once per take. seat: the frog's middle. window: where it can be seen,
   // or open: true when it sits behind the body. live / behind: parts that move.
   const BODIES = {};
@@ -1557,9 +1576,8 @@ const Styles = (() => {
   };
 
   // The shape the rest of the game expects from a body.
-  for (const [id, b] of Object.entries(BODIES)) {
-    Object.assign(b, { id, hd: true, front: { width: b.size[0], height: b.size[1] }, back: null, frog: [20, 0] });
-  }
+  const add = (id, b) => (BODIES[id] = Object.assign(b, { id, hd: true, front: { width: b.size[0], height: b.size[1] }, back: null, frog: [20, 0] }));
+  for (const [id, b] of Object.entries(BODIES)) add(id, b);
 
   // ---------- putting a car together ----------
   // Draws body, driver and (unless other wheels are fitted) wheels. The canvas is already moved so
@@ -1578,11 +1596,11 @@ const Styles = (() => {
       lay(g, head);
       g.restore();
     };
-    if (body.behind) body.behind(g, s, body.size);
+    if (body.behind) body.behind(g, s, body.size, k);
     if (body.open) driver();
     lay(g, shape);
     if (body.window) inside(g, body.window, driver);
-    if (body.live) body.live(g, s);
+    if (body.live) body.live(g, s, k);
   }
 
   function wheel(g, name, angle, s, k) {
@@ -1637,5 +1655,27 @@ const Styles = (() => {
     return c;
   }
 
-  return { BODIES, STYLES, SET, kana, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, TAU } };
+  // Scenery takes a while to paint the first time, so it is prepared a little per frame on a scrap
+  // canvas and only shown once every piece is there.
+  const NOT_YET = new Error('still painting');
+  const ready = new Set();
+  function set(g, body, s, k, name) {
+    const draw = (to) => STYLES[body.style].set(to, s, k, name, body.scene);
+    const id = `${body.id}@${k}`;
+    if (ready.has(id)) return draw(g);
+    const scrap = Sprites.canvas(1, 1).getContext('2d');
+    scrap.scale(k, k);
+    deadline = performance.now() + 12;
+    try {
+      draw(scrap);
+      ready.add(id);
+    } catch (err) {
+      if (err !== NOT_YET) throw err;
+    } finally {
+      deadline = 0;
+    }
+    return undefined;
+  }
+
+  return { BODIES, STYLES, add, set, kana, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
 })();

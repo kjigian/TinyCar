@@ -694,4 +694,6 @@
       },
     },
   });
+
+  Moves.kit = { stage, bit, lettering, burst, caption, focusLines, ease, between, pop, hold }; // shared with moremoves.js
 })();

@@ -144,6 +144,47 @@ const Sound = (() => {
         note(t, 1.4, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.02 });
       });
     },
+    'body.dino': (o) => {
+      [0.1, 0.25, 0.4, 0.55, 0.7].forEach((t, i) => note(t, 0.14, 200 + i * 60, 300 + i * 80, { ...o, type: 'triangle', vol: 0.05 }));
+      note(1.1, 0.9, 130, 60, { ...o, type: 'sawtooth', vol: 0.09 });
+      note(1.12, 0.8, 190, 80, { ...o, type: 'square', vol: 0.03 });
+      note(2.5, 2, 45, 70, { ...o, type: 'sawtooth', vol: 0.06 });
+      note(3.5, 1.1, 1500, 160, { ...o, type: 'sine', vol: 0.05 });
+      note(4.6, 0.35, 140, 38, { ...o, type: 'triangle', vol: 0.14 });
+      [5.2, 5.55, 5.9, 6.25, 6.6].forEach((t, i) => note(t, 0.16, 260 + i * 50, 520 + i * 80, { ...o, type: 'sine', vol: 0.07 }));
+      note(7, 0.5, 240, 900, { ...o, type: 'sine', vol: 0.08 });
+    },
+    'body.kaiju': (o) => {
+      note(0.6, 0.6, 80, 300, { ...o, type: 'sawtooth', vol: 0.05 });
+      [1.7, 2.3, 2.9].forEach((t) => note(t, 0.35, 95, 32, { ...o, type: 'triangle', vol: 0.15 }));
+      note(3.5, 1.4, 340, 70, { ...o, type: 'sawtooth', vol: 0.08 });
+      note(3.52, 1.3, 255, 60, { ...o, type: 'square', vol: 0.035 });
+      note(5.6, 0.4, 500, 1000, { ...o, type: 'sine', vol: 0.06 });
+    },
+    'body.rocket': (o) => {
+      [1, 1.42, 1.84].forEach((t) => note(t, 0.14, 660, 660, { ...o, type: 'square', vol: 0.04 }));
+      note(2.25, 1.1, 70, 520, { ...o, type: 'sawtooth', vol: 0.07 });
+      for (let i = 0; i < 9; i++) note(3.1 + i * 0.2, 0.2, i % 2 ? 620 : 880, i % 2 ? 880 : 620, { ...o, type: 'sine', vol: 0.04 }); // theremin, on a budget
+      note(5.2, 0.75, 1700, 200, { ...o, type: 'sine', vol: 0.06 });
+      note(5.95, 1.1, 110, 28, { ...o, type: 'sawtooth', vol: 0.12 });
+      [523, 659, 784, 1047].forEach((f, i) => note(8.4 + i * 0.07, 0.4, f, f, { ...o, type: 'sawtooth', vol: 0.03 }));
+    },
+    'body.pegasus': (o) => {
+      [0.3, 0.6, 0.85, 1.05, 1.2, 1.32].forEach((t, i) => note(t, 0.05, 1900 - i * 90, 400, { ...o, type: 'square', vol: 0.03 }));
+      [[1.5, 262], [2.1, 330], [2.7, 392], [3.3, 523], [4.1, 440], [4.7, 523], [5.3, 659], [6.1, 587], [6.7, 523], [7.3, 392], [7.9, 523]].forEach(([t, f]) => {
+        note(t, 1.1, f, f * 1.002, { ...o, type: 'triangle', vol: 0.05 });
+        note(t, 1.1, f * 1.5, f * 1.5, { ...o, type: 'sine', vol: 0.022 });
+      });
+    },
+    'body.player': (o) => {
+      const tune = [392, 494, 587, 494, 440, 523, 659, 523, 349, 440, 523, 440, 392];
+      for (let i = 0; i < 12; i++) {
+        note(0.5 + i * 0.5, 0.12, 130, 45, { ...o, type: 'sine', vol: 0.13 });
+        note(0.75 + i * 0.5, 0.04, 5200, 4000, { ...o, type: 'square', vol: 0.012 });
+        note(0.5 + i * 0.5, 0.28, tune[i], tune[i], { ...o, type: 'square', vol: 0.025 });
+        note(0.75 + i * 0.5, 0.2, tune[i] * 1.5, tune[i] * 1.5, { ...o, type: 'triangle', vol: 0.03 });
+      }
+    },
     'trail.rainbow': (o) => [523, 587, 659, 784, 880, 1047].forEach((f, i) => note(i * 0.13, 0.22, f, f, { ...o, type: 'triangle', vol: 0.05 })),
     'trail.lightning': (o) => {
       note(0.35, 0.08, 2400, 100, { ...o, type: 'sawtooth', vol: 0.06 });

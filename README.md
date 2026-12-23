@@ -15,18 +15,18 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
-- **Garage:** 79 parts to find, 14 combos, and 3 spares trade for a part you don't have
+- **Garage:** 89 parts to find, 14 combos, and 3 spares trade for a part you don't have
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
 | Common | 49% | 19 |
 | Uncommon | 29% | 16 |
-| Rare | 15% | 17 |
-| Epic | 5% | 14 |
-| Legendary | 2% | 8 |
+| Rare | 15% | 22 |
+| Epic | 5% | 16 |
+| Legendary | 2% | 11 |
 | Souvenir | visits only | 5 |
 
-Ten of the bodies come from other art styles: claymation, manga, vintage comic books, marble and
+Twenty of the bodies come from other art styles: claymation, manga, vintage comic books, marble and
 glossy 2000s. They bring their own frog, wheels, smoke and scenery, and everything else still fits them. The
 scenery can be turned off in the menu.
 
@@ -75,7 +75,8 @@ every friend's computer.
 | `smoke.js`, `tests/windows.ps1` | The check every version passes on Windows before it ships |
 | `input.js` | "Was there any input?" and the fullscreen check |
 | `renderer/sprites.js` | Pixel art |
-| `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their ten bodies and their moves |
+| `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |
+| `renderer/moreskins.js`, `renderer/moremoves.js` | Ten more bodies in those styles, with their own scenery and moves |
 | `renderer/world.js` | Cars: driving, how each part behaves, drawing |
 | `renderer/moves.js` | Signature moves for epics |
 | `renderer/legends.js` | Full-screen moves and always-on effects for legendaries |
