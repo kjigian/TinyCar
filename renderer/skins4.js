@@ -817,7 +817,7 @@
 
   const KEYS = Array.from({ length: 12 }, (_, i) => [13.4 + (i % 6) * 4.6, 13.6 + Math.floor(i / 6) * 3.2]);
   add('body.phone', {
-    style: 'aero', size: [47, 20], axles: [12, 36], seat: [28, 6.6], open: true, top: [28, 1], nose: [44, 14], pipe: [1, 16],
+    style: 'aero', size: [47, 20], axles: [12, 36], seat: [28, 8.8], open: true, top: [28, 3], nose: [44, 14], pipe: [1, 16],
     // The lid, swung further open the faster it goes.
     behind(g, s, size, k) {
       const lid = baked('phone.lid', 27, 14, k, (c) => {
