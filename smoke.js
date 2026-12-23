@@ -21,7 +21,12 @@ async function run({ strip, garage, input }) {
     for (const w of [strip(), garage()]) {
       w.webContents.on('console-message', (e) => e.level === 'error' && problems.push(`page error: ${e.message}`));
     }
-    await wait(12000); // long enough for tests/windows.ps1 to press some keys meanwhile
+    // tests/windows.ps1 presses keys and looks for the window meanwhile, then says when it has seen enough.
+    const looked = () => fs.existsSync(`${report}.looked`);
+    if (process.argv.includes('--smoke-hold')) {
+      for (let i = 0; i < 180 && !looked(); i++) await wait(500);
+      expect(looked(), 'the Windows check never finished looking');
+    } else await wait(12000);
     const win = strip();
     const { workArea } = screen.getPrimaryDisplay();
     const b = win.getBounds();

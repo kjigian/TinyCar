@@ -11,7 +11,7 @@ if (-not $exe) { throw 'The installer finished, but Tiny Car.exe is not there' }
 if (-not (Test-Path (Join-Path $exe.DirectoryName 'resources\app-update.yml'))) { throw 'This build would not know where to look for updates' }
 
 Write-Host "Running $($exe.FullName)"
-$app = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test=`"$report`"" -PassThru
+$app = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test=`"$report`"", '--smoke-hold' -PassThru
 $null = $app.Handle # keeps the exit code readable afterwards
 
 Add-Type -Namespace Win -Name Input -MemberDefinition @'
@@ -32,6 +32,10 @@ public static string TitleAt(int x, int y) {
 public static bool Exists(string title) { return FindWindow(null, title) != System.IntPtr.Zero; }
 public static uint Last() { Info i = new Info(); i.Size = 8; return GetLastInputInfo(ref i) ? i.Time : 0; }
 '@
+# The app stays open until this script says it is done looking, so a slow machine can't miss it.
+$waited = [Diagnostics.Stopwatch]::StartNew()
+while (-not [Win.Input]::Exists('Tiny Car') -and -not $app.HasExited -and $waited.Elapsed.TotalSeconds -lt 40) { Start-Sleep -Milliseconds 250 }
+Write-Host "Waited $([int]$waited.Elapsed.TotalSeconds)s for the strip"
 Start-Sleep -Seconds 4
 $before = [Win.Input]::Last()
 1..12 | ForEach-Object {
@@ -45,7 +49,7 @@ if ([Win.Input]::Last() -eq $before) { throw 'Windows ignored the test key press
 # The strip covers this spot at the left edge, but a click there must land on whatever is behind it.
 $strip = [Win.Input]::Exists('Tiny Car')
 $behind = [Win.Input]::TitleAt(4, 600)
-Write-Host "Strip found: $strip. A click beside the car lands on: '$behind'"
+Write-Host "Strip found: $strip. A click beside the car lands on: '$behind'. App still running: $(-not $app.HasExited)"
 
 # A picture of the whole desktop with the car on it. Nice to have, so it can't fail the check.
 try {
@@ -56,6 +60,7 @@ try {
   $picture.Save((Join-Path (Resolve-Path check) 'desktop.png'))
 } catch { Write-Host "No desktop picture: $_" }
 
+Set-Content "$report.looked" 'yes'
 if (-not $app.WaitForExit(60000)) { $app.Kill(); throw 'The app did not finish its self-check' }
 if (-not (Test-Path $report)) { throw 'The app closed without writing a report' }
 Get-Content $report
