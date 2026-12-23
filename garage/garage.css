@@ -18,6 +18,7 @@ body { background: var(--board); user-select: none; }
 h1, h2, p, ul { margin: 0; padding: 0; }
 ul { list-style: none; }
 canvas { image-rendering: pixelated; }
+canvas.smooth { image-rendering: auto; }
 
 main {
   height: 100%;

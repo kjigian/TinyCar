@@ -26,6 +26,7 @@
   const copyOf = (art) => {
     const c = Sprites.canvas(art.width, art.height);
     c.getContext('2d').drawImage(art, 0, 0);
+    if (art.k) c.className = 'smooth';
     return c;
   };
   let open = 'body';

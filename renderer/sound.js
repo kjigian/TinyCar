@@ -115,6 +115,35 @@ const Sound = (() => {
     'horn.choir': (o) => {
       for (const f of [523, 659, 784]) note(0.3, 2.4, f, f * 1.004, { ...o, type: 'triangle', vol: 0.025 });
     },
+    'body.claysnail': (o) => {
+      note(0.4, 0.55, 700, 180, { ...o, type: 'sine', vol: 0.05 });
+      note(0.98, 0.25, 160, 50, { ...o, type: 'triangle', vol: 0.12 });
+      note(2.34, 0.5, 200, 900, { ...o, type: 'sine', vol: 0.08 });
+    },
+    'body.caped': (o) => {
+      [330, 330, 330, 440].forEach((f, i) => note(0.2 + i * 0.16, i === 3 ? 0.5 : 0.12, f, f, { ...o, type: 'sawtooth' }));
+      note(1.5, 0.85, 250, 900, { ...o, type: 'triangle', vol: 0.05 });
+      note(2.4, 0.4, 180, 45, { ...o, type: 'sawtooth', vol: 0.09 });
+      [523, 659, 784].forEach((f) => note(3.5, 0.8, f, f, { ...o, type: 'sawtooth', vol: 0.025 }));
+    },
+    'body.bust': (o) => [[0, 196], [0.5, 247], [1, 294], [1.5, 392], [1.5, 494], [1.5, 587]].forEach(([t, f]) => note(t, t < 1.5 ? 0.6 : 2, f, f, { ...o, type: 'triangle', vol: 0.045 })),
+    'body.pod': (o) => {
+      [659, 988, 784, 1175].forEach((f, i) => note(0.3 + i * 0.28, 0.7, f, f, { ...o, type: 'sine', vol: 0.05 }));
+      note(3.1, 0.1, 1400, 300, { ...o, type: 'sine', vol: 0.1 });
+    },
+    'body.mecha': (o) => {
+      [0, 0.2, 0.4, 0.6, 0.8].forEach((t, i) => note(t, 0.14, 120 + i * 40, 90 + i * 40, o));
+      note(1, 0.7, 90, 260, { ...o, type: 'sawtooth', vol: 0.06 });
+      note(3.2, 0.7, 200, 1500, { ...o, type: 'sawtooth', vol: 0.045 });
+      note(3.92, 1.5, 1100, 70, { ...o, type: 'sawtooth', vol: 0.08 });
+      note(5.4, 1.2, 90, 30, { ...o, type: 'sawtooth', vol: 0.1 });
+    },
+    'body.fishbowl': (o) => {
+      [[0, 392], [0.35, 587], [0.7, 784], [1.05, 988], [1.8, 880], [2.2, 784], [2.6, 1175], [3.4, 988], [4.2, 784], [5, 1175], [5.8, 1568]].forEach(([t, f]) => {
+        note(t, 1.4, f, f * 1.002, { ...o, type: 'sine', vol: 0.045 });
+        note(t, 1.4, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.02 });
+      });
+    },
     'trail.rainbow': (o) => [523, 587, 659, 784, 880, 1047].forEach((f, i) => note(i * 0.13, 0.22, f, f, { ...o, type: 'triangle', vol: 0.05 })),
     'trail.lightning': (o) => {
       note(0.35, 0.08, 2400, 100, { ...o, type: 'sawtooth', vol: 0.06 });

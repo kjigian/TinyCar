@@ -1048,6 +1048,7 @@ const Sprites = (() => {
   };
 
   function icon(id) {
+    if (Styles.BODIES[id]) return remember(`i${id}`, () => Styles.icon(id, ICON));
     return remember(`i${id}`, () => {
       const c = canvas(ICON.w, ICON.h);
       const g = c.getContext('2d');
@@ -1117,6 +1118,7 @@ const Sprites = (() => {
   // One flat colour in the shape of a picture, for afterimages and flashes.
   function ghost(img, color) {
     const c = canvas(img.width, img.height);
+    c.k = img.k;
     const g = c.getContext('2d');
     g.drawImage(img, 0, 0);
     g.globalCompositeOperation = 'source-in';

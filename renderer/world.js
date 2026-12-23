@@ -94,7 +94,11 @@ class World {
       const x = this.snap(b.x);
       const y = ground - this.snap(b.y);
       if (b.art) {
-        g.drawImage(b.art, x, y - b.art.height * unit, b.art.width * unit, b.art.height * unit);
+        // Smooth art comes with its own sharpness, k; pixel art is one pixel to the art pixel.
+        const s = unit / (b.art.k || 1);
+        g.imageSmoothingEnabled = !!b.art.k;
+        g.drawImage(b.art, x, y - b.art.height * s, b.art.width * s, b.art.height * s);
+        g.imageSmoothingEnabled = false;
         continue;
       }
       const n = Math.max(1, Math.round(b.size + k * b.grow));
@@ -166,7 +170,7 @@ class Car {
   setLook(look) {
     this.look = Items.cleanLook(look);
     this.combos = new Set(Items.combosFor(this.look));
-    this.body = Sprites.body(this.look.body);
+    this.body = Styles.BODIES[this.look.body] || Sprites.body(this.look.body);
     this.wheel = Sprites.wheel(this.look.wheels);
     this.bags = 3;
     this.past = [];
@@ -356,7 +360,7 @@ class Car {
 
     if (this.move) {
       const move = Moves[this.move.id];
-      this.pose = { dx: 0, dy: 0, turn: 0, scale: 1, hidden: false, flash: null };
+      this.pose = { dx: 0, dy: 0, turn: 0, scale: 1, sx: 1, sy: 1, spin: 0, hidden: false, flash: null };
       if (this.move.t === 0 && move.start) move.start(this);
       this.move.t += dt;
       if (this.move.t >= move.length) this.move = this.pose = null;
@@ -459,6 +463,11 @@ class Car {
           world.emit({ x: x - 9 * S, y: y + (Math.random() - 0.5) * 3 * S, vx: back - 90, vy: 0, size: 2, grow: -1, life: 0.25, color: any(['#ffd23f', '#ff8c2e', '#e8484f']) });
           break;
         default:
+          if (body.hd) {
+            // The skin's own kind of smoke, in its own art style. The picture has a wide empty border.
+            world.emit({ x: x - 15 * S, y: y - 13 * S, vx: back - 30, vy: 22 + Math.random() * 18, life: 0.9, art: Styles.puff(body.style, world.unit) });
+            break;
+          }
           world.emit({ x: x - 3 * S, y, vx: back - 30, vy: 16 + Math.random() * 16, size: 1 + this.speed, grow: 2, life: 0.7, alpha: 0.85, color: '#eeedf5', under: '#a9a7b8' });
       }
     }
@@ -533,28 +542,48 @@ class Car {
       const cy = y - Math.round(this.h / world.S / 2 + pose.dy + lift) * unit;
       g.save();
       g.translate(cx, cy);
-      g.rotate((pose.turn % 4) * (Math.PI / 2));
-      g.scale(pose.scale, pose.scale);
+      // Squashing keeps the wheels on the road. Free spin is for smooth skins; pixels turn in quarters.
+      g.translate(0, ((1 - pose.sy) * this.h * world.dpr) / 2);
+      g.rotate((pose.turn % 4) * (Math.PI / 2) + pose.spin);
+      g.scale(pose.scale * pose.sx, pose.scale * pose.sy);
       const mid = Car.PAD + Math.round(this.body.front.width / 2);
       const up = Car.PAD_H - 4 - Math.round(this.h / world.S / 2);
-      g.drawImage(img, -mid * unit, -up * unit, img.width * unit, img.height * unit);
+      const k = img.k || 1;
+      g.imageSmoothingEnabled = k > 1;
+      g.drawImage(img, -mid * unit, -up * unit, (img.width / k) * unit, (img.height / k) * unit);
       g.restore();
+      g.imageSmoothingEnabled = false;
     }
     if (art.over) art.over(this, move.t, x, y);
     return undefined;
   }
 
-  // The whole car on its own canvas, one pixel per art pixel.
+  // The whole car on its own canvas: one pixel per art pixel, or full sharpness for smooth skins.
   picture() {
     const { world } = this;
     const c = (this.sheet = this.sheet || Sprites.canvas(1, 1));
-    c.width = this.body.front.width + Car.PAD * 2; // also clears it
-    c.height = Car.PAD_H;
+    const k = this.body.hd ? world.unit : 1;
+    c.k = k;
+    c.width = (this.body.front.width + Car.PAD * 2) * k; // also clears it
+    c.height = Car.PAD_H * k;
     const real = world.g;
     world.g = c.getContext('2d');
-    this.paint({ unit: 1, x: Car.PAD, ground: c.height - 4, live: true });
+    world.g.imageSmoothingEnabled = false;
+    this.paint({ unit: k, x: Car.PAD * k, ground: c.height - 4 * k, live: true });
     world.g = real;
     return c;
+  }
+
+  // Clay moves in steps, like the real thing: a new position twelve times a second.
+  steppedX() {
+    const { world } = this;
+    const beat = Math.floor(world.time * 12);
+    if (this.body.style !== 'clay' || this.lifted) return Math.round(this.x * world.dpr);
+    if (beat !== this.beat || Math.abs(this.x - this.beatX) > 90) {
+      this.beat = beat;
+      this.beatX = this.x;
+    }
+    return Math.round(this.beatX * world.dpr);
   }
 
   drawEchoes() {
@@ -567,7 +596,7 @@ class Car {
       if (!old) return;
       g.globalAlpha = 0.22 + i * 0.13;
       const shade = Sprites.ghost(img, tints[i]);
-      g.drawImage(shade, world.snap(old.x) - Car.PAD * unit, world.cv.height - world.snap(old.y) - (Car.PAD_H - 4) * unit, img.width * unit, img.height * unit);
+      g.drawImage(shade, world.snap(old.x) - Car.PAD * unit, world.cv.height - world.snap(old.y) - (Car.PAD_H - 4) * unit, (img.width / img.k) * unit, (img.height / img.k) * unit);
     });
     g.globalAlpha = 1;
   }
@@ -577,7 +606,7 @@ class Car {
     const { g, time, pointer } = world;
     const still = at && !at.live; // a parked picture: race panel
     const unit = at ? at.unit : world.unit;
-    const x = at ? at.x : world.snap(this.x);
+    const x = at ? at.x : body.hd ? this.steppedX() : world.snap(this.x);
     const ground = at ? at.ground : world.cv.height;
     const height = at ? 0 : Math.round((this.y * world.dpr) / unit);
     const { front, back } = body;
@@ -610,7 +639,8 @@ class Car {
       }
     };
 
-    const pipe = Sprites.exhaust(look.exhaust, time);
+    const plain = body.hd && look.wheels === 'wheels.stock'; // the skin brings its own wheels
+    const pipe = body.hd && look.exhaust === 'exhaust.stock' ? null : Sprites.exhaust(look.exhaust, time);
     if (pipe) {
       const py = look.exhaust === 'exhaust.stack' ? body.pipe[1] - 6 : body.pipe[1] - Math.floor(pipe.height / 2);
       world.stamp(pipe, x + (body.pipe[0] - pipe.width + 1) * unit, bodyY + (py + shift(0)) * unit, unit);
@@ -622,12 +652,35 @@ class Car {
     const lookX = still || pointer.x < -900 ? 1 : pointer.x < mid - 60 ? -1 : pointer.x > mid + 60 ? 1 : 0;
     const scared = this.lifted || this.slip > 0 || (this.airborne && this.y > 40);
     const mood = scared ? 'scared' : this.napping || time % 4.2 < 0.13 || (this.combos.has('cozy') && this.speed < 0.15 && time % 9 > 3) ? 'blink' : 'ok';
-    const [fx, fy] = body.frog;
-    world.stamp(Sprites.driver(lookX, mood), x + fx * unit, bodyY + (fy + shift(fx + 4)) * unit, unit);
-    lean(front);
+    if (body.hd) {
+      const s = { time, speed: still ? 0 : this.speed, look: lookX, mood };
+      g.save();
+      g.imageSmoothingEnabled = true;
+      g.translate(x + (w / 2) * unit, bodyY);
+      g.transform(1, -tilt / w, 0, 1, 0, 0);
+      g.scale(unit, unit);
+      g.translate(-w / 2, 0);
+      Styles.paint(g, body, s, unit);
+      g.restore();
+      if (plain) {
+        for (const ax of body.axles) {
+          g.save();
+          g.imageSmoothingEnabled = true;
+          g.translate(x + (ax + 0.5) * unit, axleY + (0.5 + (this.y > 4 ? -(tilt / w) * (ax - w / 2) : 0)) * unit);
+          g.scale(unit, unit);
+          Styles.wheel(g, body.style, this.spin, s, unit);
+          g.restore();
+        }
+      }
+      g.imageSmoothingEnabled = false;
+    } else {
+      const [fx, fy] = body.frog;
+      world.stamp(Sprites.driver(lookX, mood), x + fx * unit, bodyY + (fy + shift(fx + 4)) * unit, unit);
+      lean(front);
+    }
 
     const step = (a) => ((Math.floor((a / Math.PI) * Sprites.FRAMES) % Sprites.FRAMES) + Sprites.FRAMES) % Sprites.FRAMES;
-    body.axles.forEach((ax, i) => {
+    if (!plain) body.axles.forEach((ax, i) => {
       const a = this.spin + (i ? Math.PI / 4 : 0);
       const turned = look.wheels === 'wheels.gear' ? Math.floor(a * 1.6) / 1.6 : wheel.spun ? a * 0.9 + i : a;
       const img = wheel.frames[wheel.flat && !wheel.spun ? Math.floor(time * 12) % Sprites.FRAMES : step(turned)];

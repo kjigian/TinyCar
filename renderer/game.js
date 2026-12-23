@@ -556,7 +556,7 @@
         const text = invite.host ? `RACE STARTS IN ${Math.max(1, left)}` : invite.accepted ? "YOU'RE IN" : `RACE ${invite.name}? CLICK ME`;
         world.tag(text, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S, '#ffd23f');
       } else if (!mine.drawNote()) {
-        if (!held && mine.hit(mx, my)) {
+        if (!held && !mine.move && mine.hit(mx, my)) {
           const mph = Math.round((Math.abs(mine.v) * 3600) / PX_PER_MILE);
           world.tag(`${mph} MPH   ${(prefs.miles + unsaved).toFixed(1)} MI`, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S);
         } else if (mine.napping && mine.v === 0) mine.drawSnore();

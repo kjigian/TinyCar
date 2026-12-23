@@ -195,9 +195,11 @@ class Crates {
       g.globalAlpha = fade;
     }
     const art = Sprites.icon(show.item);
-    const scale = Math.max(1, Math.round(px * dpr * pop * bounce));
+    const scale = Math.max(1, Math.round(px * dpr * pop * bounce)) / (art.k || 1);
+    g.imageSmoothingEnabled = !!art.k;
     const float = show.big ? Math.round(Math.sin(show.t * 3) * 2) * unit : 0;
     g.drawImage(art, Math.round(cx * dpr - (art.width * scale) / 2), Math.round(midY - (art.height * scale) / 2) + float, art.width * scale, art.height * scale);
+    g.imageSmoothingEnabled = false;
 
     let y = H - bottom;
     if (show.big) {
