@@ -21,7 +21,7 @@ async function run({ strip, garage, input }) {
     for (const w of [strip(), garage()]) {
       w.webContents.on('console-message', (e) => e.level === 'error' && problems.push(`page error: ${e.message}`));
     }
-    await wait(6000);
+    await wait(12000); // long enough for tests/windows.ps1 to press some keys meanwhile
     const win = strip();
     const { workArea } = screen.getPrimaryDisplay();
     const b = win.getBounds();

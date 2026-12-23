@@ -16,13 +16,36 @@ $null = $app.Handle # keeps the exit code readable afterwards
 
 Add-Type -Namespace Win -Name Input -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
+[StructLayout(LayoutKind.Sequential)] public struct Info { public uint Size; public uint Time; }
+[DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref Info info);
+[StructLayout(LayoutKind.Sequential)] public struct Spot { public int X; public int Y; }
+[DllImport("user32.dll")] static extern System.IntPtr WindowFromPoint(Spot spot);
+[DllImport("user32.dll")] static extern System.IntPtr GetAncestor(System.IntPtr window, uint flags);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(System.IntPtr window, System.Text.StringBuilder text, int size);
+[DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern System.IntPtr FindWindow(string kind, string title);
+public static string TitleAt(int x, int y) {
+  Spot spot = new Spot(); spot.X = x; spot.Y = y;
+  System.Text.StringBuilder text = new System.Text.StringBuilder(200);
+  GetWindowText(GetAncestor(WindowFromPoint(spot), 2), text, 200);
+  return text.ToString();
+}
+public static bool Exists(string title) { return FindWindow(null, title) != System.IntPtr.Zero; }
+public static uint Last() { Info i = new Info(); i.Size = 8; return GetLastInputInfo(ref i) ? i.Time : 0; }
 '@
-Start-Sleep -Seconds 3
+Start-Sleep -Seconds 4
+$before = [Win.Input]::Last()
 1..12 | ForEach-Object {
   [Win.Input]::keybd_event(0x7E, 0, 0, [UIntPtr]::Zero) # F15: a real key press that does nothing
   [Win.Input]::keybd_event(0x7E, 0, 2, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 150
 }
+
+if ([Win.Input]::Last() -eq $before) { throw 'Windows ignored the test key presses, so this check proves nothing' }
+
+# The strip covers this spot at the left edge, but a click there must land on whatever is behind it.
+$strip = [Win.Input]::Exists('Tiny Car')
+$behind = [Win.Input]::TitleAt(4, 600)
+Write-Host "Strip found: $strip. A click beside the car lands on: '$behind'"
 
 # A picture of the whole desktop with the car on it. Nice to have, so it can't fail the check.
 try {
@@ -38,5 +61,7 @@ if (-not (Test-Path $report)) { throw 'The app closed without writing a report' 
 Get-Content $report
 $found = Get-Content $report -Raw | ConvertFrom-Json
 if (-not $found.ok) { throw "Self-check failed: $($found.problems -join '; ')" }
-if ($found.activitySeen -eq 0) { Write-Host '::warning::The app ran, but it did not notice the test key presses' }
+if ($found.activitySeen -eq 0) { throw 'The app did not notice the test key presses, so typing would not give gas' }
+if (-not $strip) { throw 'Could not find the strip window' }
+if ($behind -eq 'Tiny Car') { throw 'The strip is swallowing clicks meant for the window behind it' }
 Write-Host 'All good'
