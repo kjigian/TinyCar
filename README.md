@@ -15,13 +15,13 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
-- **Garage:** 134 parts to find, 14 combos, 5 sets, and 3 spares trade for a part you don't have
+- **Garage:** 224 parts to find, 19 combos, 5 sets, and 3 spares trade for a part you don't have
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 49% | 34 |
-| Uncommon | 29% | 31 |
-| Rare | 15% | 27 |
+| Common | 49% | 80 |
+| Uncommon | 29% | 62 |
+| Rare | 15% | 40 |
 | Epic | 5% | 21 |
 | Legendary | 2% | 16 |
 | Souvenir | visits only | 5 |
@@ -34,7 +34,8 @@ body of the style, and the set is complete.
 
 A finished set unlocks backgrounds: the scenery of every body you own in that style. Pick one in the
 garage's Backgrounds tab. It works behind any car, and friends see it too. "Show backgrounds" in the menu
-hides them all. Three out of four trades go toward the set you're closest to finishing.
+hides them all. Set parts turn up more often than others of the same rarity (three times for common and
+uncommon, twice for rare), and three out of four trades go toward the set you're closest to finishing.
 
 After 24 crates in a row without an epic or better, the next one has one.
 
@@ -91,6 +92,7 @@ every friend's computer.
 | `smoke.js`, `tests/windows.ps1` | The check every version passes on Windows before it ships |
 | `input.js` | "Was there any input?" and the fullscreen check |
 | `renderer/sprites.js` | Pixel art |
+| `renderer/parts.js` | The everyday parts: their pictures and the small things they do |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |
 | `renderer/moreskins.js`, `renderer/skins3.js`, `renderer/skins4.js` | The other thirty bodies, with their scenery |
 | `renderer/moremoves.js`, `renderer/moves3.js` | Their moves |
@@ -105,7 +107,7 @@ every friend's computer.
 | `renderer/race.js` | Drag races |
 | `garage/` | The garage window |
 
-To add a part, add a line in `shared/items.js` and its art in `renderer/sprites.js`.
+To add a part, add a line in `shared/items.js` and its art in `renderer/parts.js`.
 An epic also needs a move in `renderer/moves.js`, and a legendary one in `renderer/legends.js`.
 
 `npm install`, then `npm start` to run and `npm test` to test. `npm run build` makes the installer,

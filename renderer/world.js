@@ -94,6 +94,7 @@ class World {
       g.globalAlpha = b.alpha * Math.min(1, (1 - k) * 1.6);
       const x = this.snap(b.x);
       const y = ground - this.snap(b.y);
+      if (b.flip) b.art = b.flip[Math.floor(b.age * 9) % b.flip.length]; // flapping
       if (b.art) {
         // Smooth art comes with its own sharpness, k; pixel art is one pixel to the art pixel.
         const s = unit / (b.art.k || 1);
@@ -175,6 +176,8 @@ class Car {
     this.body = Styles.BODIES[this.look.body] || Sprites.body(this.look.body);
     this.wheel = Sprites.wheel(this.look.wheels);
     this.scene = Styles.BODIES[this.look.scene] || null;
+    // Small habits of the everyday parts, if they have any.
+    this.habit = Object.fromEntries(['body', 'wheels', 'topper', 'exhaust', 'trail'].map((slot) => [slot, Parts[slot][this.look[slot]] || {}]));
     // Parts drawn in an art style: wheels, topper, exhaust and trail each name theirs, or null.
     this.kit = Object.fromEntries(['wheels', 'topper', 'exhaust', 'trail'].map((slot) => [slot, Styles.kitOf(this.look[slot])]));
     this.bags = 3;
@@ -235,6 +238,7 @@ class Car {
     if (this.airborne) {
       this.vy -= 1800 * dt;
       if (look.topper === 'topper.propeller' && !this.cone) this.vy = Math.max(this.vy, -110);
+      if (this.habit.topper.floaty && !this.cone) this.vy = Math.max(this.vy, this.habit.topper.floaty);
       this.x += this.v * dt;
       this.y += this.vy * dt;
       this.tilt += (clamp(this.vy * 0.008, -4, 4) - this.tilt) * Math.min(1, dt * 12);
@@ -248,7 +252,7 @@ class Car {
     }
 
     const banana = look.body === 'body.banana';
-    const grip = (target > this.v ? 2.2 : 1.5) * (banana ? 0.45 : 1);
+    const grip = (target > this.v ? 2.2 : 1.5) * (banana ? 0.45 : this.habit.body.grip || 1);
     this.v += ((this.slip ? 25 : target) - this.v) * Math.min(1, dt * grip);
     if (Math.abs(this.v) < 0.5 && target === 0) this.v = 0;
     this.x += this.v * dt;
@@ -266,8 +270,8 @@ class Car {
     const { world, look } = this;
     this.y = 0;
     this.squash(impact);
-    const keep = look.wheels === 'wheels.ball' ? 0.72 : look.body === 'body.box' ? 0.15 : 0.35;
-    if (impact > (look.wheels === 'wheels.ball' ? 120 : 260)) {
+    const keep = this.habit.wheels.bounce ? this.habit.wheels.bounce : look.wheels === 'wheels.ball' ? 0.72 : look.body === 'body.box' ? 0.15 : 0.35;
+    if (impact > (look.wheels === 'wheels.ball' || this.habit.wheels.bounce ? 120 : 260)) {
       this.vy = impact * keep;
     } else {
       this.vy = 0;
@@ -282,7 +286,7 @@ class Car {
 
   // ---------- parts reacting (every car on screen) ----------
   squash(impact) {
-    const soft = { 'body.box': 1.8, 'body.couch': 1.4 }[this.look.body] || 1;
+    const soft = { 'body.box': 1.8, 'body.couch': 1.4 }[this.look.body] || this.habit.body.soft || 1;
     this.sagV += clamp(impact * 0.045 * soft, 0, 34 * soft);
     this.shaken = Math.max(this.shaken, clamp(impact / 300, 0, 1.5));
     if (this.look.body === 'body.bathtub') this.splash(clamp(Math.round(impact / 45), 2, 12));
@@ -331,7 +335,7 @@ class Car {
     this.shaken = this.lifted ? 1 : Math.max(0, this.shaken - dt);
 
     // Jolts from the road, more often the faster it goes.
-    const rough = look.wheels === 'wheels.hover' ? 0 : look.wheels === 'wheels.monster' ? 0.4 : look.body === 'body.couch' ? 0.15 : look.body === 'body.cart' ? 2.5 : 1;
+    const rough = look.wheels === 'wheels.hover' ? 0 : look.wheels === 'wheels.monster' ? 0.4 : look.body === 'body.couch' ? 0.15 : look.body === 'body.cart' ? 2.5 : this.habit.body.rough || 1;
     if (onRoad && v > 5 && Math.random() < dt * rough * (0.3 + v / 90)) {
       this.sagV += 5;
       if (look.body === 'body.bathtub') this.splash(2);
@@ -347,6 +351,7 @@ class Car {
 
     this.smoke(dt, v);
     if (onRoad) this.wheelBits(dt, v);
+    if (this.habit.body.tick && !this.lifted) this.habit.body.tick(this, dt, v);
     if (look.topper === 'topper.disco' && !this.cone && v > 110 && Math.random() < dt * 9) {
       world.emit({
         x: this.x + this.body.top[0] * S + (Math.random() - 0.5) * 70, y: this.y + this.h + Math.random() * 40,
@@ -376,6 +381,16 @@ class Car {
 
   wheelBits(dt, v) {
     const { world, look, debt } = this;
+    const own = this.habit.wheels;
+    if (own.gap) {
+      debt.crumb += (v / own.gap) * dt;
+      while (debt.crumb >= 1) {
+        debt.crumb -= 1;
+        const bit = own.bit ? own.bit() : { y: 2, vy: 50, fall: 500, life: 1.1, color: any(own.colors) };
+        world.emit({ x: this.x + Math.random() * this.w, vx: -20, ...bit });
+      }
+      return;
+    }
     const kind = {
       'wheels.donut': ['#a5672f', '#f48fb8', '#ffd23f'], 'wheels.cookie': ['#d9a05b', '#4a2c17', '#d9a05b'],
       'wheels.saw': ['#ffd23f', '#ffffff', '#ff8c2e'], 'wheels.vinyl': true,
@@ -399,6 +414,7 @@ class Car {
     const { S } = world;
     const x = this.x + body.top[0] * S;
     const y = this.y + (this.h / S - body.top[1]) * S;
+    if (this.habit.topper.tick) this.habit.topper.tick(this, dt, x, y);
     if (look.topper === 'topper.campfire' && Math.random() < dt * (this.combos.has('cozy') ? 12 : 5)) {
       world.emit({ x: x + (Math.random() - 0.5) * 8 * S, y: y + 9 * S, vx: this.v * 0.4 - 10, vy: 50 + Math.random() * 40, life: 0.9, color: any(['#ffd23f', '#ff8c2e', '#e8484f']), front: true });
     }
@@ -418,20 +434,25 @@ class Car {
     if (this.lifted || v < 5) return;
     const x = this.x + body.pipe[0] * S;
     const y = this.y + (this.h / S - body.pipe[1] - 1) * S;
-    const rate = {
+    const own = this.habit.exhaust;
+    const rate = own.rate ? (own.rate[0] + this.speed * own.rate[1]) * (this.combos.has('winter') ? 3 : 1) : {
       'exhaust.stock': 1.2 + this.speed * 12,
       'exhaust.bubbles': (1.5 + this.speed * 7) * (this.combos.has('spa') ? 3 : 1),
       'exhaust.stack': 1.6 + this.speed * 6,
       'exhaust.confetti': 1 + this.speed * 5,
       'exhaust.rocket': 5 + this.speed * 26,
       'exhaust.kettle': 3 + this.speed * 9,
-      'exhaust.toaster': 0.35 + this.speed * 1.6,
+      'exhaust.toaster': (0.35 + this.speed * 1.6) * (this.combos.has('toast') ? 3 : 1),
       'exhaust.popcorn': (1.5 + this.speed * 9) * (this.combos.has('movie') ? 3 : 1),
       'exhaust.blackhole': 9 + this.speed * 10,
     }[look.exhaust] || 1.2 + this.speed * 12;
     debt.smoke += rate * dt;
     while (debt.smoke >= 1) {
       debt.smoke -= 1;
+      if (own.emit) {
+        own.emit(this, x, y, S);
+        continue;
+      }
       const back = this.v * 0.25;
       switch (look.exhaust) {
         case 'exhaust.bubbles': {
@@ -485,11 +506,17 @@ class Car {
     if (look.trail === 'trail.none' || v < 5) return;
     const kit = this.kit.trail && Styles.KITS[this.kit.trail].trail;
     const gap = { 'trail.rainbow': 2, 'trail.stars': 14, 'trail.feet': 11, 'trail.flames': 4, 'trail.petals': 16, 'trail.fireflies': 18, 'trail.paint': 2, 'trail.lightning': 6, 'trail.leaves': this.combos.has('lawn') ? 3 : 10, 'trail.echo': 1e6 }[look.trail];
-    const every = (kit ? kit.gap : gap) * S;
+    const own = this.habit.trail;
+    const every = (kit ? kit.gap : own.gap || gap) * S;
     debt.trail += v * dt;
     while (debt.trail >= every) {
       debt.trail -= every;
       const x = this.x + 3 * S - debt.trail * Math.sign(this.v);
+      if (own.gap) {
+        const bit = (!own.road || onRoad) && own.emit && own.emit(this, x);
+        if (bit) world.emit(bit);
+        continue;
+      }
       if (kit) {
         // Whatever lies on the road stays there; the rest can be in the air.
         if (v > (kit.min || 0) && (onRoad || kit.high)) world.emit(Styles.trailBit(this.kit.trail, world, x, kit.high ? this.y + 3 * S : 0));
@@ -539,7 +566,10 @@ class Car {
     const ground = world.cv.height;
     if (this.look.trail === 'trail.echo' && Math.abs(this.v) > 90 && !pose) this.drawEchoes();
     if (this.look.horn === 'horn.giant' && !this.lifted) Moves.froglets(this);
-    if (!pose) return this.paint();
+    if (!pose) {
+      if (this.habit.trail.draw && !this.lifted) this.habit.trail.draw(this);
+      return this.paint();
+    }
 
     // During a signature move the car is drawn as one picture, so it can turn, shrink and flash.
     const x = world.snap(this.x);
@@ -662,7 +692,7 @@ class Car {
     const bob = look.wheels === 'wheels.hover' ? Math.round(1 + Math.sin(time * 3.2)) : 0;
     const axleY = ground - (wheel.r + 1 + height + bob) * unit;
     const bodyY = axleY - (front.height - 1 + Math.round((liftBack + liftFront) / 2) - Math.round(this.sag) + (body.float ? body.float + Math.round(Math.sin(time * 2.6)) : 0)) * unit;
-    const sway = look.body === 'body.van' ? Math.sin(time * 5) * (0.4 + this.speed * 2.2) : 0;
+    const sway = this.habit.body.sway && !still ? this.habit.body.sway(this, time) : look.body === 'body.van' ? Math.sin(time * 5) * (0.4 + this.speed * 2.2) : 0;
     const tilt = this.tilt + sway + (liftFront - liftBack) * 1.2 + (look.body === 'body.cart' && this.speed > 0.05 ? Math.sin(time * 40) * this.speed * 1.6 : 0);
     const pose = body.hd && !still ? this.handled(tilt) : tilt;
 
@@ -720,7 +750,7 @@ class Car {
       g.imageSmoothingEnabled = false;
     } else body.axles.forEach((ax, i) => {
       const a = this.spin + (i ? Math.PI / 4 : 0);
-      const turned = look.wheels === 'wheels.gear' ? Math.floor(a * 1.6) / 1.6 : wheel.spun ? a * 0.9 + i : a;
+      const turned = look.wheels === 'wheels.gear' ? Math.floor(a * 1.6) / 1.6 : wheel.spun ? a * 0.9 + i : wheel.whole ? a / 2 : a;
       const img = wheel.frames[wheel.flat && !wheel.spun ? Math.floor(time * 12) % Sprites.FRAMES : step(turned)];
       const drop = this.y > 4 ? shift(ax) : 0; // on the road, wheels stay on the road
       const up = Math.round(wheel.lift(a));
@@ -756,7 +786,7 @@ class Car {
       ? Sprites.dunce
       : kit
       ? null
-      : Sprites.topper(look.topper, { time, bags: this.bags, shaken: this.shaken > 0 });
+      : Sprites.topper(look.topper, { time, bags: this.bags, shaken: this.shaken > 0, speed: still ? 0 : this.speed, v: still ? 0 : Math.abs(this.v) });
     if (hat) {
       const [tx, ty] = body.top;
       const wobble = look.topper === 'topper.duck' && time < this.duckUntil ? 3 : 0;

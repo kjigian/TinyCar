@@ -58,6 +58,52 @@ const Sound = (() => {
     'horn.giant': (o) => {
       for (const f of [98, 147, 196]) note(0, 1.3, f, f * 0.94, { ...o, type: 'sawtooth', vol: 0.05 });
     },
+    'horn.cat': (o) => {
+      note(0, 0.14, 560, 980, { ...o, type: 'triangle', vol: 0.06 });
+      note(0.13, 0.34, 980, 470, { ...o, type: 'triangle', vol: 0.06 });
+    },
+    'horn.dog': (o) => {
+      for (const at of [0, 0.22]) {
+        note(at, 0.05, 260, 420, { ...o, type: 'sawtooth', vol: 0.05 });
+        note(at + 0.05, 0.09, 400, 150, { ...o, type: 'sawtooth', vol: 0.05 });
+      }
+    },
+    'horn.sheep': (o) => {
+      for (let i = 0; i < 9; i++) note(i * 0.06, 0.07, i % 2 ? 330 : 390, i % 2 ? 390 : 330, { ...o, type: 'sawtooth', vol: 0.035 });
+    },
+    'horn.doorbell': (o) => {
+      note(0, 0.6, 659, 657, { ...o, type: 'sine', vol: 0.08 });
+      note(0.4, 1, 523, 521, { ...o, type: 'sine', vol: 0.08 });
+    },
+    'horn.phone': (o) => {
+      for (let i = 0; i < 18; i++) if (i % 10 < 8) note(i * 0.045, 0.045, i % 2 ? 1320 : 1100, i % 2 ? 1320 : 1100, { ...o, type: 'triangle', vol: 0.045 });
+    },
+    'horn.whistle': (o) => {
+      for (let i = 0; i < 10; i++) note(i * 0.045, 0.05, 2300 + (i % 2) * 260, 2560 - (i % 2) * 260, { ...o, type: 'sine', vol: 0.045 });
+    },
+    'horn.spring': (o) => {
+      [520, 430, 350, 290, 240, 200].forEach((f, i) => note(i * 0.07, 0.07, f * 0.6, f * 1.3, { ...o, type: 'triangle', vol: 0.07 - i * 0.008 }));
+    },
+    'horn.ribbit': (o) => {
+      for (const at of [0, 0.26]) {
+        for (let i = 0; i < 4; i++) note(at + i * 0.028, 0.026, 170 + i * 16, 210 + i * 16, { ...o, type: 'sawtooth', vol: 0.05 });
+        note(at + 0.12, 0.08, 300, 520, { ...o, type: 'sawtooth', vol: 0.045 });
+      }
+    },
+    'horn.cuckoo': (o) => {
+      for (const at of [0, 0.62]) {
+        note(at, 0.2, 784, 784, { ...o, type: 'triangle', vol: 0.07 });
+        note(at + 0.24, 0.28, 622, 620, { ...o, type: 'triangle', vol: 0.07 });
+      }
+    },
+    'horn.rooster': (o) => {
+      [[0, 0.12, 520, 620], [0.14, 0.12, 620, 700], [0.28, 0.3, 700, 1040], [0.58, 0.55, 1040, 420]].forEach(([at, len, a, b]) => note(at, len, a, b, { ...o, type: 'sawtooth', vol: 0.045 }));
+    },
+    'horn.arcade': (o) => [262, 330, 392, 523, 330, 392, 523, 659, 392, 523, 659, 784, 1047].forEach((f, i) => note(i * 0.05, 0.05, f, f, { ...o, vol: 0.035 })),
+    'horn.opera': (o) => {
+      note(0, 0.35, 440, 440, { ...o, type: 'triangle', vol: 0.05 });
+      for (let i = 0; i < 16; i++) note(0.35 + i * 0.09, 0.1, i % 2 ? 905 : 855, i % 2 ? 855 : 905, { ...o, type: 'triangle', vol: 0.06 });
+    },
     'horn.clay': (o) => {
       note(0, 0.12, 160, 460, { ...o, type: 'sine', vol: 0.1 });
       note(0.11, 0.18, 520, 110, { ...o, type: 'sine', vol: 0.1 });
@@ -309,6 +355,8 @@ const Sound = (() => {
     'horn.beep': 'BEEP!', 'horn.quack': 'QUACK!', 'horn.clown': 'HONK!', 'horn.train': 'CHOO!',
     'horn.trombone': 'WOMP WOMP', 'horn.laser': 'PEW!',
     'horn.cow': 'MOO', 'horn.bell': 'RING RING!', 'horn.robot': 'BEEP BOOP', 'horn.whale': 'WOOOOO', 'horn.choir': 'AAAAH', 'horn.giant': 'BWAAAAMP',
+    'horn.cat': 'MEOW', 'horn.dog': 'WOOF WOOF', 'horn.sheep': 'BAAAA', 'horn.doorbell': 'DING DONG', 'horn.phone': 'RING RING', 'horn.whistle': 'TWEEET!', 'horn.spring': 'BOING!',
+    'horn.ribbit': 'RIBBIT', 'horn.cuckoo': 'CUCKOO', 'horn.rooster': 'COCK A DOODLE DOO', 'horn.arcade': 'LEVEL UP!', 'horn.opera': 'LAAAAAA',
     'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA',
   };
 

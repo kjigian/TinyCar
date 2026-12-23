@@ -394,6 +394,28 @@ const Sprites = (() => {
   const turn = (a) => ((a % Math.PI) + Math.PI) % Math.PI;
   const spoke = (a, width) => Math.min(turn(a), Math.PI - turn(a)) < width;
 
+  // A wheel drawn from coordinates that turn with it (u, v) and ones that don't (x, y).
+  // whole: the picture only repeats after a full turn, not a half one.
+  function disc(size, colorAt, { r = (size - 1) / 2, whole = false } = {}) {
+    const mid = (size - 1) / 2;
+    const frames = Array.from({ length: FRAMES }, (_, f) => {
+      const c = canvas(size, size);
+      const px = painter(c);
+      const by = (f / FRAMES) * Math.PI * (whole ? 2 : 1);
+      for (let y = 0; y < size; y++) {
+        for (let x = 0; x < size; x++) {
+          const d = Math.hypot(x - mid, y - mid);
+          if (d > mid + 0.5) continue;
+          const a = Math.atan2(y - mid, x - mid) - by;
+          const color = colorAt(Math.cos(a) * d, Math.sin(a) * d, d, a, x, y);
+          if (color) px(color, x, y);
+        }
+      }
+      return c;
+    });
+    return { frames, size, r, whole, lift: () => 0 };
+  }
+
   const WHEELS = {
     'wheels.stock': () =>
       round(9, (d, a) => (d > 3.7 ? INK : d > 2.4 ? '#3a3548' : d < 0.5 ? INK : spoke(a, 0.4) ? '#8b8fa3' : '#d8dbe6')),
@@ -724,7 +746,9 @@ const Sprites = (() => {
     });
   }
 
+  const TOPPERS = {}; // more of them, from parts.js: id -> (moment) => canvas
   function topper(id, m) {
+    if (TOPPERS[id]) return TOPPERS[id](m);
     switch (id) {
       case 'topper.cone': return coneArt;
       case 'topper.duck': return duckArt;
@@ -1071,7 +1095,7 @@ const Sprites = (() => {
         const img = wheel(id).frames[id === 'wheels.legs' ? 0 : 1];
         place(img, 2);
       } else if (slot === 'topper') {
-        const art = id === 'topper.eyes' ? eyes(1, 1) : topper(id, { time: 0.4, bags: 3, shaken: false });
+        const art = id === 'topper.eyes' ? eyes(1, 1) : topper(id, { time: 0.4, bags: 3, shaken: false, speed: 0.6, v: 200 });
         place(art, art.height <= 13 && art.width < 24 ? 2 : 1);
       } else if (slot === 'exhaust') {
         const art = exhaust(id, 0);
@@ -1106,7 +1130,7 @@ const Sprites = (() => {
           g.drawImage(ghost(b, ['#59e3ff', '#f7a8ff', '#ffffff'][i]), i * 6, 6);
         });
       } else {
-        scatter({
+        scatter(Parts.trail[id] ? Parts.trail[id].icon : {
           'trail.feet': [footArt], 'trail.stars': [starArt], 'trail.petals': [petalArt], 'trail.leaves': leafArts,
           'trail.lightning': [boltArt], 'trail.fireflies': [glowArt],
         }[id]);
@@ -1154,6 +1178,7 @@ const Sprites = (() => {
     exhaust, icon, ICON, hole, rays, ghost, crate, dunce: dunceArt, chute: chuteArt, peel: peelArt, post: postArt,
     foot: footArt, star: starArt, petal: petalArt,
     leaves: leafArts, bolt: boltArt, music: noteArt, toast: toastArt, pop: popArt, coin: coinArt, glow: glowArt,
+    tools: { painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
     giantFrog, phoenix, cow: cowArt, wing: wingArt, cloud: cloudArt,
   };
 })();

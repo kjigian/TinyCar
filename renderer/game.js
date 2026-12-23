@@ -65,6 +65,9 @@
       });
     }
     if (car.combos.has('party')) world.confetti(car.cx, car.y + car.h, 30);
+    if (car.combos.has('ducks')) sound(() => [0.25, 0.4, 0.55, 0.7].forEach((at) => Sound.quack(at)));
+    if (car.combos.has('farm')) world.burst(car.cx, car.y + 8, 22, () => ({ vx: (Math.random() - 0.5) * 380, vy: 120 + Math.random() * 190, fall: 420, life: 1.2, size: 2, color: any(['#ffd23f', '#d1921a', '#ffffff']), front: true }));
+    if (car.combos.has('recital')) world.burst(car.cx, car.y + car.h * 0.6, 18, () => ({ vx: (Math.random() - 0.5) * 300, vy: 70 + Math.random() * 120, life: 1.6, art: any(Parts.ART.notes), front: true }));
     if (own) send({ t: 'fx', kind: 'honk' });
     if (own && car.combos.has('stampede')) car.v += 320;
   }

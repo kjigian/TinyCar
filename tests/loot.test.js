@@ -63,8 +63,8 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('134 parts to find, and never more than 24 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 134);
+test('224 parts to find, and never more than 24 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 224);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;
@@ -147,4 +147,20 @@ test('trades mostly help the set closest to done', () => {
     if (loot.trade(s).set === 'aero') helped++;
   }
   assert.ok(helped > 260 && helped < 350, `${helped}`);
+});
+
+test('each tier has more parts than the one above it, and set parts turn up more often', () => {
+  const size = (rarity) => Object.values(Items.ITEMS).filter((i) => i.rarity === rarity).length;
+  const sizes = ['common', 'uncommon', 'rare', 'epic', 'legendary'].map(size);
+  for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i - 1] > sizes[i], sizes.join(' '));
+  let sets = 0;
+  let commons = 0;
+  for (let i = 0; i < 40000; i++) {
+    const item = Items.ITEMS[loot.roll()];
+    if (item.rarity !== 'common') continue;
+    commons += 1;
+    if (item.style) sets += 1;
+  }
+  assert.ok(Math.abs(commons / 40000 - 0.49) < 0.015, 'a common is still 49%');
+  assert.ok(sets / commons > 0.36 && sets / commons < 0.46, `${sets / commons}`); // 45 of 110
 });
