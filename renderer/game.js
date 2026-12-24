@@ -42,6 +42,11 @@
     sound,
     onOpen: () => !mine.airborne && home() && mine.hop(200),
     onFound: (item) => send({ t: 'fx', kind: 'found', item }),
+    // An emote in the crate introduces itself over the car.
+    onEmote: (id) => {
+      mine.say('NEW EMOTE! RIGHT-CLICK TO USE IT', 8, '#8df0a8');
+      mine.emote(id, 4);
+    },
     // The reward for a finished set goes up right away, unless there's already a background.
     onSet: ({ id }) => {
       if (mine.look.scene) return;
@@ -89,6 +94,22 @@
     sound(() => Sound.move(id));
     send({ t: 'fx', kind: 'move', item: id });
     return true;
+  }
+
+  // ---------- talking ----------
+  const readingTime = (text) => 3.5 + text.length * 0.08;
+  let lastEmote = -99;
+  function emote(id) {
+    if (world.time - lastEmote < 0.7) return;
+    lastEmote = world.time;
+    mine.emote(id);
+    sound(() => Sound.pop());
+    send({ t: 'fx', kind: 'emote', item: id });
+  }
+  function speak(text) {
+    mine.feeling = null;
+    mine.say(text, readingTime(text));
+    send({ t: 'say', text });
   }
 
   function bonk() {
@@ -151,6 +172,12 @@
       }
       case 'fx':
         if (msg.kind === 'honk') honk(car, false);
+        else if (msg.kind === 'emote') {
+          if (!prefs.quiet && !(car.feeling && world.time - car.feeling.from < 0.6)) {
+            car.emote(msg.item);
+            sound(() => Sound.pop(0.5));
+          }
+        }
         else if (msg.kind === 'backfire') car.backfire(false);
         else if (msg.kind === 'move') {
           if (!prefs.quiet && Items.worn(car.look).includes(msg.item) && car.startMove(msg.item)) sound(() => Sound.move(msg.item, 0.5));
@@ -163,6 +190,15 @@
         else if (msg.kind === 'bonk') car.say('BONK!', 1, '#ffb3a8');
         else if (msg.kind === 'slip') car.say('WHOA!', 1.2, '#ffd23f');
         else car.say('MISSED!', 1.2, '#8df0a8');
+        break;
+      case 'say':
+        // Quiet mode means quiet. A flood of lines gets thinned out.
+        if (prefs.quiet || world.time - (car.spokeAt || -99) < 0.6) break;
+        car.spokeAt = world.time;
+        car.feeling = null;
+        car.say(msg.text, readingTime(msg.text));
+        sound(() => Sound.pop(0.4));
+        desk.heard(who.name, msg.text);
         break;
       case 'poke':
         if (prefs.quiet || !home() || world.time - (car.pokedAt || -99) < POKE_GAP * 0.7) break;
@@ -416,6 +452,11 @@
   }
 
   cv.addEventListener('pointerdown', (e) => {
+    if (e.button === 1) {
+      const over = under(e.clientX, e.clientY);
+      if (over && over.kind === 'mine') desk.talk(mine.cx);
+      return;
+    }
     if (e.button !== 0) return;
     const over = under(e.clientX, e.clientY);
     if (!over) return;
@@ -658,6 +699,9 @@
     if (act === 'race') askRace();
     else if (act === 'honk') honk(mine, true);
     else if (act === 'show-off') showOff();
+    else if (act === 'talk') desk.talk(mine.cx);
+    else if (act === 'emote') emote(id);
+    else if (act === 'say') speak(id);
     else if (act === 'visit') goVisit(id);
     else if (act === 'home') comeHome(false);
     else if (act === 'bump' || act === 'peel') poke(act, id);

@@ -8,6 +8,7 @@ const smoke = require('./smoke'); // first: a self-check uses its own save folde
 const input = require('./input');
 const loot = require('./loot');
 const Items = require('./shared/items');
+const { has: hasEmote, cleanText } = require('./shared/emotes');
 const updates = require('./updates');
 const uninstall = require('./uninstall');
 
@@ -78,6 +79,52 @@ function changed(patch = {}) {
   if (win) win.webContents.send('settings', save);
   showGarageState();
   refreshMenu();
+}
+
+// ---------- talking ----------
+// A small window over the car. It takes the keyboard while it's open, which the strip never does.
+let talkWindow = null;
+let chatLog = []; // the last few lines, gone when the app closes
+function openTalk(x) {
+  if (talkWindow) return talkWindow.focus();
+  const strip = stripBounds();
+  const [width, height] = [360, 400];
+  const area = targetDisplay().workArea;
+  talkWindow = new BrowserWindow({
+    width,
+    height,
+    x: Math.round(Math.min(Math.max(strip.x + (Number.isFinite(x) ? x : strip.width / 2) - width / 2, area.x + 8), area.x + area.width - width - 8)),
+    y: Math.round(Math.max(area.y, strip.y + strip.height - 190 - height)),
+    frame: false,
+    resizable: false,
+    minimizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    skipTaskbar: true,
+    alwaysOnTop: true,
+    show: false,
+    backgroundColor: '#2c6e6b',
+    title: 'Tiny Car talk',
+    webPreferences: { preload: path.join(__dirname, 'talk', 'preload.js'), spellcheck: false },
+  });
+  const w = talkWindow;
+  w.setAlwaysOnTop(true, 'screen-saver');
+  lockDown(w);
+  w.loadFile(path.join(__dirname, 'talk', 'index.html'));
+  w.once('ready-to-show', () => w.show());
+  w.on('blur', () => !smoke.on && !w.isDestroyed() && w.close());
+  w.on('closed', () => {
+    talkWindow = null;
+  });
+}
+function showTalkState() {
+  if (talkWindow) talkWindow.webContents.send('talk-state', { emotes: save.emotes, log: chatLog, friends: convoy.people.length });
+}
+function heardLine(name, text) {
+  const line = { name: Items.cleanName(name) || 'YOU', text: cleanText(text) };
+  if (!line.text) return;
+  chatLog = [...chatLog, line].slice(-30);
+  showTalkState();
 }
 
 const act = (what, id, item) => win && win.webContents.send('action', { act: what, id, item });
@@ -177,6 +224,7 @@ function showGarageState() {
   if (!garage) return;
   garage.webContents.send('garage-state', {
     look: save.look,
+    emotes: save.emotes,
     owned: save.owned,
     fresh: save.fresh,
     combos: save.combos,
@@ -246,6 +294,7 @@ function buildMenu() {
   const items = [
     { label: `${save.miles.toFixed(1)} miles driven`, enabled: false },
     { label: 'Garage and friends', click: openGarage },
+    { label: 'Emotes and chat', click: () => act('talk') },
     { label: 'Race', click: () => act('race') },
   ];
   if (convoy.state === 'on' && convoy.people.length) {
@@ -255,7 +304,7 @@ function buildMenu() {
     { type: 'separator' },
     toggle('Hide the car', 'paused', applyVisibility),
     toggle('Mute', 'muted'),
-    toggle('Quiet mode (no pranks, invites or friends\' moves)', 'quiet'),
+    toggle('Quiet mode (no pranks, invites, chat or friends\' moves)', 'quiet'),
     {
       label: 'Size',
       submenu: [['Small', 2], ['Medium', 3], ['Large', 4]].map(([label, size]) => ({
@@ -331,7 +380,9 @@ function listen() {
     if (Number.isFinite(miles) && miles > 0 && miles < 1) deliver([...loot.present(save), ...loot.drive(save, miles)]);
   });
   ipcMain.on('convoy', (_e, status) => {
+    if (!status.people.length) chatLog = [];
     convoy = status;
+    showTalkState();
     showGarageState();
     refreshMenu();
   });
@@ -347,6 +398,18 @@ function listen() {
     if (arrived) loot.giveAway(save, item);
     changed();
     notice(arrived ? `${Items.ITEMS[item].name} delivered.` : "The gift didn't arrive, so you still have it. Try again in a moment.");
+  });
+
+  ipcMain.on('talk', (_e, x) => openTalk(x));
+  ipcMain.on('talk-ready', showTalkState);
+  ipcMain.on('talk-close', () => talkWindow && talkWindow.close());
+  ipcMain.on('heard', (_e, name, text) => heardLine(name, text));
+  ipcMain.on('emote', (_e, id) => hasEmote(save.emotes, id) && act('emote', id));
+  ipcMain.on('say', (_e, typed) => {
+    const text = cleanText(typed);
+    if (!text) return;
+    heardLine(save.name, text);
+    act('say', text);
   });
 
   ipcMain.on('garage-ready', showGarageState);
@@ -423,7 +486,7 @@ if (!app.requestSingleInstanceLock()) {
     createStrip();
     if (firstRun || smoke.on) openGarage();
     if (updated) win.webContents.once('did-finish-load', () => setTimeout(() => act('updated', app.getVersion()), 3000));
-    if (smoke.on) smoke.run({ strip: () => win, garage: () => garage, input });
+    if (smoke.on) smoke.run({ strip: () => win, garage: () => garage, talk: () => talkWindow, input });
     else if (updates.available()) {
       updates.start({
         onChange: refreshMenu,

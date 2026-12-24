@@ -52,7 +52,9 @@ It dozes off after 3 minutes without input and hides while a fullscreen app is r
 
 Open the garage and start a convoy, then send friends the 6-character code. Up to 8 cars.
 
-- **Quiet mode:** no pranks, race invites or friends' moves on your screen
+- **Quiet mode:** no pranks, race invites, chat, emotes or friends' moves on your screen
+- **Emotes and chat:** middle-click your car, or right-click it. Six emotes come with it and 24 more turn up
+  in crates. Lines are up to 40 letters, go only to your convoy, and aren't saved anywhere
 - **Click a friend's car:** bump it. **Right-click:** visit, throw a banana peel
 - **Visit:** your car spends 3 minutes on their screen and brings home a souvenir, once a day
   per friend
@@ -101,6 +103,7 @@ every friend's computer.
 | `renderer/sprites.js` | Pixel art |
 | `renderer/parts.js` | The first everyday parts: their pictures and the small things they do |
 | `renderer/more.js`, `renderer/more-*.js` | The other 424, one file per kind of part, and the tools they're drawn with |
+| `shared/emotes.js`, `renderer/emotes.js`, `talk/` | Emotes, and the little window for picking one or typing |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |
 | `renderer/moreskins.js`, `renderer/skins3.js`, `renderer/skins4.js` | The other thirty bodies, with their scenery |

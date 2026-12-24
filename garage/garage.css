@@ -206,6 +206,13 @@ td:last-child, th:last-child { text-align: right; }
 .sheet .textlink:hover { color: var(--ink); }
 .sheet li.on b { background: var(--paint); box-shadow: 0 0 0 3px var(--paint); }
 
+#emoteWall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+#emoteWall button { padding: 3px 0 0; background: #fff; border: 2px solid var(--ink); border-radius: 5px; line-height: 0; }
+#emoteWall button:hover:enabled { background: var(--paint); }
+#emoteWall canvas { width: 30px; height: 28px; }
+#emoteWall button:disabled { background: #e4e2ea; border-color: #b9b6c8; }
+#emoteWall button:disabled canvas { filter: brightness(0); opacity: 0.2; }
+
 /* ---- the bay ---- */
 .bay {
   grid-column: 1 / -1;

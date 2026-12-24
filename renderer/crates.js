@@ -1,8 +1,8 @@
 // Crates: how they arrive, how they open, and the show when something good is inside.
 // Rarer crates look different on the way down and take longer to burst.
 class Crates {
-  constructor(world, car, { ready, sound, onOpen, onFound, onSet }) {
-    Object.assign(this, { world, car, ready, sound, onOpen, onFound, onSet });
+  constructor(world, car, { ready, sound, onOpen, onFound, onSet, onEmote }) {
+    Object.assign(this, { world, car, ready, sound, onOpen, onFound, onSet, onEmote });
     this.queue = [];
     this.show = null; // the part being shown off
   }
@@ -94,6 +94,7 @@ class Crates {
     show.t += dt;
     if (show.t > show.length) {
       this.show = null;
+      if (show.emote) this.onEmote(show.emote); // had to wait for the part to have its moment
       return;
     }
     if (show.legendary || show.set) {

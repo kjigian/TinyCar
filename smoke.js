@@ -12,7 +12,7 @@ const report = flag && flag.slice('--smoke-test='.length);
 // Must run before anything reads the save folder.
 if (report) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'tiny-car-smoke-')));
 
-async function run({ strip, garage, input }) {
+async function run({ strip, garage, talk, input }) {
   const problems = [];
   const facts = { version: app.getVersion(), platform: `${process.platform} ${os.release()}` };
   const expect = (ok, what) => ok || problems.push(what);
@@ -28,6 +28,8 @@ async function run({ strip, garage, input }) {
       expect(looked(), 'the Windows check never finished looking');
     } else await wait(12000);
     const win = strip();
+    win.webContents.send('action', { act: 'talk' });
+    await wait(2500);
     const { workArea } = screen.getPrimaryDisplay();
     const b = win.getBounds();
     Object.assign(facts, { bounds: b, workArea, input: input.status(), activitySeen: input.seen() });
@@ -45,6 +47,8 @@ async function run({ strip, garage, input }) {
     expect(page.online === 'function', 'the convoy library did not load');
     const shown = await garage().webContents.executeJavaScript('document.querySelectorAll(".part").length');
     expect(shown > 0, 'the garage is empty');
+    const faces = await talk().webContents.executeJavaScript('document.querySelectorAll("#emotes canvas").length');
+    expect(faces >= 6, 'the talk window is empty');
     const shot = await win.webContents.capturePage();
     fs.writeFileSync(report.replace(/\.json$/, '.png'), shot.toPNG());
     expect(shot.toBitmap().some((byte) => byte !== 0), 'the strip drew nothing');

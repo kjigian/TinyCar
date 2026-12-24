@@ -797,7 +797,29 @@ class Car {
     if (!at) this.roof = (front.height + wheel.r + roof) * world.S; // where labels go
   }
 
+  emote(id, seconds = 3) {
+    this.feeling = { id, from: this.world.time, until: this.world.time + seconds };
+  }
+
+  // Up out of the roof with a bounce, and gone.
+  drawEmote() {
+    const { world, feeling } = this;
+    if (!feeling || world.time > feeling.until) return false;
+    const { g, cv, unit, S } = world;
+    const age = world.time - feeling.from;
+    const left = feeling.until - world.time;
+    const grow = age < 0.22 ? 0.4 + 0.75 * (age / 0.22) : age < 0.32 ? 1.15 - 1.5 * (age - 0.22) : left < 0.15 ? Math.max(0.1, left / 0.15) : 1;
+    const img = Emotes.bubble(feeling.id, world.time);
+    const px = Math.max(1, Math.round((unit * grow * 0.72)));
+    const [w, h] = [img.width * px, img.height * px];
+    const x = clamp(world.snap(this.cx) - Math.round(w / 2), 0, cv.width - w);
+    const y = Math.max(0, cv.height - world.snap(this.y + (this.roof || this.h) + 2 * S) - h);
+    g.drawImage(img, x, y, w, h);
+    return true;
+  }
+
   drawNote() {
+    if (this.drawEmote()) return true;
     const { world, note } = this;
     if (!note || world.time > note.until) return false;
     world.tag(note.text, this.cx, this.y + (this.roof || this.h) + 3 * world.S, note.bg, note.fg);

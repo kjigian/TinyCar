@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'">
+<title>Tiny Car talk</title>
+<link rel="stylesheet" href="talk.css">
+</head>
+<body>
+<main>
+  <ul id="log" aria-label="Recent messages" aria-live="polite"></ul>
+  <div id="emotes" role="group" aria-label="Emotes"></div>
+  <form id="form">
+    <input id="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Message">
+    <button id="send" disabled>Say it</button>
+  </form>
+</main>
+<script src="../shared/more.js"></script>
+<script src="../shared/items.js"></script>
+<script src="../shared/emotes.js"></script>
+<script src="../renderer/sprites.js"></script>
+<script src="../renderer/parts.js"></script>
+<script src="../renderer/more.js"></script>
+<script src="../renderer/emotes.js"></script>
+<script src="talk.js"></script>
+</body>
+</html>

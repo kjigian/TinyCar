@@ -388,6 +388,7 @@ const Sound = (() => {
         note(i * 0.12, long ? 0.9 : 0.13, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.05 });
       });
     }),
+    pop: (volume) => play((o) => note(0, 0.09, 420, 980, { ...o, type: 'triangle', vol: 0.05 }), volume),
     prize: () => play((o) => [523, 659, 784, 1047].forEach((f, i) => note(i * 0.08, 0.12, f, f, o))),
     tick: (high) => play((o) => note(0, high ? 0.35 : 0.1, high ? 880 : 440, high ? 880 : 440, o)),
     shift: (good) => play((o) => note(0, 0.12, good ? 500 : 180, good ? 1000 : 120, o)),

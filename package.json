@@ -1,7 +1,7 @@
 {
   "name": "tiny-car",
   "productName": "Tiny Car",
-  "version": "1.11.0",
+  "version": "1.12.0",
   "description": "A little car that drives along the bottom of your screen",
   "author": "Tiny Car",
   "main": "main.js",
@@ -21,7 +21,7 @@
   },
   "build": {
     "appId": "com.tinycar.app",
-    "files": ["*.js", "renderer", "garage", "shared", "assets", "!**/*.map"],
+    "files": ["*.js", "renderer", "garage", "talk", "shared", "assets", "!**/*.map"],
     "electronLanguages": ["en-US"],
     "afterPack": "build/trim.js",
     "win": { "target": "nsis", "icon": "assets/icon.ico" },

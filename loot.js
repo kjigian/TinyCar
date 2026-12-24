@@ -1,5 +1,6 @@
 // What you own and how you get more of it. Pure functions over the save object, no Electron.
 const Items = require('./shared/items');
+const { EMOTES } = require('./shared/emotes');
 
 const FIRST_DROP = 1; // miles
 const DROP_EVERY = 8; // about 30 minutes of cruising, or 10 of steady typing
@@ -7,6 +8,7 @@ const TRADE_COST = 3;
 const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to finishing
 // How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
+const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
 const LUCKY_AFTER = 24; // this many crates without an epic or better, and the next one has one
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
 const SEASON_SHARE = 0.35; // of the parts in a tier while a season is on
@@ -53,6 +55,7 @@ function repair(save) {
   if (!Items.canUseScene(owned, save.look.scene)) save.look.scene = null;
   save.fresh = (save.fresh || []).filter((id) => owned[id]);
   save.combos = (save.combos || []).filter((id) => Items.COMBOS.some((c) => c.id === id));
+  save.emotes = Object.fromEntries(Object.keys(save.emotes || {}).filter((id) => Object.hasOwn(EMOTES, id) && EMOTES[id].rarity !== 'starter').map((id) => [id, 1]));
   save.souvenirDays = save.souvenirDays || {};
   save.dry = Number.isInteger(save.dry) && save.dry > 0 ? save.dry : 0;
   return save;
@@ -87,6 +90,17 @@ function roll(rand = Math.random, pool = droppable()) {
   return pick(rand() < SET_SHARE[tier] ? inSets : others, rand).id;
 }
 
+// Some crates have an emote in them as well, always one you don't have.
+function findEmote(save, rand = Math.random) {
+  const missing = Object.values(EMOTES).filter((e) => e.rarity !== 'starter' && !save.emotes[e.id]);
+  if (!missing.length || rand() >= EMOTE_CHANCE) return null;
+  const total = missing.reduce((n, e) => n + Items.RARITY[e.rarity].weight, 0);
+  let r = rand() * total;
+  const { id } = missing.find((e) => (r -= Items.RARITY[e.rarity].weight) < 0) || missing[missing.length - 1];
+  save.emotes[id] = 1;
+  return id;
+}
+
 // Adds distance and returns any drops it earned.
 function drive(save, miles, rand = Math.random, now = new Date()) {
   const drops = [];
@@ -97,7 +111,8 @@ function drive(save, miles, rand = Math.random, now = new Date()) {
     const lucky = save.dry >= LUCKY_AFTER;
     const id = roll(rand, lucky ? pool.filter((i) => Items.isBig(i.id)) : pool);
     save.dry = Items.isBig(id) ? 0 : save.dry + 1;
-    drops.push(grant(save, id));
+    const emote = findEmote(save, rand);
+    drops.push(emote ? { ...grant(save, id), emote } : grant(save, id));
   }
   return drops;
 }
@@ -172,6 +187,6 @@ function equip(save, slot, id) {
 }
 
 module.exports = {
-  DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, present, trade, giveAway, souvenir, equip, extras,
+  DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

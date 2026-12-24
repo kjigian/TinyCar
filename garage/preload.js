@@ -16,5 +16,6 @@ contextBridge.exposeInMainWorld('garage', {
   leave: () => ipcRenderer.send('leave'),
   uninstall: () => ipcRenderer.send('uninstall'),
   act: (act, id) => ipcRenderer.send('act', act, id),
+  emote: (id) => ipcRenderer.send('emote', id),
   honkTest: () => ipcRenderer.send('act', 'honk'),
 });

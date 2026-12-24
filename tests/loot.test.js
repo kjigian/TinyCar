@@ -208,3 +208,23 @@ test('one present a day in season, never a repeat until you have them all, and y
   assert.equal(loot.present(s, Math.random, new Date(2026, 11, 21))[0].isNew, false);
   assert.ok(loot.equip(loot.repair(s), 'body', 'body.reindeer'));
 });
+
+test('crates sometimes have an emote you do not have yet, and stop once you have them all', () => {
+  const { EMOTES } = require('../shared/emotes');
+  const s = fresh({ emotes: { cool: 1, wave: 1, nope: 1, constructor: 1 } });
+  assert.deepEqual(s.emotes, { cool: 1 }); // the free ones aren't stored, and junk is dropped
+  const got = [];
+  for (let i = 0; i < 300; i++) for (const d of loot.drive(s, i ? 8 : 1.01)) if (d.emote) got.push(d.emote);
+  const findable = Object.values(EMOTES).filter((e) => e.rarity !== 'starter');
+  assert.equal(got.length, findable.length - 1);
+  assert.equal(new Set(got).size, got.length);
+  assert.ok(!got.includes('cool') && got.every((id) => EMOTES[id].rarity !== 'starter'));
+});
+test('typed lines keep to letters the car can show', () => {
+  const { cleanText, has, MAX_TEXT } = require('../shared/emotes');
+  assert.equal(cleanText('  hey <b>you</b>!  race?\n'), 'HEY B YOU B ! RACE?');
+  assert.equal(cleanText('x'.repeat(200)).length, MAX_TEXT);
+  for (const junk of [null, undefined, {}, '   ', '\u{1F438}']) assert.ok(!/[^A-Z ]/.test(cleanText(junk)));
+  assert.equal(cleanText('\u{1F438}'), '');
+  assert.ok(has({}, 'wave') && !has({}, 'cool') && has({ cool: 1 }, 'cool') && !has({ toString: 1 }, 'toString'));
+});

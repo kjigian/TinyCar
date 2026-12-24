@@ -1,0 +1,20 @@
+/* The window that opens over your car: what friends said, your emotes, and a line to type in. */
+:root { --ink: #1e1a2b; font: 15px/1.35 Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; color: var(--ink); }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { user-select: none; }
+main { height: 100%; display: flex; flex-direction: column; background: #2c6e6b; border: 3px solid var(--ink); }
+#log { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 9px 12px; list-style: none; background: #0b6b45; color: #fff; }
+#log li { overflow-wrap: anywhere; }
+#log b { font-weight: 600; color: #ffd23f; }
+#log .quiet { color: #cfe6d9; }
+#emotes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; padding: 9px 9px 5px; max-height: 196px; overflow-y: auto; }
+#emotes button { padding: 4px 0 1px; background: #fff; border: 2px solid var(--ink); border-radius: 6px; cursor: pointer; }
+#emotes button:hover { background: #ffd23f; }
+canvas { width: 45px; height: 42px; image-rendering: pixelated; }
+form { display: flex; gap: 6px; padding: 5px 9px 9px; }
+input { flex: 1; min-width: 0; font: inherit; padding: 6px 9px; border: 2px solid var(--ink); border-radius: 5px; user-select: text; }
+form button { font: inherit; font-weight: 600; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 5px; background: #ffd23f; color: var(--ink); cursor: pointer; }
+form button:disabled { background: #9a97a8; cursor: default; }
+:focus-visible { outline: 3px solid #ffd23f; outline-offset: 1px; }
+#emotes button:focus-visible, form button:focus-visible { outline-color: #fff; }

@@ -11,6 +11,7 @@
   const season = Items.seasonOn(new Date());
   let picked = null;
   let builtFor = '';
+  let emotesShown = -1;
 
   // ---------- the wall ----------
   const has = (id) => Items.ITEMS[id].rarity === 'starter' || state.owned[id] > 0;
@@ -329,6 +330,20 @@
         return el('li', { title: s.done ? 'Backgrounds unlocked' : `Still missing ${missing(s.have)}` }, el('b', { textContent: s.name }), pips);
       })
     );
+    const { EMOTES, has: hasEmote } = EmoteList;
+    const faces = Object.values(EMOTES);
+    const mine = faces.filter((e) => hasEmote(state.emotes, e.id));
+    $('emoteTitle').textContent = `Emotes found: ${mine.length} of ${faces.length}`;
+    if (mine.length !== emotesShown) {
+      emotesShown = mine.length;
+      $('emoteWall').replaceChildren(...faces.map((e) => {
+        const got = mine.includes(e);
+        const b = el('button', { title: got ? e.name : `${Items.RARITY[e.rarity].name}, not found yet`, disabled: !got }, copyOf(Emotes.art(e.id, 0.25)));
+        b.setAttribute('aria-label', got ? e.name : 'Not found yet');
+        b.addEventListener('click', () => garage.emote(e.id));
+        return b;
+      }));
+    }
     const worn = new Set(Items.combosFor(state.look));
     $('comboTitle').textContent = `Combos found: ${state.combos.length} of ${Items.COMBOS.length}`;
     $('combos').replaceChildren(
