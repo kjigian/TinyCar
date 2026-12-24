@@ -182,7 +182,8 @@
       if (convoy.people.has(id)) continue;
       friends.delete(id);
       if (visit && visit.id === id) comeHome(false);
-      if (race && race.phase !== 'done') race.players = race.players.filter((p) => p.id !== id || p.ms);
+      if (race && race.left) race.left(id);
+      else if (race && race.phase !== 'done') race.players = race.players.filter((p) => p.id !== id || p.ms);
     }
     for (const m of [pals.asked, pals.offers]) for (const id of m.keys()) if (!convoy.people.has(id)) m.delete(id);
     palsUpdate();
@@ -276,6 +277,26 @@
         } else if (invite && invite.race === msg.race) {
           invite = null; // started without us
         }
+        break;
+      case 'hop-ask':
+        if (prefs.quiet || race || invite || !home()) break;
+        invite = { game: 'hop', race: msg.race, name: who.name, until: world.time + 11 };
+        break;
+      case 'hop-in':
+        if (invite && invite.host && invite.race === msg.race && !invite.who.includes(who.id)) {
+          invite.who.push(who.id);
+          if (invite.who.length > [...friends.values()].filter((c) => c.target && !c.target.away && !c.target.quiet).length) startGame();
+        }
+        break;
+      case 'hop-go':
+        if (race && race.id === msg.race && race.heard) race.heard(who.id, msg);
+        else if (invite && invite.race === msg.race && invite.accepted && msg.who.includes(convoy.me.id)) beginHop(msg.race, msg.who, msg.seed);
+        else if (invite && invite.race === msg.race) invite = null;
+        break;
+      case 'hop-at':
+      case 'hop-car':
+      case 'hop-again':
+        if (race && race.id === msg.race) race.heard(who.id, msg);
         break;
       case 'friend': {
         const answer = pals.offered(who.id, msg);
@@ -463,6 +484,44 @@
     }
   }
 
+  // ---------- frog hop ----------
+  function askHop() {
+    if (race || invite || !home()) return;
+    if (convoy && convoy.state === 'on' && convoy.people.size) {
+      invite = { game: 'hop', race: newId(), host: true, who: [convoy.me.id], until: world.time + 11 };
+      send({ t: 'hop-ask', race: invite.race });
+    } else beginHop(newId(), [], Hop.seed());
+  }
+  function beginHop(id, who, seed) {
+    invite = null;
+    const me = { id: convoy ? convoy.me.id : 'me', name: prefs.name || 'YOU', look: mine.look };
+    const players = [me];
+    for (const other of who) {
+      const p = other !== me.id && convoy.people.get(other);
+      if (p) players.push({ id: p.id, name: p.name, look: p.look });
+    }
+    mine.move = mine.pose = null;
+    race = new Hop(world, id, players, me.id, {
+      seed, sound, best: prefs.hopBest,
+      tell: (msg) => send({ ...msg, race: id }),
+      onRound: ({ score, won, first }) => {
+        desk.hopped(score, won);
+        prefs.hopBest = Math.max(prefs.hopBest || 0, score);
+        if (first) coneLeft = 90;
+        else if (won) coneLeft = 0;
+      },
+      onEnd: () => (race = null),
+    });
+  }
+  // Time's up for joining, or everyone's in.
+  function startGame() {
+    if (invite.game !== 'hop') return startRace();
+    const { race: id, who } = invite;
+    const seed = Hop.seed();
+    if (who.length > 1) send({ t: 'hop-go', race: id, who, seed, round: 1 });
+    return beginHop(id, who, seed);
+  }
+
   function startRace() {
     const { race: id, who } = invite;
     if (who.length > 1) send({ t: 'race-go', race: id, who });
@@ -530,6 +589,7 @@
   }
 
   function letGo() {
+    if (race && race.release) race.release();
     if (!held) return;
     const { trail } = held;
     held = null;
@@ -537,7 +597,7 @@
       if (invite && !invite.host && !invite.accepted) {
         invite.accepted = true;
         invite.until = world.time + 14;
-        send({ t: 'race-in', race: invite.race });
+        send({ t: invite.game === 'hop' ? 'hop-in' : 'race-in', race: invite.race });
         return;
       }
       honk(mine, true);
@@ -584,7 +644,7 @@
       if (e.button !== 0) return;
       const over = under(x, y);
       if (!over) return;
-      if (over.kind === 'race') return race.click();
+      if (over.kind === 'race') return race.click(x, y);
       if (over.kind === 'crate') return crates.open();
       if (over.kind === 'prize') {
         crates.show.worn = true;
@@ -661,7 +721,7 @@
     stepPeels(dt);
     if (race) race.step(dt);
     if (invite && world.time > invite.until) {
-      if (invite.host) startRace();
+      if (invite.host) startGame();
       else invite = null;
     }
     broadcast(dt);
@@ -698,7 +758,8 @@
     } else if (home()) {
       if (invite) {
         const left = Math.ceil(invite.until - world.time);
-        const text = invite.host ? `RACE STARTS IN ${Math.max(1, left)}` : invite.accepted ? "YOU'RE IN" : `RACE ${invite.name}? CLICK ME`;
+        const hop = invite.game === 'hop';
+        const text = invite.host ? `${hop ? 'FROG HOP' : 'RACE'} STARTS IN ${Math.max(1, left)}` : invite.accepted ? "YOU'RE IN" : hop ? `FROG HOP WITH ${invite.name}? CLICK ME` : `RACE ${invite.name}? CLICK ME`;
         world.tag(text, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S, '#ffd23f');
       } else if (!mine.drawNote()) {
         if (!held && !mine.move && mine.hit(mx, my)) {
@@ -751,7 +812,7 @@
       unsaved = 0;
     }
     const resting = mine.napping && mine.v === 0 && !mine.airborne && !world.bits.length && !friends.size && !crates.queue.length && !crates.show && !mine.move;
-    timer = setTimeout(frame, 1000 / (resting ? 6 : FPS));
+    timer = setTimeout(frame, 1000 / (race && race.release ? 60 : resting ? 6 : FPS)); // Frog Hop needs quick hands
   }
 
   // While hidden behind a fullscreen app, friends just see this car as away.
@@ -762,6 +823,7 @@
     sendIn = 0;
     clearTimeout(timer);
     if (!running) sky.close();
+    if (!running && race && race.quit) race.quit();
     if (running) {
       prev = performance.now();
       frame();
@@ -773,7 +835,7 @@
     world.S = s.size;
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, owned: s.owned };
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     if (JSON.stringify(Items.cleanLook(s.look)) !== JSON.stringify(mine.look)) mine.setLook(s.look);
     const me = { id: s.playerId, name: s.name || 'FROG', look: mine.look };
     if (!convoy) {
@@ -795,6 +857,7 @@
   window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height, friends: [...friends.values()].map((c) => c.y) });
   desk.onAction(({ act, id, item }) => {
     if (act === 'race') askRace();
+    else if (act === 'hop') askHop();
     else if (act === 'honk') honk(mine, true);
     else if (act === 'show-off') showOff();
     else if (act === 'achieved') {

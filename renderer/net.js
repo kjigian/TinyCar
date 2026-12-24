@@ -284,6 +284,17 @@ class Convoy {
       case 'race-ask':
       case 'race-in':
         return Convoy.isId(m.race) ? { t: m.t, race: m.race } : null;
+      case 'hop-ask':
+      case 'hop-in':
+      case 'hop-again':
+        return Convoy.isId(m.race) ? { t: m.t, race: m.race } : null;
+      case 'hop-go':
+        return Convoy.isId(m.race) && Array.isArray(m.who)
+          ? { t: 'hop-go', race: m.race, who: m.who.filter(Convoy.isId).slice(0, Convoy.MAX), seed: Math.floor(num(m.seed, 0, 2 ** 31)), round: Math.floor(num(m.round, 1, 99999)) } : null;
+      case 'hop-at':
+        return Convoy.isId(m.race) ? { t: 'hop-at', race: m.race, y: num(m.y, 0, 90), vy: num(m.vy, -900, 400), hold: !!m.hold, score: Math.floor(num(m.score, 0, 9999)), out: !!m.out } : null;
+      case 'hop-car':
+        return Convoy.isId(m.race) ? { t: 'hop-car', race: m.race, k: Math.floor(num(m.k, 0, 9999)), kind: m.kind === 'fly' ? 'fly' : 'car' } : null;
       case 'race-go':
         return Convoy.isId(m.race) && Array.isArray(m.who)
           ? { t: 'race-go', race: m.race, who: m.who.filter(Convoy.isId).slice(0, Convoy.MAX) } : null;

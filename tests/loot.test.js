@@ -301,7 +301,7 @@ test('everything can be finished, and damaged counts are repaired', () => {
   const s = fresh({
     split: true, miles: 99999, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').map((i) => [i.id, 1])),
     emotes: Object.fromEntries(Object.keys(EMOTES).map((id) => [id, 1])), combos: Items.COMBOS.map((c) => c.id),
-    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999 },
+    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999, hopWins: 99, hopBest: 99 },
   });
   assert.equal(loot.reward(s).done.length, Goals.GOALS.length);
   const bad = loot.repair({ stats: { taps: -5, wins: 'x', junk: 9 }, goals: { nope: 1, miles1: 1 } });
@@ -345,4 +345,68 @@ test('the chart shows what really comes out of crates', () => {
 test('trades never hand out an epic or a legendary, even when nothing else is left', () => {
   const s = fresh({ split: true, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter' && !Items.isBig(i.id)).map((i) => [i.id, 9])) });
   for (let i = 0; i < 400; i++) assert.ok(!Items.isBig(loot.trade(s).item));
+});
+
+// ---------- Frog Hop ----------
+const Hop = require('../shared/hoprules');
+// Plays with perfect foresight: hops only when standing still would end it, at the last moment that works.
+function careful(seed, traffic, slot = 0, limit = 120) {
+  const course = new Hop.Course(seed);
+  const next = Hop.random(seed + 9);
+  if (traffic) for (let k = 0; k < limit + 3; k++) if (next() < 0.6) course.take(k, 'friend', next() < 0.5 ? 'fly' : 'car');
+  const dt = 1 / 120;
+  const survives = (from, clock, k, holdFor) => {
+    const b = { ...from };
+    if (holdFor) Hop.press(b);
+    for (let i = 1; i < 110; i++) {
+      if (i * dt > holdFor) Hop.release(b);
+      Hop.run(b, dt);
+      for (const item of [course.get(k), course.get(k + 1)]) {
+        const touch = Hop.touch(b, item, item.d - Hop.distanceAt(clock + i * dt) + slot);
+        if (touch === 'hit') return false;
+        if (touch) Hop.bounce(b);
+      }
+      if (!b.air && i > 50) return true;
+    }
+    return true;
+  };
+  const b = Hop.newBody();
+  let letGoAt = 0;
+  let k = 0;
+  for (let clock = dt; k < limit; clock += dt) {
+    if (!b.air && !survives(b, clock, k, 0)) {
+      const hold = [0.02, 0.12, 0.3].find((h) => survives(b, clock, k, h));
+      if (hold) {
+        Hop.press(b);
+        letGoAt = clock + hold;
+      }
+    }
+    if (clock > letGoAt) Hop.release(b);
+    Hop.run(b, dt);
+    const item = course.get(k);
+    const x = item.d - Hop.distanceAt(clock) + slot;
+    const touch = Hop.touch(b, item, x);
+    if (touch === 'hit') return k;
+    if (touch) Hop.bounce(b);
+    if (Hop.passed(item, x)) k += 1;
+  }
+  return k;
+}
+test('every Frog Hop course can be survived, from any place in line and whatever friends drive at you', () => {
+  for (let seed = 1; seed <= 25; seed++) {
+    assert.equal(careful(seed * 101, false, (seed % 8) * Hop.SLOT), 120, `plain ${seed}`);
+    assert.equal(careful(seed * 101, true, (seed % 8) * Hop.SLOT), 120, `traffic ${seed}`);
+  }
+});
+test('the same seed is the same course, and two friends after one car agree on who gets it', () => {
+  const [a, b] = [new Hop.Course(7), new Hop.Course(7)];
+  assert.ok(a.take(5, 'bbb', 'fly') && a.take(5, 'aaa', 'car'));
+  assert.ok(b.take(5, 'aaa', 'car') && !b.take(5, 'bbb', 'fly'));
+  for (let k = 0; k < 60; k++) assert.deepEqual(a.get(k), b.get(k));
+});
+test('the best Frog Hop only goes up, and nonsense is ignored', () => {
+  const s = fresh();
+  for (const n of [12, 7, NaN, -3, 1e9, '40']) loot.hopped(s, n, false);
+  loot.hopped(s, 3, true);
+  assert.deepEqual([s.stats.hopBest, s.stats.hopWins], [12, 1]);
 });

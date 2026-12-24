@@ -608,6 +608,7 @@
   $('surprise').addEventListener('click', () => garage.outfit('surprise'));
   $('trade').addEventListener('click', () => garage.trade());
   $('race').addEventListener('click', () => garage.act('race'));
+  $('hop').addEventListener('click', () => garage.act('hop'));
 
   $('show').addEventListener('change', () => {
     showSlot();

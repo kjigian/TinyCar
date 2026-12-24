@@ -389,6 +389,10 @@ const Sound = (() => {
         note(i * 0.12, long ? 0.9 : 0.13, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.05 });
       });
     }),
+    hop: () => play((o) => note(0, 0.12, 330, 620, { ...o, type: 'triangle', vol: 0.05 })),
+    drop: () => play((o) => note(0, 0.1, 620, 200, { ...o, type: 'triangle', vol: 0.05 })),
+    boing: () => play((o) => [[0, 260, 780], [0.13, 700, 380], [0.24, 420, 640]].forEach(([t, a, b]) => note(t, 0.13, a, b, { ...o, type: 'triangle', vol: 0.06 }))),
+    splat: (volume) => play((o) => { note(0, 0.18, 240, 50, { ...o, type: 'sawtooth', vol: 0.07 }); note(0.05, 0.3, 90, 40, { ...o, type: 'square', vol: 0.04 }); }, volume),
     pop: (volume) => play((o) => note(0, 0.09, 420, 980, { ...o, type: 'triangle', vol: 0.05 }), volume),
     prize: () => play((o) => [523, 659, 784, 1047].forEach((f, i) => note(i * 0.08, 0.12, f, f, o))),
     tick: (high) => play((o) => note(0, high ? 0.35 : 0.1, high ? 880 : 440, high ? 880 : 440, o)),

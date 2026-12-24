@@ -246,6 +246,8 @@ td:last-child, th:last-child { text-align: right; }
 #emoteWall button:disabled canvas { filter: brightness(0); opacity: 0.2; }
 
 /* ---- the bay ---- */
+.games { display: flex; gap: 6px; }
+.games button { flex: 1; }
 .bay {
   grid-column: 1 / -1;
   position: relative;

@@ -10,7 +10,7 @@ const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to
 // How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
-const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days'];
+const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days', 'hopWins', 'hopBest'];
 const MAX_OUTFITS = 12;
 const { LUCKY_AFTER } = Items;
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
@@ -151,6 +151,12 @@ function trade(save, rand = Math.random) {
 function tally(save, stat, n = 1) {
   if (STATS.includes(stat)) save.stats[stat] += n;
 }
+// After a round of Frog Hop: how many cars you cleared, and whether you beat your friends.
+function hopped(save, score, won) {
+  if (Number.isInteger(score) && score >= 0 && score < 10000) save.stats.hopBest = Math.max(save.stats.hopBest, score);
+  if (won) tally(save, 'hopWins');
+}
+
 // Counts today, the first time the car moves on it.
 function newDay(save, now = new Date()) {
   const day = now.toDateString();
@@ -274,7 +280,7 @@ function surprise(save, rand = Math.random) {
 }
 
 module.exports = {
-  tally, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
+  tally, hopped, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

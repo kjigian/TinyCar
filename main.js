@@ -371,6 +371,7 @@ function buildMenu() {
     { label: 'Emotes and chat', click: () => act('talk') },
     ...(save.outfits.length ? [{ label: 'Outfits', submenu: save.outfits.map((o, i) => ({ label: o.name.replace(/&/g, '&&'), click: () => loot.wearOutfit(save, i) && changed() })) }] : []),
     { label: 'Race', click: () => act('race') },
+    { label: 'Frog Hop', click: () => act('hop') },
   ];
   const around = pals.list.filter((p) => p.online && !convoy.people.some((c) => c.id === p.id));
   if (around.length) items.push({ label: 'Join a friend', submenu: around.map((p) => ({ label: p.n > 1 ? `${p.name} (${p.n} cars)` : p.name, enabled: !(p.n >= 8), click: () => act('pal-join', p.id) })) });
@@ -542,6 +543,10 @@ function listen() {
     loot.tally(save, what);
     if (what !== 'honks') deliver([]);
   });
+  ipcMain.on('hopped', (_e, score, won) => {
+    loot.hopped(save, score, !!won);
+    deliver([]);
+  });
   ipcMain.on('talk', (_e, x) => openTalk(x));
   ipcMain.on('talk-ready', showTalkState);
   ipcMain.on('talk-pin', (_e, on) => {
@@ -593,7 +598,7 @@ function listen() {
   ipcMain.on('uninstall', () => uninstall.available() && uninstall.ask());
   ipcMain.on('leave', () => changed({ convoyCode: null }));
   ipcMain.on('act', (_e, what, id) => {
-    if (['race', 'honk', 'show-off', 'visit', 'bump', 'peel'].includes(what)) act(what, id);
+    if (['race', 'hop', 'honk', 'show-off', 'visit', 'bump', 'peel'].includes(what)) act(what, id);
   });
 }
 
