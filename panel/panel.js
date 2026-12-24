@@ -147,7 +147,7 @@
   function renderSettings() {
     const s = state;
     const updateNow = { checking: 'Checking for updates', downloading: `Downloading ${s.update.version}`, ready: `Version ${s.update.version} is ready`, failed: "Couldn't check for updates" }[s.update.state];
-    const from = [s.size, s.displays, s.displayId, s.counter, s.sets, s.muted, s.quiet, s.visible, s.hideInFullscreen, s.openAtLogin, s.autoUpdate, s.version, s.update, s.canUninstall, s.hotkey, s.hotkeyWorks, recording, badKeys];
+    const from = [s.scale, s.displays, s.displayId, s.counter, s.sets, s.muted, s.quiet, s.visible, s.hideInFullscreen, s.openAtLogin, s.autoUpdate, s.version, s.update, s.canUninstall, s.hotkey, s.hotkeyWorks, recording, badKeys];
     draw('settings', from, () => {
       const row = (title, note, control, bad) => el('div', { className: 'setting' }, el('span', {}, title, ...(note ? [el('small', { textContent: note, className: bad ? 'bad' : '' })] : [])), control);
       const flip = (title, key, note = '') => {
@@ -159,14 +159,6 @@
       };
       const group = (title, ...rows) => [el('h2', { textContent: title }), el('div', { className: 'group' }, ...rows.filter(Boolean))];
 
-      const sizes = el('div', { className: 'sizes' }, ...[['Small', 2], ['Medium', 3], ['Large', 4]].map(([text, size]) => {
-        const b = spot(button(text, () => panel.set('size', size)), `size${size}`);
-        b.setAttribute('role', 'radio');
-        b.setAttribute('aria-checked', s.size === size);
-        return b;
-      }));
-      sizes.setAttribute('role', 'radiogroup');
-      sizes.setAttribute('aria-label', 'Size');
       const screens = spot(el('select', {}, ...s.displays.map((d) => el('option', { value: d.id, textContent: d.name, selected: d.id === s.displayId }))), 'screen');
       screens.setAttribute('aria-label', 'Screen');
       screens.addEventListener('change', () => panel.set('displayId', Number(screens.value)));
@@ -184,7 +176,7 @@
 
       $('settings').replaceChildren(
         ...group('Your car',
-          row('Size', '', sizes),
+          sizeRow(),
           s.displays.length > 1 && row('Screen', '', screens),
           flip('Backgrounds', 'sets', 'Scenery that drives along behind cars'),
           flip('Tap counter', 'counter', 'Shows your key presses and clicks over the car')),
@@ -201,6 +193,44 @@
         el('div', { className: 'ends' }, s.canUninstall ? button('Uninstall Tiny Car', () => panel.go('uninstall'), { className: 'link' }) : '', button('Quit Tiny Car', () => panel.go('quit'), { className: 'link' }))
       );
     });
+  }
+
+  // Counted in screen pixels per art pixel, because whole numbers of those are the sharpest. They get a mark.
+  let sizing = null; // the slider and its number, while they're on the page
+  let sendSize = null;
+  function sizeRow() {
+    const { scale, sizes } = state;
+    const [lo, hi] = [Math.ceil(sizes[0] * scale * 4) / 4, Math.floor(sizes[1] * scale * 4) / 4];
+    const slider = spot(el('input', { type: 'range', min: lo, max: hi, step: 0.25 }), 'size');
+    slider.setAttribute('aria-label', 'Size');
+    const number = el('output');
+    slider.addEventListener('input', () => {
+      showSize();
+      // The car follows while you drag, a few times a second.
+      if (!sendSize) sendSize = setTimeout(() => {
+        sendSize = null;
+        panel.set('size', Number(slider.value) / scale);
+      }, 70);
+    });
+    const marks = el('div', { className: 'marks' });
+    for (let n = Math.ceil(lo); n <= hi; n++) {
+      const mark = el('i');
+      mark.style.left = `${((n - lo) / (hi - lo)) * 100}%`;
+      marks.append(mark);
+    }
+    sizing = { slider, number };
+    return el('div', { className: 'setting size' }, el('span', {}, 'Size', number), el('div', { className: 'track' }, marks, slider), el('small', { textContent: 'Sharpest on the marks' }));
+  }
+  function showSize() {
+    if (!sizing) return;
+    const { slider, number } = sizing;
+    number.textContent = `${Math.round((Number(slider.value) / state.scale / 3) * 100)}%`;
+    slider.setAttribute('aria-valuetext', number.textContent);
+  }
+  function placeSize() {
+    // Not while it's being dragged, or it would jump back to where it was a moment ago.
+    if (sizing && !sendSize && !sizing.slider.matches(':active')) sizing.slider.value = state.size * state.scale;
+    showSize();
   }
 
   // While it's listening, the app lets go of the current shortcut so it can be pressed here.
@@ -227,6 +257,7 @@
     renderPlay();
     renderFriends();
     renderSettings();
+    placeSize();
   }
 
   // ---------- wiring ----------

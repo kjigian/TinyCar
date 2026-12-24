@@ -15,6 +15,7 @@ const updates = require('./updates');
 const uninstall = require('./uninstall');
 
 const STRIP_HEIGHT = 300; // room above the car for hops, throws and the race panel
+const SIZES = [1.5, 6]; // smallest and biggest
 const TICK_MS = 33;
 
 let win = null;
@@ -27,7 +28,8 @@ let pals = { list: [], asked: [], offers: [] }; // friends, and who's online
 
 // ---------- saving ----------
 const DEFAULTS = {
-  size: 3, // screen pixels per art pixel
+  size: 3, // screen pixels per art pixel, anything within SIZES
+  sizeSnapped: false, // sizes from before the slider have been moved to exactly what they looked like
   muted: false,
   quiet: false,
   paused: false,
@@ -68,13 +70,22 @@ function load() {
   }
   save = loot.repair({ ...DEFAULTS, ...stored });
   if (!/^[a-z0-9]{8,32}$/.test(save.playerId || '')) save.playerId = crypto.randomBytes(8).toString('hex');
-  if (![2, 3, 4].includes(save.size)) save.size = DEFAULTS.size;
+  if (!goodSize(save.size)) save.size = DEFAULTS.size;
   // Where friends find this copy. Only they ever get it.
   if (!isSecret(save.address)) save.address = crypto.randomBytes(12).toString('hex');
   save.friends = (Array.isArray(save.friends) ? save.friends : []).map(cleanFriend).filter(Boolean).slice(0, MAX_FRIENDS);
   save.name = Items.cleanName(save.name);
   if (!save.talkAt || ![save.talkAt.x, save.talkAt.y].every(Number.isInteger)) save.talkAt = null;
   save.convoyCode = Items.cleanCode(save.convoyCode) || null;
+}
+
+const goodSize = (n) => Number.isFinite(n) && n >= SIZES[0] && n <= SIZES[1];
+// The three old sizes were rounded to whole screen pixels when drawn. This keeps your car the size it was.
+function snapSize() {
+  if (save.sizeSnapped) return;
+  const { scaleFactor } = targetDisplay();
+  save.size = Math.min(SIZES[1], Math.max(SIZES[0], Math.round(save.size * scaleFactor) / scaleFactor));
+  save.sizeSnapped = true;
 }
 
 const MAX_FRIENDS = 40;
@@ -122,7 +133,7 @@ function openTalk(x) {
   const fits = left && screen.getAllDisplays().some(({ workArea: a }) => left.x >= a.x - 8 && left.y >= a.y - 8 && left.x + width <= a.x + a.width + 8 && left.y + height <= a.y + a.height + 8);
   const spot = fits ? left : {
     x: Math.round(Math.min(Math.max(strip.x + (Number.isFinite(x) ? x : strip.width / 2) - width / 2, area.x + 8), area.x + area.width - width - 8)),
-    y: Math.round(Math.max(area.y, strip.y + strip.height - 190 - height)),
+    y: Math.round(Math.max(area.y, strip.y + strip.height - aboveCar() - height)),
   };
   talkWindow = new BrowserWindow({
     width,
@@ -215,7 +226,9 @@ function targetDisplay() {
 
 function stripBounds() {
   const { x, y, width, height } = targetDisplay().workArea; // excludes the taskbar
-  return { x, y: y + height - STRIP_HEIGHT, width, height: STRIP_HEIGHT };
+  // Taller for the bigger sizes, so tall hats still fit.
+  const tall = Math.min(height, Math.round(STRIP_HEIGHT * Math.max(1, save.size / 4)));
+  return { x, y: y + height - tall, width, height: tall };
 }
 
 function placeWindow() {
@@ -387,6 +400,8 @@ function menuState() {
     miles: save.miles,
     ...Object.fromEntries(SWITCHES.map((key) => [key, save[key]])),
     size: save.size,
+    sizes: SIZES,
+    scale: targetDisplay().scaleFactor,
     displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, name: `${d.label || `Screen ${i + 1}`} (${d.size.width} x ${d.size.height})` })),
     displayId: targetDisplay().id,
     openAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : null,
@@ -409,9 +424,10 @@ function fromTray() {
   const above = y > workArea.y + workArea.height / 2;
   return { x: x + width / 2, y: above ? y - 6 : y + height + workArea.height };
 }
+const aboveCar = () => Math.round(Math.max(120, 63 * save.size)); // clear of it and its label
 function fromCar(x) {
   const strip = stripBounds();
-  return { x: strip.x + (Number.isFinite(x) ? x : strip.width / 2), y: strip.y + strip.height - 190 };
+  return { x: strip.x + (Number.isFinite(x) ? x : strip.width / 2), y: strip.y + strip.height - aboveCar() };
 }
 
 function setSetting(key, value) {
@@ -420,7 +436,10 @@ function setSetting(key, value) {
     if (key === 'paused') applyVisibility();
     if (key === 'hideInFullscreen') checkFullscreen();
     if (key === 'autoUpdate' && value) updates.check();
-  } else if (key === 'size' && [2, 3, 4].includes(value)) changed({ size: value });
+  } else if (key === 'size' && goodSize(value)) {
+    changed({ size: value });
+    placeWindow();
+  }
   else if (key === 'displayId' && screen.getAllDisplays().some((d) => d.id === value)) {
     changed({ displayId: value });
     placeWindow();
@@ -700,6 +719,7 @@ if (!app.requestSingleInstanceLock()) {
 
   app.whenReady().then(() => {
     load();
+    snapSize();
     const firstRun = !fs.existsSync(saveFile());
     if (!save.resuming) save.paused = false; // launching it means you want to see it
     save.resuming = false;

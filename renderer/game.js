@@ -16,6 +16,7 @@
     sky.close();
     world.resize();
   });
+  world.anySize = true;
   world.resize();
 
   const mine = new Car(world);
@@ -960,6 +961,12 @@
 
   function frame() {
     clearTimeout(timer);
+    // The race and Frog Hop panels have their own sizes, which are always whole ones.
+    if (world.anySize !== !race) {
+      world.anySize = !race;
+      sky.close();
+      world.resize();
+    }
     const now = performance.now();
     const dt = clamp((now - prev) / 1000, 0.001, 0.1); // never zero: driving divides by it
     prev = now;
@@ -1005,7 +1012,12 @@
 
   // ---------- messages from the main process ----------
   desk.onSettings((s) => {
-    world.S = s.size;
+    if (world.S !== s.size) {
+      world.S = s.size;
+      mud.stop(); // its splats were made for the old size
+      sky.close();
+      world.resize();
+    }
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
     prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, cars: s.cars, inbox: s.inbox, outbox: s.outbox, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };

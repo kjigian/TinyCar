@@ -11,6 +11,7 @@ class World {
     this.g = cv.getContext('2d');
     this.S = 3;
     this.dpr = 1;
+    this.anySize = false; // draw a little too big and let the page shrink it, so S can be anything
     this.W = 0;
     this.H = 0;
     this.time = 0;
@@ -22,6 +23,9 @@ class World {
 
   resize() {
     this.dpr = window.devicePixelRatio || 1;
+    // An art pixel has to be a whole number of screen pixels, or some come out fatter than others. In between,
+    // everything is drawn at the next whole size up and the canvas is shown smaller, which looks even.
+    if (this.anySize) this.dpr = Math.max(1, Math.ceil(this.S * this.dpr - 0.02)) / this.S;
     this.W = this.cv.clientWidth;
     this.H = this.cv.clientHeight;
     this.cv.width = Math.round(this.W * this.dpr);
