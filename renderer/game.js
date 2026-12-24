@@ -22,6 +22,7 @@
   const friends = new Map(); // id -> Car, with .target from their latest update
   let prefs = { muted: false, quiet: false, miles: 0 };
   let convoy = null;
+  let chosen = null; // the look picked in the garage
   let unsaved = 0;
   let sinceInput = 0;
   let running = true;
@@ -62,6 +63,26 @@
       if (own) desk.scene(own);
     },
   });
+  // ---------- hat thief ----------
+  const thief = new Thief({
+    world, mine, friends, sound,
+    send: (msg) => send(msg),
+    poke: (kind, id) => poke(kind, id),
+    busy: () => !!race || !home(),
+    quiet: () => prefs.quiet,
+    onSteal: () => desk.did('hats'),
+    changed: () => {
+      dress();
+      convoyChanged();
+    },
+  });
+  // Puts on what you picked, minus a stolen hat, and tells friends if that changed anything.
+  function dress() {
+    const look = thief.dressed(chosen);
+    if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
+    const me = { ...convoy.me, look: mine.look };
+    if (JSON.stringify(convoy.me) !== JSON.stringify(me)) convoy.update(me);
+  }
   const glass = () => performance.now() < glassUntil;
   const person = (id) => convoy && convoy.people.get(id);
 
@@ -192,7 +213,12 @@
       code: convoy.code,
       people: [...convoy.people.values()].map(({ id, name }) => {
         const t = friends.get(id) && friends.get(id).target;
-        return { id, name, visiting: !!(t && t.visit), quiet: !!(t && t.quiet) };
+        const hat = friends.get(id) && friends.get(id).look.topper;
+        return {
+          id, name, visiting: !!(t && t.visit), quiet: !!(t && t.quiet),
+          hat: Thief.canTake(hat) ? Items.ITEMS[hat].name : null, // there to be stolen
+          robbed: !!thief.robbed && thief.robbed.by === id, // they've got yours
+        };
       }),
     });
   }
@@ -208,6 +234,7 @@
         car.lifted = msg.held;
         car.napping = msg.nap;
         car.cone = msg.cone;
+        car.hats = msg.hats;
         if (!before || before.quiet !== msg.quiet || before.visit !== msg.visit) {
           if (msg.visit === convoy.me.id && before && !before.visit) car.say(`${who.name} CAME TO VISIT`, 4, '#8df0a8');
           convoyChanged();
@@ -247,8 +274,15 @@
       case 'poke':
         if (prefs.quiet || !home() || world.time - (car.pokedAt || -99) < POKE_GAP * 0.7) break;
         car.pokedAt = world.time;
-        if (msg.kind === 'bump') bonk();
-        else dropPeel(who.name);
+        if (msg.kind === 'steal') thief.grabbed(who);
+        else if (msg.kind === 'peel') dropPeel(who.name);
+        else {
+          bonk();
+          thief.bumped(who.id);
+        }
+        break;
+      case 'hat':
+        thief.heard(msg, who);
         break;
       case 'gift':
         desk.receive(msg.item, who.name);
@@ -332,6 +366,7 @@
       quiet: prefs.quiet,
       away: !running,
       visit: visit && visit.phase === 'there' ? visit.id : null,
+      hats: mine.hats,
     });
   }
 
@@ -454,6 +489,7 @@
         } else {
           mine.slip = 1.4;
           mine.say('WHOA!', 1.2, '#ffd23f');
+          thief.slipped();
           world.emit({ x: p.x, y: 4, vx: -120, vy: 260, fall: 700, life: 1.4, art: Sprites.peel, front: true });
           send({ t: 'fx', kind: 'slip' });
         }
@@ -464,13 +500,13 @@
 
   function poke(kind, id) {
     const car = friends.get(id);
-    if (!car || !car.target || world.time - lastPoke < POKE_GAP) return;
+    if (!car || !car.target || world.time - lastPoke < POKE_GAP) return false;
     if (car.target.quiet) {
       car.say('QUIET MODE', 1.2);
-      return;
+      return false;
     }
     lastPoke = world.time;
-    send({ t: 'poke', kind, to: id });
+    return send({ t: 'poke', kind, to: id });
   }
 
   // ---------- races ----------
@@ -719,6 +755,7 @@
     }
     if (!race) crates.step(dt);
     stepPeels(dt);
+    thief.step(dt);
     if (race) race.step(dt);
     if (invite && world.time > invite.until) {
       if (invite.host) startGame();
@@ -741,6 +778,7 @@
     for (const car of friends.values()) if (onRoad(car)) car.draw();
     if (!race) crates.draw();
     if (home() && !race) mine.draw();
+    thief.draw();
     world.drawBits(true);
 
     // Labels last, on top of every car.
@@ -836,7 +874,10 @@
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
     prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
-    if (JSON.stringify(Items.cleanLook(s.look)) !== JSON.stringify(mine.look)) mine.setLook(s.look);
+    chosen = Items.cleanLook(s.look);
+    const look = thief.dressed(chosen);
+    if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
+    thief.id = s.playerId;
     const me = { id: s.playerId, name: s.name || 'FROG', look: mine.look };
     if (!convoy) {
       convoy = new Convoy({ me, server: s.signalServer, onChange: () => convoyChanged(), onMessage: heard });
@@ -873,6 +914,7 @@
     else if (act === 'visit') goVisit(id);
     else if (act === 'home') comeHome(false);
     else if (act === 'glass') glassUntil = performance.now() + 10000;
+    else if (act === 'steal') person(id) && thief.steal(id, person(id).name);
     else if (act === 'bump' || act === 'peel') poke(act, id);
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
     else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);

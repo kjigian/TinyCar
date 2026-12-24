@@ -355,11 +355,14 @@ const toggle = (label, key, after) => ({
   },
 });
 
-function friendItems({ id, name, visiting, quiet }) {
+function friendItems({ id, name, visiting, quiet, hat, robbed }) {
   return [
     { label: `Visit ${name} for 3 minutes`, enabled: !visiting, click: () => act('visit', id) },
     { label: 'Throw a banana peel', enabled: !quiet && !visiting, click: () => act('peel', id) },
-    { label: 'Bump', enabled: !quiet && !visiting, click: () => act('bump', id) },
+    robbed
+      ? { label: 'Bump to get your hat back', enabled: !visiting, click: () => act('bump', id) }
+      : { label: 'Bump', enabled: !quiet && !visiting, click: () => act('bump', id) },
+    { label: hat ? `Steal the ${hat.replace(/&/g, '&&')}` : 'No hat to steal', enabled: !!hat && !quiet && !visiting, click: () => act('steal', id) },
   ];
 }
 
@@ -539,7 +542,7 @@ function listen() {
 
   // Small things the car did that count toward an achievement.
   ipcMain.on('did', (_e, what) => {
-    if (!['honks', 'wins', 'crates'].includes(what)) return;
+    if (!['honks', 'wins', 'crates', 'hats'].includes(what)) return;
     loot.tally(save, what);
     if (what !== 'honks') deliver([]);
   });
@@ -598,7 +601,7 @@ function listen() {
   ipcMain.on('uninstall', () => uninstall.available() && uninstall.ask());
   ipcMain.on('leave', () => changed({ convoyCode: null }));
   ipcMain.on('act', (_e, what, id) => {
-    if (['race', 'hop', 'honk', 'show-off', 'visit', 'bump', 'peel'].includes(what)) act(what, id);
+    if (['race', 'hop', 'honk', 'show-off', 'visit', 'bump', 'peel', 'steal'].includes(what)) act(what, id);
   });
 }
 

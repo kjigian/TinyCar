@@ -129,6 +129,16 @@ class World {
     this.g.drawImage(img, x, y, img.width * unit, img.height * unit);
   }
 
+  // Tipped by sliding columns instead of turning, so the pixels stay square.
+  tipped(img, x, y, unit, rock) {
+    const slide = (c) => Math.round((c - img.width / 2) * rock);
+    for (let from = 0, c = 1; c <= img.width; c++) {
+      if (c < img.width && slide(c) === slide(from)) continue;
+      this.g.drawImage(img, from, 0, c - from, img.height, x + from * unit, y + slide(from) * unit, (c - from) * unit, img.height * unit);
+      from = c;
+    }
+  }
+
   // A tag centred over a point given in CSS pixels, kept on screen.
   tag(str, cx, height, bg, fg) {
     const img = Sprites.label(str, bg, fg);
@@ -157,6 +167,8 @@ class Car {
     this.airborne = false;
     this.lifted = false; // someone is holding it
     this.slip = 0;
+    this.hats = []; // stolen ones, stacked on its own
+    this.incoming = 0; // how many of those are still in the air
     this.hat = { up: 0, v: 0, peak: 0, plop: 0, y: 0, speed: 0, loose: false }; // `up` is how far it is off the roof, in art pixels
     this.shaken = 0;
     this.bags = 3;
@@ -213,7 +225,7 @@ class Car {
     hat.plop = Math.max(0, hat.plop - dt);
     if (this.lifted) hat.loose = true;
     // Things that hold the car up stay in the driver's hands, and lights are tied to their poles.
-    const stays = !this.cone && (this.look.topper === 'topper.propeller' || this.habit.topper.floaty || this.look.topper === 'topper.stringlights');
+    const stays = !this.cone && !this.hats.length && (this.look.topper === 'topper.propeller' || this.habit.topper.floaty || this.look.topper === 'topper.stringlights');
     if (!hat.loose || stays || this.pose) {
       hat.up = hat.v = hat.peak = 0;
       hat.loose = this.lifted;
@@ -880,20 +892,52 @@ class Car {
       const left = x + (tx - Math.floor(hat.width / 2)) * unit;
       const top = bodyY + (ty - hat.height + shift(tx) - wobble - up) * unit;
       if (rock) {
-        // Tipped by sliding columns, like the car's lean, so the pixels stay square.
-        const slide = (c) => Math.round((c - hat.width / 2) * rock);
-        for (let from = 0, c = 1; c <= hat.width; c++) {
-          if (c < hat.width && slide(c) === slide(from)) continue;
-          g.drawImage(hat, from, 0, c - from, hat.height, left + from * unit, top + slide(from) * unit, (c - from) * unit, hat.height * unit);
-          from = c;
-        }
+        world.tipped(hat, left, top, unit, rock);
       } else if (flat && hat.height > 4) {
         const less = Math.max(1, Math.round(hat.height * 0.2));
         g.drawImage(hat, left - unit, top + less * unit, (hat.width + 2) * unit, (hat.height - less) * unit);
       } else world.stamp(hat, left, top, unit);
       roof = Math.max(0, hat.height - ty + up);
     }
+    const stolen = still ? [] : this.hats.slice(0, Math.max(0, this.hats.length - this.incoming));
+    if (stolen.length) {
+      // On the head, or on the hat that's already there.
+      const spot = this.fitted('topper.party');
+      const own = kit ? [body.top[0], body.top[1] - Styles.KITS[kit].tall] : hat && !fit.strung ? [fit.x, fit.y - hat.height] : null;
+      let base = own && Math.abs(own[0] - spot.x) <= 4 ? own[1] + 2 : spot.y;
+      stolen.forEach((id, i) => {
+        const piece = Car.item(world, id, unit);
+        const off = Math.round(up * (1 + (i + 1) * 0.3));
+        piece.draw(x + (spot.x + 0.5) * unit, bodyY + (base + shift(spot.x) - off) * unit, rock * (i % 2 ? 1 : -1));
+        base -= piece.tall - 2;
+        roof = Math.max(roof, off - base);
+      });
+    }
     if (!at) this.roof = (front.height + wheel.r - (body.low || 0) + roof) * world.S; // where labels go
+  }
+
+  // A roof item on its own, for stolen hats: how tall it is, and a way to draw it standing at a point.
+  static item(world, id, unit) {
+    const { g, time } = world;
+    const kit = Styles.kitOf(id);
+    if (kit) {
+      const { tall, topper } = Styles.KITS[kit];
+      return {
+        tall,
+        draw(x, y, rock) {
+          g.save();
+          g.imageSmoothingEnabled = true;
+          g.translate(x, y);
+          g.rotate(rock);
+          g.scale(unit, unit);
+          topper(g, { time, speed: 0, look: 1, mood: 'ok' }, unit);
+          g.restore();
+          g.imageSmoothingEnabled = false;
+        },
+      };
+    }
+    const img = Sprites.topper(id, { time, bags: 3, shaken: false, speed: 0, v: 0 });
+    return { tall: img.height, draw: (x, y, rock) => world.tipped(img, x - Math.floor(img.width / 2) * unit, y - img.height * unit, unit, rock) };
   }
 
   emote(id, seconds = 3) {

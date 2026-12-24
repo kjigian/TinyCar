@@ -15,7 +15,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
-- **Achievements:** 35 of them, each worth a crate. The harder ones guarantee a rare or better
+- **Achievements:** 37 of them, each worth a crate. The harder ones guarantee a rare or better
 - **Pick it up:** drag the car anywhere on the monitor, throw it, or catch it on the way down. As it falls,
   the hat floats up and then drops back onto the driver's head. Friends see all of it: a tall see-through window
   opens on their screen while the car is up high, unless they're in quiet mode
@@ -69,7 +69,9 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
 - **Quiet mode:** no pranks, race invites, chat, emotes or friends' moves on your screen
 - **Emotes and chat:** middle-click your car, or right-click it. Six emotes come with it and 24 more turn up
   in crates. Lines are up to 40 letters, go only to your convoy, and aren't saved anywhere
-- **Click a friend's car:** bump it. **Right-click:** visit, throw a banana peel
+- **Click a friend's car:** bump it. **Right-click:** visit, throw a banana peel, steal their hat
+- **Hat thief:** wear up to 3 stolen hats on top of your own. The owner gets theirs back by bumping you, and a banana
+  peel makes you drop them all. Otherwise they go home after 10 minutes. It's only for show: nothing leaves anyone's garage
 - **Visit:** your car spends 3 minutes on their screen and brings home a souvenir, once a day
   per friend
 - **Race:** click the panel to shift while the bar is in the green. Last place wears the cone for
@@ -131,6 +133,7 @@ every friend's computer.
 | `renderer/sky.js` | The see-through window as tall as the monitor that opens while the car is held or falling |
 | `renderer/hop.js`, `shared/hoprules.js` | Frog Hop, and its course and jumping |
 | `renderer/pals.js` | The friends list: who's online, and joining them |
+| `renderer/thief.js` | Hat thief: who has whose hat, and hats in flight |
 | `renderer/fit.js` | Works out where each roof item goes on each car: hats on heads, roof racks for big things |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |

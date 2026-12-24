@@ -263,6 +263,7 @@ class Convoy {
           t: 's', u: num(m.u, 0, 1), y: num(m.y, 0, 5000), top: num(m.top, 0, 5000), v: num(m.v, -3, 3), tilt: num(m.tilt, -6, 6),
           held: !!m.held, nap: !!m.nap, cone: !!m.cone, quiet: !!m.quiet, away: !!m.away,
           visit: Convoy.isId(m.visit) ? m.visit : null,
+          hats: Array.isArray(m.hats) ? m.hats.filter(Thief.canTakeId).slice(0, Thief.MOST) : [],
         };
       case 'fx':
         if (m.kind === 'emote') return Object.hasOwn(EmoteList.EMOTES, m.item) ? { t: 'fx', kind: 'emote', item: m.item } : null;
@@ -273,7 +274,10 @@ class Convoy {
         return text ? { t: 'say', text } : null;
       }
       case 'poke':
-        return to.to && ['bump', 'peel'].includes(m.kind) ? { t: 'poke', kind: m.kind, ...to } : null;
+        return to.to && ['bump', 'peel', 'steal'].includes(m.kind) ? { t: 'poke', kind: m.kind, ...to } : null;
+      case 'hat':
+        if (m.what === 'no') return to.to ? { t: 'hat', what: 'no', ...to } : null;
+        return ['gone', 'back'].includes(m.what) && Convoy.isId(m.who) && Thief.canTakeId(m.item) ? { t: 'hat', what: m.what, item: m.item, who: m.who } : null;
       case 'gift':
         return to.to && Object.hasOwn(Items.ITEMS, m.item) && Items.ITEMS[m.item].rarity !== 'starter' && Convoy.isId(m.gift)
           ? { t: 'gift', item: m.item, gift: m.gift, ...to } : null;
