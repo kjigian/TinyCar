@@ -45,6 +45,18 @@ const Sprites = (() => {
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) g.fillRect(x, y, 1, 1);
   }
 
+  // A copy with a dark edge around it. Kept, since the same few pictures are asked for every frame.
+  const edgedOnes = new WeakMap();
+  function edged(img) {
+    if (!edgedOnes.has(img)) {
+      const c = canvas(img.width + 2, img.height + 2);
+      c.getContext('2d').drawImage(img, 1, 1);
+      outlineAround(c);
+      edgedOnes.set(img, c);
+    }
+    return edgedOnes.get(img);
+  }
+
   function outline(c) {
     const g = c.getContext('2d');
     const { width: w, height: h } = c;
@@ -1117,6 +1129,7 @@ const Sprites = (() => {
         const x = Math.round((ICON.w - b.front.width) / 2);
         const y = Math.round((ICON.h - b.front.height) / 2) + (b.over ? 1 : 0);
         if (b.back) g.drawImage(b.back, x, y);
+        if (b.behind) for (const o of b.behind(0)) g.drawImage(o.img, x + o.x, y + o.y);
         g.drawImage(b.front, x, y);
         if (b.over) for (const o of b.over(0, false)) g.drawImage(o.img, x + o.x, y + o.y);
       } else if (slot === 'wheels') {
@@ -1240,7 +1253,7 @@ const Sprites = (() => {
     exhaust, icon, ICON, hole, rays, ghost, crate, dunce: dunceArt, chute: chuteArt, peel: peelArt, post: postArt,
     foot: footArt, star: starArt, petal: petalArt,
     leaves: leafArts, bolt: boltArt, music: noteArt, toast: toastArt, pop: popArt, coin: coinArt, glow: glowArt,
-    tools: { outlineAround, PAL, painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
+    tools: { outlineAround, edged, PAL, painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
     giantFrog, phoenix, cow: cowArt, wing: wingArt, cloud: cloudArt,
   };
 })();

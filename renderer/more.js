@@ -36,13 +36,15 @@ const More = (() => {
 
   // spots: f frog, t topper, n nose, p pipe, x axles, win a window for the frog, arch wheel arches, low how far it's dropped over its wheels.
   function body(id, w, h, base, detail, spots, habit) {
-    const { f, t = [f[0] + 3, f[1]], n = [w - 8, h >> 1], p = [2, h - 4], x = [9, w - 10], win, arch, low = 0, color, over } = spots;
+    const { f, t = [f[0] + 3, f[1]], n = [w - 8, h >> 1], p = [2, h - 4], x = [9, w - 10], win, arch, low = 0, color, over, behind, stack } = spots;
     BODIES[`body.${id}`] = () => {
       const b = make(w, h, (px, c) => base(brushes(px, c)), (px, c) => {
         if (detail) detail(brushes(px, c));
         if (arch) arches(px, x, h - 5 - low);
       }, { axles: x, frog: f, top: t, nose: n, pipe: p, base: tint(color) });
-      if (over) b.over = over;
+      if (over) b.over = over; // moving bits in front of it
+      if (behind) b.behind = behind; // and behind the driver
+      if (stack) b.stack = stack; // where the everyday pipe goes, if that isn't where the others do
       b.low = low;
       return win ? windowed(b, ...win.slice(0, 4), tint(win[4] || 'c')) : b;
     };
@@ -105,7 +107,8 @@ const More = (() => {
     };
   };
   // Things that run along behind instead of being left there.
-  const followers = (id, frames, many, apart, hop, rise = 0) => {
+  const followers = (id, plain, many, apart, hop, rise = 0, edge = true) => {
+    const frames = edge ? plain.map(Sprites.tools.edged) : plain;
     Parts.trail[`trail.${id}`] = {
       gap: 1e9, icon: frames,
       draw(car) {

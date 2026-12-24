@@ -251,6 +251,11 @@ class Car {
     return true;
   }
 
+  // Tractors and the like puff from a stack on the hood, but anything bigger than a pipe goes on the back.
+  get pipe() {
+    return this.body.stack && this.look.exhaust === 'exhaust.stock' ? this.body.stack : this.body.pipe;
+  }
+
   get w() {
     return this.body.front.width * this.world.S;
   }
@@ -372,8 +377,8 @@ class Car {
 
   backfire(mine) {
     const { world, body, combos } = this;
-    const px = this.x + body.pipe[0] * world.S;
-    const py = this.y + (this.h / world.S - body.pipe[1]) * world.S;
+    const px = this.x + this.pipe[0] * world.S;
+    const py = this.y + (this.h / world.S - this.pipe[1]) * world.S;
     const big = combos.has('space');
     world.burst(px, py - 2 * world.S, big ? 34 : 16, () => ({
       vx: -90 - Math.random() * 260, vy: (Math.random() - (big ? 0.8 : 0.4)) * 130, size: 2, grow: 2,
@@ -493,8 +498,8 @@ class Car {
     const { world, look, debt, body } = this;
     const { S } = world;
     if (this.lifted || v < 5) return;
-    const x = this.x + body.pipe[0] * S;
-    const y = this.y + (this.h / S - body.pipe[1] - 1) * S;
+    const x = this.x + this.pipe[0] * S;
+    const y = this.y + (this.h / S - this.pipe[1] - 1) * S;
     const own = this.habit.exhaust;
     const rate = own.rate ? (own.rate[0] + this.speed * own.rate[1]) * (this.combos.has('winter') ? 3 : 1) : {
       'exhaust.stock': 1.2 + this.speed * 12,
@@ -738,6 +743,7 @@ class Car {
 
   paint(at) {
     const { world, body, wheel, look } = this;
+    Styles.wheelhouse.who = look.driver; // the smooth styles draw whoever this says
     const { g, time, pointer } = world;
     const still = at && !at.live; // a parked picture: race panel
     const unit = at ? at.unit : world.unit;
@@ -778,8 +784,8 @@ class Car {
     const smooth = { time, speed: still ? 0 : this.speed, look: 1, mood: 'ok' };
     const pipe = this.kit.exhaust || (body.hd && look.exhaust === 'exhaust.stock') ? null : Sprites.exhaust(look.exhaust, time);
     if (pipe) {
-      const py = look.exhaust === 'exhaust.stack' ? body.pipe[1] - 6 : body.pipe[1] - Math.floor(pipe.height / 2);
-      world.stamp(pipe, x + (body.pipe[0] - pipe.width + 1) * unit, bodyY + (py + shift(0)) * unit, unit);
+      const py = look.exhaust === 'exhaust.stack' ? this.pipe[1] - 6 : this.pipe[1] - Math.floor(pipe.height / 2);
+      world.stamp(pipe, x + (this.pipe[0] - pipe.width + 1) * unit, bodyY + (py + shift(0)) * unit, unit);
     }
 
     if (back) lean(back);
@@ -800,6 +806,7 @@ class Car {
       g.restore();
       g.imageSmoothingEnabled = false;
     } else {
+      if (body.behind) for (const o of body.behind(time)) world.stamp(o.img, x + o.x * unit, bodyY + (o.y + shift(o.x + 4)) * unit, unit);
       const [fx, fy] = body.frog;
       const seat = Drivers.edged(look.driver, lookX, mood);
       world.stamp(seat.img, x + (fx + seat.dx) * unit, bodyY + (fy + seat.dy + shift(fx + 4)) * unit, unit);

@@ -107,7 +107,7 @@ const Big = (() => {
 
   // ==================== wheels ====================
   const REEL = [
-    () => Sprites.driver(0, 'ok'),
+    () => Drivers.edged('frog', 0, 'ok').img,
     () => remember('reelcherry', () => rows('.....gg.', '...gg...', '..g..g..', '.rr..g..', 'rRrr.rr.', 'rrrrrRrr', '.rr.rrrr', '.....rr.')),
     () => remember('reelbell', () => rows('...yy...', '..yhyy..', '.yhyyyY.', '.yhyyyY.', '.yhyyyY.', 'yhyyyyyY', 'YYYYYYYY', '...oo...')),
     () => remember('reelgem', () => rows('.cCCCc..', 'cCiiiCc.', 'ciiiiic.', '.ciiic..', '..cic...', '...c....')),

@@ -502,9 +502,12 @@
   });
 
   const froglet = (v, sx, y, i) => {
-    v.rect('#3f7d2c', sx - 5, y, 3, y > 2 ? 1 : 2);
-    v.rect('#3f7d2c', sx + 2, y, 3, y > 2 ? 1 : 2);
-    v.art(Sprites.driver(1, y > 4 && i % 3 === 0 ? 'scared' : 'ok'), sx, y + 1);
+    const foot = y > 2 ? 1 : 2;
+    for (const x of [sx - 5, sx + 2]) {
+      v.rect(Sprites.INK, x - 1, y - (y > 2 ? 1 : 0), 5, foot + (y > 2 ? 2 : 1));
+      v.rect('#3f7d2c', x, y, 3, foot);
+    }
+    v.art(Drivers.edged('frog', 1, y > 4 && i % 3 === 0 ? 'scared' : 'ok').img, sx, y + 1);
   };
 
   Moves.big = { view, ease, between, hold, noise, froglet, FIRE }; // shared with big.js and big2.js
@@ -548,7 +551,7 @@
     for (let i = 0; i < 3; i++) {
       const hop = Math.abs(Math.sin(car.world.time * (6 + car.speed * 7) + i * 1.1)) * (4 + car.speed * 6) * moving;
       const lag = Math.sin(car.world.time * 1.3 + i * 2) * 1.5 * moving;
-      froglet(v, car.x / car.world.S - 14 - i * (11 + car.speed * 5) + lag, hop, 1);
+      froglet(v, car.x / car.world.S - 14 - i * (13 + car.speed * 5) + lag, hop, 1);
     }
   };
 })();

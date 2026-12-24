@@ -145,7 +145,7 @@
   // ==================== trails ====================
   trail('rubble', 9, [rows('.SS', 'SSS', 'SS.'), 's', rows('SS', 'Ss')], { up: [26, 40], life: 1.3, min: 60 });
   trail('talismans', 17, [rows('eeee', 'erre', 'eree', 'errr', 'eere', 'eeee')], { at: [4, 10], up: [20, 26], drift: [-10, 40], life: 1.9 });
-  followers('spiritflames', [rows('...c..', '..cc..', '.cCc..', 'ccwCc.', 'cCwwc.', '.cccc.'), rows('..c...', '..cc..', '..cCc.', '.cCwcc', '.cwwCc', '.cccc.')], 4, 10, 0, 5);
+  followers('spiritflames', [rows('...c..', '..cc..', '.cCc..', 'ccwCc.', 'cCwwc.', '.cccc.'), rows('..c...', '..cc..', '..cCc.', '.cCwcc', '.cwwCc', '.cccc.')], 4, 10, 0, 5, false); // fire has no edge
   // Pictures of the car as it was a moment ago. Fades from cyan to violet.
   const ghosts = new WeakMap();
   function ghost(front, color) {

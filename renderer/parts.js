@@ -256,7 +256,7 @@ const Parts = (() => {
       px('#8b91a6', 30, 3, 1, 4);
       px('#ffd23f', 4, 0, 15);
       arches(px, [9, 31], 13);
-    }, { axles: [9, 31], frog: [8, 4], top: [11, 0], nose: [33, 9], pipe: [30, 2], base: '#3f9a3c' }),
+    }, { axles: [9, 31], frog: [8, 4], top: [11, 0], nose: [33, 9], pipe: [4, 14], stack: [30, 2], base: '#3f9a3c' }),
 
     'body.pumpkin': () => make(36, 18, (px) => {
       fill(px, [[12, 23], [7, 28], [4, 31], [3, 32], [2, 33], [1, 34], [1, 34], [1, 34], [1, 34], [1, 34], [2, 33], [2, 33], [4, 31], [7, 28]], '#ff8c2e', 3);
@@ -357,7 +357,7 @@ const Parts = (() => {
       }, (px) => {
         for (const [x, y, w] of [[4, 5, 22], [2, 9, 24], [1, 13, 24]]) px('#a9c4de', x, y, w);
         for (const [x, y] of [[11, 2], [18, 2], [8, 6], [15, 6], [21, 6], [5, 10], [12, 10], [19, 10], [8, 14], [16, 14]]) px('#a9c4de', x, y, 1, 3);
-      }, { axles: [9, 29], frog: [28, 9], top: [14, 1], nose: [36, 9], pipe: [1, 13], base: '#f4faff' });
+      }, { axles: [9, 24], frog: [28, 9], top: [14, 1], nose: [36, 9], pipe: [1, 13], base: '#f4faff' });
       return windowed(b, 29, 9, 7, 6, '#24304a');
     },
 
@@ -716,8 +716,8 @@ const Parts = (() => {
         const lag = 9 + i * 8.6 + Math.min(16, v * 0.035) * (i + 1) * 0.5;
         const x = way > 0 ? car.x - lag * S : car.x + car.w + (lag - 5) * S;
         const hop = v > 8 ? Math.max(0, Math.sin(time * (7 + v * 0.02) - i * 1.1)) * (1.5 + car.speed * 6) : 0;
-        const frame = ART.duckling[v > 8 ? Math.floor(time * 8 + i) % 2 : 0];
-        world.stamp(frame, world.snap(x), world.cv.height - (5 + Math.round(hop)) * unit);
+        const frame = Sprites.tools.edged(ART.duckling[v > 8 ? Math.floor(time * 8 + i) % 2 : 0]);
+        world.stamp(frame, world.snap(x), world.cv.height - (frame.height + Math.round(hop)) * unit);
       }
     } },
     'trail.comet': { gap: 2, icon: [Sprites.star, ART.spark], emit(car, x) {

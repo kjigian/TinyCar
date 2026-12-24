@@ -16,8 +16,9 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
 - **Achievements:** 35 of them, each worth a crate. The harder ones guarantee a rare or better
-- **Pick it up:** drag the car anywhere on the monitor, throw it, or catch it on the way down. Friends see it up there. As it falls, the hat floats up and then drops back onto the driver's head
-  too: a tall see-through window opens on their screen while it's up, unless they're in quiet mode
+- **Pick it up:** drag the car anywhere on the monitor, throw it, or catch it on the way down. As it falls,
+  the hat floats up and then drops back onto the driver's head. Friends see all of it: a tall see-through window
+  opens on their screen while the car is up high, unless they're in quiet mode
 - **Tap counter:** right-click the car and turn on "Show tap counter"
 - **See through:** right-click and pick "See through it for 10 seconds" when the car is in your way. Clicks go straight through it too
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
