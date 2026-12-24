@@ -30,7 +30,10 @@
   let coneLeft = 0;
   let sendIn = 0;
   let lastPoke = -99;
+  let glassUntil = 0; // clock time; until then everything is faint and clicks go straight through
   let moveTurn = -1;
+  let taps = 0;
+  let tapBump = 0; // the counter hops with every tap
   const gifts = new Map(); // gift id -> item, until the friend confirms
 
   const rand = (n) => Math.floor(Math.random() * n);
@@ -55,6 +58,7 @@
       if (own) desk.scene(own);
     },
   });
+  const glass = () => performance.now() < glassUntil;
   const person = (id) => convoy && convoy.people.get(id);
 
   // ---------- your car ----------
@@ -439,6 +443,7 @@
 
   // What the mouse is over, if anything of ours. Everything else belongs to the window behind.
   function under(x, y) {
+    if (glass()) return null;
     if (race && race.hit(x, y)) return { kind: 'race' };
     if (race) return null;
     if (home() && mine.hit(x, y)) return { kind: 'mine' };
@@ -535,6 +540,7 @@
   function step(dt) {
     world.step(dt);
     sinceInput += dt;
+    tapBump = Math.max(0, tapBump - dt * 9);
     mine.gas *= Math.exp(-dt / 1.4);
     mine.napping = sinceInput > NAP_AFTER && !race;
     coneLeft = Math.max(0, coneLeft - dt);
@@ -624,6 +630,7 @@
           const mph = Math.round((Math.abs(mine.v) * 3600) / PX_PER_MILE);
           world.tag(`${mph} MPH   ${(prefs.miles + unsaved).toFixed(1)} MI`, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S);
         } else if (mine.napping && mine.v === 0) mine.drawSnore();
+        else if (prefs.counter && !mine.move) world.tag(taps.toLocaleString('en-US'), mine.cx, mine.y + (mine.roof || mine.h) + (2 + Math.round(tapBump * 2)) * S);
       }
     } else {
       const s = signBox();
@@ -653,6 +660,8 @@
     step(dt);
     draw();
 
+    const faint = glass();
+    if (faint !== cv.classList.contains('glass')) cv.classList.toggle('glass', faint);
     const over = held ? { kind: 'mine' } : under(world.pointer.x, world.pointer.y);
     if (!!over !== interactive) {
       interactive = !!over;
@@ -685,7 +694,8 @@
   desk.onSettings((s) => {
     world.S = s.size;
     world.sets = s.sets !== false;
-    prefs = { muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, owned: s.owned };
+    taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, owned: s.owned };
     if (JSON.stringify(Items.cleanLook(s.look)) !== JSON.stringify(mine.look)) mine.setLook(s.look);
     const me = { id: s.playerId, name: s.name || 'FROG', look: mine.look };
     if (!convoy) {
@@ -714,6 +724,7 @@
     else if (act === 'say') speak(id);
     else if (act === 'visit') goVisit(id);
     else if (act === 'home') comeHome(false);
+    else if (act === 'glass') glassUntil = performance.now() + 10000;
     else if (act === 'bump' || act === 'peel') poke(act, id);
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
     else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);
@@ -736,6 +747,10 @@
     if (!held) {
       world.pointer.x = a.x;
       world.pointer.y = a.y;
+    }
+    if (a.taps > taps) {
+      taps = a.taps;
+      tapBump = 1;
     }
     if (a.tap) mine.gas += (1 - mine.gas) * 0.16;
     else if (mine.gas < 0.3) mine.gas += (0.3 - mine.gas) * 0.04;

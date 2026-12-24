@@ -28,6 +28,7 @@ const DEFAULTS = {
   quiet: false,
   paused: false,
   hideInFullscreen: true,
+  counter: false, // taps, shown over the car
   sets: true, // show scenery that has been put on
   displayId: null,
   miles: 0,
@@ -266,6 +267,7 @@ function tick() {
     y: cursor.y - b.y,
     // Input happened but the mouse stayed still: a key press, click or scroll.
     tap: active && !moved,
+    taps: save.stats.taps,
     moved,
   });
 }
@@ -336,6 +338,8 @@ function buildMenu() {
       })),
     });
   }
+  items.push({ label: 'See through it for 10 seconds', click: () => act('glass') });
+  items.push(toggle('Show tap counter', 'counter'));
   items.push(toggle('Show backgrounds', 'sets'));
   items.push(toggle('Hide during fullscreen apps', 'hideInFullscreen', checkFullscreen));
   if (app.isPackaged) {
