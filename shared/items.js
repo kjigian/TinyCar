@@ -322,6 +322,8 @@
     { id: 'winter', name: 'Snow Day', parts: ['body.igloo', 'exhaust.snow'], note: 'A blizzard for one.' },
     { id: 'farm', name: 'Up With the Sun', parts: ['body.tractor', 'horn.rooster'], note: 'Hay goes everywhere.' },
     { id: 'recital', name: 'Opening Night', parts: ['body.piano', 'horn.opera'], note: 'The music gets out of hand.' },
+    { id: 'finale', name: 'Season Finale', parts: ['topper.finalform', 'exhaust.aura'], note: 'Twice the aura. Honk to use all of it.' },
+    { id: 'festival', name: 'Summer Festival', parts: ['topper.foxmask', 'exhaust.fireworks'], note: 'Honk for the whole display.' },
     { id: 'ducks', name: 'Mother Found', parts: ['topper.duck', 'trail.ducklings'], note: 'Everyone answers at once.' },
     { id: 'lawn', name: 'Lawn Service', parts: ['wheels.saw', 'trail.leaves'], note: 'Leaves fly in every direction.' },
   ];

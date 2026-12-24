@@ -410,5 +410,81 @@
     cards | House of Cards | It was going so well.
   `);
 
+  // ---------- the anime pack (renderer/more-anime.js) ----------
+  add('body', 'common', `
+    onigiri | Rice Ball | Wrapped, stuffed and road legal.
+    bento | Boxed Lunch | Somebody got up early to make this.
+    dango | Dango | Three on a stick. The middle one drives.
+  `);
+  add('body', 'uncommon', `
+    ramenbowl | Bowl of Ramen | Slurp at red lights.
+    kotatsu | Heated Table | Nobody has ever left one voluntarily.
+    bullettrain | Bullet Train | Apologizes if it is six seconds late.
+  `);
+  add('body', 'rare', `
+    pocketmech | Pocket Mech | Piloted by a teenager, or a frog.
+    foxspirit | Fox Spirit | Five hundred years old. Still wants a snack.
+  `);
+  add('topper', 'common', `
+    herohair | Main Character Hair | Sat by the window, back row.
+    rivalhair | Rival Hair | Covers one eye. Says "hmph."
+    pompadour | Delinquent Pompadour | Secretly feeds stray cats.
+    princesscut | Princess Cut | Speaks very politely. Be careful.
+    buns | Double Buns | Late again, with toast.
+    headband | Training Headband | One more lap. Always one more lap.
+    sweatdrop | Giant Sweat Drop | Well, this is awkward.
+    angermark | Anger Mark | Throbs faster the faster you type.
+    foxmask | Fox Mask | From the summer festival.
+    catears | Cat Ears | One of them twitches.
+  `);
+  add('topper', 'uncommon', `
+    onimask | Ogre Mask | Scares off bad luck and tailgaters.
+    bigsword | Far Too Big Sword | Weighs more than the car.
+    sidekick | Flying Sidekick | Explains the plot to newcomers.
+  `);
+  add('topper', 'rare', `
+    cometwand | Comet Wand | Sparkles harder when you type.
+    finalform | Final Form Hair | Tidy, until you floor it. This isn't even its last one.
+  `);
+  add('wheels', 'common', `
+    throwingstar | Throwing Stars | Silent, apart from the car.
+    fishcake | Fish Cakes | The pink swirl means it's working.
+  `);
+  add('wheels', 'uncommon', `
+    daruma | Wishing Dolls | One eye now, one when you get there.
+  `);
+  add('wheels', 'rare', `
+    summoning | Summoning Circles | Please keep all paws inside the ring.
+  `);
+  add('exhaust', 'uncommon', `
+    smokebomb | Smoke Bomb | Vanishes. Is still right there.
+  `);
+  add('exhaust', 'rare', `
+    bigblast | Big Blast | Charges up for a while first. Obviously.
+    aura | Power Aura | The scenery has started to shake.
+  `);
+  add('trail', 'common', `
+    rubble | Floating Rubble | Someone nearby is powering up.
+  `);
+  add('trail', 'uncommon', `
+    talismans | Paper Charms | Keep spirits away. Mostly.
+    spiritflames | Spirit Flames | They only want directions.
+  `);
+  add('trail', 'rare', `
+    afterimage | Afterimages | You were never there to begin with.
+  `);
+  add('horn', 'common', `
+    gasp | Dramatic Gasp | Zoom in. Zoom in again.
+    twinkle | Sparkle | You can hear the glitter.
+  `);
+  add('horn', 'uncommon', `
+    nani | Nani | What?! WHAT?!
+    evillaugh | Evil Laugh | Goes on slightly too long.
+  `);
+  add('horn', 'rare', `
+    attackname | Attack Name | You have to shout it or it doesn't work.
+    transform | Transformation | The bad guys politely wait.
+  `);
+
   return out;
 });

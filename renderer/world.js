@@ -568,6 +568,7 @@ class Car {
     if (this.look.horn === 'horn.giant' && !this.lifted) Moves.froglets(this);
     if (!pose) {
       if (this.habit.trail.draw && !this.lifted) this.habit.trail.draw(this);
+      if (this.habit.exhaust.draw && !this.napping) this.habit.exhaust.draw(this);
       return this.paint();
     }
 

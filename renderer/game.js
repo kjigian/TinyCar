@@ -65,6 +65,10 @@
       });
     }
     if (car.combos.has('party')) world.confetti(car.cx, car.y + car.h, 30);
+    if (car.combos.has('finale')) {
+      world.burst(car.cx, car.y + car.h * 0.5, 44, (i) => ({ vx: Math.cos(i / 7) * (160 + i * 5), vy: Math.abs(Math.sin(i / 7)) * (160 + i * 5), size: 4, grow: -3, life: 0.9, color: any(['#59e3ff', '#f48fb8', '#ffffff', '#8a63d2']), front: true }));
+    }
+    if (car.combos.has('festival')) for (let i = 0; i < 5; i++) Parts.exhaust['exhaust.fireworks'].emit(car, car.x + car.w * (i / 2.5), car.y + 20);
     if (car.combos.has('ducks')) sound(() => [0.25, 0.4, 0.55, 0.7].forEach((at) => Sound.quack(at)));
     if (car.combos.has('farm')) world.burst(car.cx, car.y + 8, 22, () => ({ vx: (Math.random() - 0.5) * 380, vy: 120 + Math.random() * 190, fall: 420, life: 1.2, size: 2, color: any(['#ffd23f', '#d1921a', '#ffffff']), front: true }));
     if (car.combos.has('recital')) world.burst(car.cx, car.y + car.h * 0.6, 18, () => ({ vx: (Math.random() - 0.5) * 300, vy: 70 + Math.random() * 120, life: 1.6, art: any(Parts.ART.notes), front: true }));
