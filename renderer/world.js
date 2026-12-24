@@ -157,6 +157,7 @@ class Car {
     this.airborne = false;
     this.lifted = false; // someone is holding it
     this.slip = 0;
+    this.hat = { up: 0, v: 0, peak: 0, plop: 0, y: 0, speed: 0, loose: false }; // `up` is how far it is off the roof, in art pixels
     this.shaken = 0;
     this.bags = 3;
     this.bagTimer = 0;
@@ -198,7 +199,40 @@ class Car {
   }
   get top() {
     const { x, y } = this.fitted();
-    return [x, y];
+    return [x, y - Math.round(this.hat.up)];
+  }
+
+  // Drop or throw the car and whatever's on the roof is left behind in the air. It falls slower than the
+  // car, so it hangs above the driver's head, then comes down onto it. Worked out from the car's height
+  // alone, so it looks the same on a friend's screen.
+  hatFlight(dt) {
+    const { hat, world } = this;
+    const speed = (this.y - hat.y) / Math.max(dt, 0.001);
+    hat.y = this.y;
+    hat.speed += (speed - hat.speed) * Math.min(1, dt * 30);
+    hat.plop = Math.max(0, hat.plop - dt);
+    if (this.lifted) hat.loose = true;
+    // Things that hold the car up stay in the driver's hands, and lights are tied to their poles.
+    const stays = !this.cone && (this.look.topper === 'topper.propeller' || this.habit.topper.floaty || this.look.topper === 'topper.stringlights');
+    if (!hat.loose || stays || this.pose) {
+      hat.up = hat.v = hat.peak = 0;
+      hat.loose = this.lifted;
+      return;
+    }
+    const down = this.y > 0 ? Math.max(0, -hat.speed) : 0;
+    if (!hat.up && !hat.v && down < 90) {
+      if (this.y <= 0 && !this.airborne && !this.lifted) hat.loose = false;
+      return;
+    }
+    hat.v = Math.max(-230, hat.v - 700 * dt);
+    hat.up = Math.min(24, hat.up + ((down + hat.v) * dt) / world.S);
+    hat.peak = Math.max(hat.peak, hat.up);
+    if (hat.up > 0) return;
+    hat.up = 0;
+    // Onto the head, with a squash and one little bounce.
+    if (hat.peak > 5) hat.plop = 0.13;
+    hat.v = hat.peak > 9 ? 95 : 0;
+    hat.peak = 0;
   }
 
   // Epic and legendary parts being worn. Honking plays their moves in turn.
@@ -375,6 +409,7 @@ class Car {
       this.bagTimer = 3;
     }
 
+    this.hatFlight(dt);
     this.smoke(dt, v);
     if (onRoad) this.wheelBits(dt, v);
     if (this.habit.body.tick && !this.lifted) this.habit.body.tick(this, dt, v);
@@ -799,6 +834,10 @@ class Car {
     }
 
     let roof = 0;
+    // The roof item while the car is falling: up off the car, rocking in the wind, then squashed as it lands.
+    const up = at ? 0 : Math.round(this.hat.up);
+    const rock = up ? Math.sin(time * 13) * 0.17 * Math.min(1, up / 8) : 0;
+    const flat = !at && this.hat.plop > 0 && !up ? 1 : 0;
     if (look.topper === 'topper.eyes') {
       const lookY = !still && pointer.y > -900 && pointer.y > world.H - this.y - this.h ? 1 : 0;
       const img = Sprites.eyes(clamp(lookX, -1, 1), lookY);
@@ -809,12 +848,13 @@ class Car {
       const [tx, ty] = body.top;
       g.save();
       g.imageSmoothingEnabled = true;
-      g.translate(x + (tx + 0.5) * unit, bodyY + (ty + shift(tx)) * unit);
-      g.scale(unit, unit);
+      g.translate(x + (tx + 0.5) * unit, bodyY + (ty + shift(tx) - up) * unit);
+      g.rotate(rock);
+      g.scale(unit * (1 + flat * 0.12), unit * (1 - flat * 0.2));
       Styles.KITS[kit].topper(g, smooth, unit);
       g.restore();
       g.imageSmoothingEnabled = false;
-      roof = Math.max(0, Styles.KITS[kit].tall - ty);
+      roof = Math.max(0, Styles.KITS[kit].tall - ty + up);
     }
     const hat = this.cone
       ? Sprites.dunce
@@ -830,8 +870,21 @@ class Car {
       const { x: tx, y: ty, rack } = fit;
       if (rack) world.stamp(rack.img, x + rack.x * unit, bodyY + (rack.y + shift(tx)) * unit, unit);
       const wobble = look.topper === 'topper.duck' && time < this.duckUntil ? 3 : 0;
-      world.stamp(hat, x + (tx - Math.floor(hat.width / 2)) * unit, bodyY + (ty - hat.height + shift(tx) - wobble) * unit, unit);
-      roof = Math.max(0, hat.height - ty);
+      const left = x + (tx - Math.floor(hat.width / 2)) * unit;
+      const top = bodyY + (ty - hat.height + shift(tx) - wobble - up) * unit;
+      if (rock) {
+        // Tipped by sliding columns, like the car's lean, so the pixels stay square.
+        const slide = (c) => Math.round((c - hat.width / 2) * rock);
+        for (let from = 0, c = 1; c <= hat.width; c++) {
+          if (c < hat.width && slide(c) === slide(from)) continue;
+          g.drawImage(hat, from, 0, c - from, hat.height, left + from * unit, top + slide(from) * unit, (c - from) * unit, hat.height * unit);
+          from = c;
+        }
+      } else if (flat && hat.height > 4) {
+        const less = Math.max(1, Math.round(hat.height * 0.2));
+        g.drawImage(hat, left - unit, top + less * unit, (hat.width + 2) * unit, (hat.height - less) * unit);
+      } else world.stamp(hat, left, top, unit);
+      roof = Math.max(0, hat.height - ty + up);
     }
     if (!at) this.roof = (front.height + wheel.r - (body.low || 0) + roof) * world.S; // where labels go
   }
