@@ -4,9 +4,10 @@
 // Each computer judges only its own hopper, so a slow connection can make a friend look a bit late but
 // never costs anybody the round. The rules are in shared/hoprules.js.
 class Hop {
-  constructor(world, id, players, meId, { seed, best, tell, sound, onRound, onEnd }) {
+  constructor(world, id, players, meId, { seed, best, rivals, tell, sound, onRound, onEnd }) {
     Object.assign(this, { world, id, meId, tell, sound, onRound, onEnd });
     this.best = best || 0;
+    this.rivals = (rivals || []).sort((a, b) => a.score - b.score); // friends' best scores, to pass on the way
     this.round = 0;
     this.wins = new Map();
     this.king = null; // won the last round
@@ -265,6 +266,7 @@ class Hop {
           this.call(`${me.score}!`, '#ffd23f');
           this.sound(() => Sound.pop());
         }
+        for (const r of this.rivals) if (me.score === r.score + 1) this.call(`PAST ${r.name}'S BEST!`, '#8df0a8');
         if (me.score === this.best + 1 && this.best > 4) this.call('NEW BEST!', '#8df0a8');
       }
     }
@@ -518,6 +520,8 @@ class Hop {
     write('X', Hop.W - 8, Hop.H - 9, 1, 0, '#ffffff');
     if (phase !== 'count' && me) write(`${me.score}`, 5, Hop.H - 14, 2, 0, '#ffffff');
     if (phase !== 'count' && this.best) write(`BEST ${this.best}`, 5, Hop.H - 22);
+    const ahead = phase === 'run' && me && !me.out && this.rivals.find((r) => r.score >= me.score);
+    if (ahead) write(`${ahead.name} ${ahead.score}`, 5, Hop.H - 30, 1, 0, '#a9b6e8');
     if (!this.solo && phase === 'run') {
       const n = this.players.filter((p) => !p.out).length;
       write(`${n} LEFT`, Hop.W - 16, Hop.H - 9, 1, 1);

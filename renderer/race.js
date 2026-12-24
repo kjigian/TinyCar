@@ -98,7 +98,7 @@ class Race {
         }
       }
       for (const bot of this.players.filter((x) => x.bot && !x.ms)) {
-        const k = this.clock / bot.bot;
+        const k = this.clock / bot.bot; // the computer, or a friend's best run played back
         bot.p = Math.min(1, k ** 1.45);
         if (k >= 1) bot.ms = Math.round(bot.bot * 1000);
       }
@@ -117,9 +117,11 @@ class Race {
     this.closeAt = this.clock + 5;
     this.order = [...this.players].sort((a, b) => (a.ms || 1e9) - (b.ms || 1e9));
     if (this.me) {
-      const last = this.order.length > 1 && this.order[this.order.length - 1] === this.me;
-      this.lost = last;
-      this.won = this.order[0] === this.me && !!this.me.ms;
+      const real = this.order.filter((p) => !p.ghost); // a best time isn't here to win or lose
+      this.lost = real.length > 1 && real[real.length - 1] === this.me;
+      this.won = real[0] === this.me && !!this.me.ms;
+      const ghost = this.order.find((p) => p.ghost);
+      this.beat = ghost && this.me.ms && this.me.ms < ghost.ms ? ghost.name : null;
     }
   }
 
@@ -162,7 +164,8 @@ class Race {
     this.players.forEach((p, i) => {
       const y = 6 + i * b.lane;
       if (i) for (let x = 8; x < b.w - 12; x += 18) rect('#6d6a7c', x, y - 1, 9, 2);
-      write(p.name, 10, y + b.lane / 2 - 5, p.id === this.meId ? '#ffd23f' : '#ffffff');
+      write(p.name, 10, y + b.lane / 2 - (p.ghost ? 9 : 5), p.id === this.meId ? '#ffd23f' : p.ghost ? '#a9b6e8' : '#ffffff');
+      if (p.ghost) write('BEST', 10, y + b.lane / 2 + 3, '#a9b6e8', 1);
       const place = this.order ? this.order.indexOf(p) + 1 : 0;
       const time = p.ms ? (p.ms / 1000).toFixed(2) : this.phase === 'done' ? 'DNF' : '';
       write(time, b.w - 10, y + b.lane / 2 - 5, place === 1 ? '#8df0a8' : '#ffffff', 2, 1);
@@ -174,7 +177,9 @@ class Race {
     }
     this.players.forEach((p, i) => {
       const nose = startX + 40 + (endX - startX - 40) * p.shown;
+      if (p.ghost) g.globalAlpha = 0.55;
       p.car.draw({ x: px(b.x + nose - 39), ground: px(b.y + 6 + (i + 1) * b.lane - 4), unit: u });
+      g.globalAlpha = 1;
     });
 
     // Rev bar.
@@ -182,7 +187,7 @@ class Race {
     const left = 50;
     const width = b.w - left - 14;
     if (this.phase === 'done') {
-      const text = !this.me ? 'RACE OVER' : this.won ? 'YOU WIN!' : this.lost ? 'LAST PLACE GETS THE CONE' : 'NICE RUN';
+      const text = !this.me ? 'RACE OVER' : this.beat ? `YOU BEAT ${this.beat}'S BEST!` : this.won ? 'YOU WIN!' : this.lost ? 'LAST PLACE GETS THE CONE' : 'NICE RUN';
       write(text, b.w / 2, y + 6, '#ffd23f', 3, 0.5);
       return;
     }

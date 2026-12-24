@@ -40,6 +40,8 @@
   let taps = 0;
   let tapBump = 0; // the counter hops with every tap
   let signs = []; // by the road for a while: { text, x, until }
+  let bestSent = ''; // your best scores, as last told to this convoy
+  let dare = null; // a friend just beat one of your scores: { game, name, theirs, yours, until }
   const tripSent = new Map(); // id -> what we last told this convoy about that trip
   let tripAt = 0;
   let tripTalk = 0; // until when the car's busy saying where you've got to
@@ -166,12 +168,13 @@
     onArrive: (f) => !prefs.quiet && !(convoy && convoy.people.has(f.id)) && mine.say(`${f.name} IS ONLINE`, 4, '#8df0a8'),
     onHost: () => desk.palHost(),
     onGo: (code) => desk.palGo(code),
+    onBest: (id, best) => desk.best(id, best),
   });
   let account = null; // the parts of the save it goes by
   function palsUpdate() {
     if (!account || !convoy) return;
     const { playerId: id, name, address, convoyCode: code, visible, signalServer: server } = account;
-    pals.update({ id, name: name || 'FROG', address, code: code || null, n: convoy.people.size + 1, visible, server }, account.friends);
+    pals.update({ id, name: name || 'FROG', address, code: code || null, n: convoy.people.size + 1, visible, server, hop: prefs.hopBest, race: prefs.raceBest }, account.friends);
     palsChanged();
   }
   const palsChanged = () => desk.pals(pals.report());
@@ -198,6 +201,7 @@
         fresh.x = -world.margin;
         fresh.id = id;
         friends.set(id, fresh);
+        bestSent = '';
         tripSent.clear(); // someone new, who needs to hear about all of them
         fresh.say(`${who.name} JOINED`, 3);
       } else if (JSON.stringify(car.look) !== JSON.stringify(who.look)) {
@@ -285,6 +289,9 @@
           bonk();
           thief.bumped(who.id);
         }
+        break;
+      case 'best':
+        if (msg.hop || msg.race) desk.best(who.id, { name: who.name, look: who.look, hop: msg.hop, race: msg.race });
         break;
       case 'trips':
         if (msg.list.length) desk.trips(msg.list);
@@ -480,6 +487,8 @@
   setInterval(() => {
     if (!convoy || convoy.state !== 'on' || !convoy.people.size || !prefs.trips) return;
     const now = performance.now();
+    const best = JSON.stringify([prefs.hopBest, prefs.raceBest]);
+    if (best !== bestSent && send({ t: 'best', hop: prefs.hopBest, race: prefs.raceBest })) bestSent = best;
     const list = prefs.trips.filter((t) => tripSent.get(t.id) !== JSON.stringify(t));
     // Miles can wait a few seconds. A trip nobody here has heard of, or one that's over, can't.
     if (!list.length || (now - tripAt < 10000 && !list.some((t) => !tripSent.has(t.id) || Trips.done(t)))) return;
@@ -581,6 +590,7 @@
     mine.move = mine.pose = null;
     race = new Hop(world, id, players, me.id, {
       seed, sound, best: prefs.hopBest,
+      rivals: Object.entries(prefs.scores || {}).filter(([, s]) => s.hop).map(([, s]) => ({ name: s.name, score: s.hop })),
       tell: (msg) => send({ ...msg, race: id }),
       onRound: ({ score, won, first }) => {
         desk.hopped(score, won);
@@ -620,11 +630,16 @@
         id: 'toad', name: 'TOAD', bot: 13.4 + Math.random() * 3,
         look: { ...Items.STARTER, body: 'body.midnight', wheels: 'wheels.monster' },
       });
+      // And the best run of a friend: the next one ahead of you, or whoever is closest behind.
+      const times = Object.values(prefs.scores || {}).filter((s) => s.race).sort((a, b) => a.race - b.race);
+      const rival = times.filter((s) => !prefs.raceBest || s.race < prefs.raceBest).pop() || times[0];
+      if (rival) players.push({ id: 'ghost', name: rival.name, ghost: true, bot: rival.race / 1000, look: rival.look || Items.STARTER });
     }
     race = new Race(world, id, players, 'me', {
       sound,
       onProgress: (p, ms) => send({ t: 'race-at', race: id, p, ms }),
       onEnd: () => {
+        if (race.me && race.me.ms) desk.raced(race.me.ms);
         if (race.lost) coneLeft = CONE_SECONDS;
         else if (race.won) {
           desk.did('wins');
@@ -666,6 +681,15 @@
     return null;
   }
 
+  // A friend beat one of your scores. Clicking the car plays that game right away, against their score.
+  function takeDare() {
+    const { game } = dare;
+    dare = null;
+    if (race || !home()) return;
+    if (game === 'hop') beginHop(newId(), [], Hop.seed());
+    else beginRace(newId(), []);
+  }
+
   function letGo() {
     if (race && race.release) race.release();
     if (!held) return;
@@ -678,6 +702,7 @@
         send({ t: invite.game === 'hop' ? 'hop-in' : 'race-in', race: invite.race });
         return;
       }
+      if (dare && dare.until) return takeDare();
       honk(mine, true);
       if (!showOff() && !mine.airborne && !mine.move && !mine.combos.has('sleighride')) mine.hop(280);
       return;
@@ -799,6 +824,11 @@
     stepPeels(dt);
     thief.step(dt);
     if (race) race.step(dt);
+    // It waits until there's nothing else going on, then stays up for a bit.
+    if (dare && !race && !invite && home() && !mine.napping) {
+      if (!dare.until) dare.until = world.time + 25;
+      else if (world.time > dare.until) dare = null;
+    }
     if (invite && world.time > invite.until) {
       if (invite.host) startGame();
       else invite = null;
@@ -842,6 +872,9 @@
         const hop = invite.game === 'hop';
         const text = invite.host ? `${hop ? 'FROG HOP' : 'RACE'} STARTS IN ${Math.max(1, left)}` : invite.accepted ? "YOU'RE IN" : hop ? `FROG HOP WITH ${invite.name}? CLICK ME` : `RACE ${invite.name}? CLICK ME`;
         world.tag(text, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S, '#ffd23f');
+      } else if (dare && dare.until) {
+        const n = (x) => (dare.game === 'hop' ? x : (x / 1000).toFixed(2));
+        world.tag(`${dare.name} BEAT YOUR ${dare.game === 'hop' ? 'FROG HOP' : 'RACE'} BEST, ${n(dare.theirs)} TO ${n(dare.yours)}! CLICK ME TO PLAY`, mine.cx, mine.y + (mine.roof || mine.h) + 3 * S, '#ffd23f');
       } else if (!mine.drawNote()) {
         if (!held && !mine.move && mine.hit(mx, my)) {
           const mph = Math.round((Math.abs(mine.v) * 3600) / PX_PER_MILE);
@@ -916,7 +949,7 @@
     world.S = s.size;
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     chosen = Items.cleanLook(s.look);
     const look = thief.dressed(chosen);
     if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
@@ -964,6 +997,7 @@
     else if (act === 'steal') person(id) && thief.steal(id, person(id).name);
     else if (act === 'bump' || act === 'peel') poke(act, id);
     else if (act === 'trip') tripNews(id);
+    else if (act === 'beaten') dare = prefs.quiet ? null : { ...id, until: 0 };
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
     else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);
     else if (act === 'gift') {

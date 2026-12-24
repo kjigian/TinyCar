@@ -11,8 +11,10 @@ const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to
 // How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
-const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days', 'hopWins', 'hopBest', 'hats', 'trips'];
+const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days', 'hopWins', 'hopBest', 'hats', 'trips', 'raceBest'];
 const MAX_OUTFITS = 12;
+const MAX_SCORES = 40;
+const FASTEST = 6000; // milliseconds; nobody can finish a race quicker than this
 const { LUCKY_AFTER } = Items;
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
 const SEASON_SHARE = 0.35; // of the parts in a tier while a season is on
@@ -65,6 +67,7 @@ function repair(save) {
   save.combos = (save.combos || []).filter((id) => Items.COMBOS.some((c) => c.id === id));
   save.emotes = Object.fromEntries(Object.keys(save.emotes || {}).filter((id) => Object.hasOwn(EMOTES, id) && EMOTES[id].rarity !== 'starter').map((id) => [id, 1]));
   save.souvenirDays = save.souvenirDays || {};
+  save.scores = Object.fromEntries(Object.entries(save.scores && typeof save.scores === 'object' ? save.scores : {}).map(([id, s]) => [id, cleanScore(s)]).filter(([, s]) => s).slice(-MAX_SCORES)); // friends' best scores
   save.trips = Trips.clean(save.trips);
   if (!save.trips.some((t) => t.id === save.trip)) save.trip = null; // the one you're on
   save.tripSeen = save.tripSeen && Number.isInteger(save.tripSeen.legs) ? save.tripSeen : null; // the last stop you heard about
@@ -160,6 +163,40 @@ function tally(save, stat, n = 1) {
 function hopped(save, score, won) {
   if (Number.isInteger(score) && score >= 0 && score < 10000) save.stats.hopBest = Math.max(save.stats.hopBest, score);
   if (won) tally(save, 'hopWins');
+}
+
+// Your own quarter mile, in milliseconds. Anything too quick to be real is ignored.
+function raced(save, ms) {
+  if (Number.isInteger(ms) && ms >= FASTEST && ms <= 60000 && (!save.stats.raceBest || ms < save.stats.raceBest)) save.stats.raceBest = ms;
+}
+
+// ---------- friends' best scores ----------
+function cleanScore(s) {
+  if (!s || typeof s !== 'object') return null;
+  const whole = (n, lo, hi) => (Number.isInteger(n) && n >= lo && n <= hi ? n : 0);
+  return { name: Items.cleanName(s.name) || 'FROG', hop: whole(s.hop, 1, 9999), race: whole(s.race, FASTEST, 60000), look: s.look ? Items.cleanLook(s.look) : null };
+}
+// Writes down a friend's bests and says which of yours they've just beaten. Only news counts: not the first
+// time you hear their score, and not one that was ahead of you already.
+function friendScore(save, id, said) {
+  const now = cleanScore(said);
+  if (!now) return [];
+  const old = save.scores[id];
+  const { hopBest, raceBest } = save.stats;
+  if (old) {
+    now.hop = Math.max(now.hop, old.hop);
+    now.race = Math.min(now.race || 1e9, old.race || 1e9) % 1e9;
+    now.look = now.look || old.look;
+  }
+  delete save.scores[id];
+  const ids = Object.keys(save.scores);
+  if (ids.length >= MAX_SCORES) delete save.scores[ids[0]];
+  if (now.hop || now.race) save.scores[id] = now;
+  if (!old) return [];
+  const beaten = [];
+  if (hopBest && now.hop > hopBest && old.hop <= hopBest) beaten.push({ game: 'hop', name: now.name, theirs: now.hop, yours: hopBest });
+  if (raceBest && now.race && now.race < raceBest && !(old.race && old.race < raceBest)) beaten.push({ game: 'race', name: now.name, theirs: now.race, yours: raceBest });
+  return beaten;
 }
 
 // Counts today, the first time the car moves on it.
@@ -338,7 +375,7 @@ function surprise(save, rand = Math.random) {
 }
 
 module.exports = {
-  tally, onTrip, tripMiles, tripPick, tripNews, hopped, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
+  tally, onTrip, tripMiles, tripPick, tripNews, hopped, raced, friendScore, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

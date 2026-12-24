@@ -384,6 +384,14 @@
     }
   }
 
+  // ---------- your friends' best scores next to yours ----------
+  function renderScores() {
+    const others = Object.values(state.scores);
+    $('scoreBox').hidden = !others.length;
+    const all = [{ name: 'You', you: true, hop: state.stats.hopBest, race: state.stats.raceBest }, ...others].sort((a, b) => b.hop - a.hop || (a.race || 1e9) - (b.race || 1e9));
+    $('scoreRows').replaceChildren(...all.map((s) => el('tr', { className: s.you ? 'you' : '' }, el('td', { textContent: s.name }), el('td', { textContent: s.hop || '-' }), el('td', { textContent: s.race ? `${(s.race / 1000).toFixed(2)} s` : '-' }))));
+  }
+
   // ---------- the group road trip ----------
   function renderTrip() {
     const { trip, tripsDone, playerId, convoy } = state;
@@ -541,6 +549,7 @@
     renderInfo();
     renderFriends();
     renderTrip();
+    renderScores();
     renderRest();
     $('uninstall').hidden = !state.canUninstall;
     if (JSON.stringify(Items.cleanLook(state.look)) !== JSON.stringify(car.look)) car.setLook(state.look);

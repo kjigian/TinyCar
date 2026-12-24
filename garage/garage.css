@@ -224,6 +224,10 @@ th { text-align: left; font-weight: 400; font-size: 13px; color: #6a6779; paddin
 td { padding: 2px 0; }
 td span { padding: 1px 6px; border-radius: 3px; background: var(--rarity); color: var(--rarity-text, #fff); font-weight: 600; }
 td:last-child, th:last-child { text-align: right; }
+#scores td:nth-child(2), #scores th:nth-child(2) { text-align: right; }
+#scores tr.you td { background: #fff3b8; font-weight: 600; }
+#scores tr.you td:first-child { box-shadow: -5px 0 0 #fff3b8; }
+#scores tr.you td:last-child { box-shadow: 5px 0 0 #fff3b8; }
 .small { font-size: 13px; color: #6a6779; margin: 6px 0 14px; }
 .sheet li { padding: 3px 0; font-size: 13px; color: #6a6779; }
 .sheet li b { color: var(--ink); font-size: 14px; }

@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld('desk', {
   setInteractive: (yes) => ipcRenderer.send('interactive', yes),
   openMenu: (friendId) => ipcRenderer.send('menu', friendId),
   hopped: (score, won) => ipcRenderer.send('hopped', score, won),
+  raced: (ms) => ipcRenderer.send('raced', ms),
+  best: (id, said) => ipcRenderer.send('best', id, said),
   did: (what) => ipcRenderer.send('did', what),
   talk: (x) => ipcRenderer.send('talk', x),
   heard: (name, text) => ipcRenderer.send('heard', name, text),

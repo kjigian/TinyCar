@@ -474,3 +474,23 @@ test('trips from the network are checked', () => {
   assert.deepEqual(Trips.clean('nope'), []);
   assert.deepEqual(loot.repair({ trips: 7, trip: 'zz', tripsDone: null }).trips, []);
 });
+
+test("a friend passing your best is news once, and only when it's really news", () => {
+  const s = fresh();
+  loot.hopped(s, 20, false);
+  loot.raced(s, 15000);
+  loot.raced(s, 16000);
+  loot.raced(s, 10); // impossible
+  assert.equal(s.stats.raceBest, 15000);
+  const say = (hop, race) => loot.friendScore(s, LUKE, { name: 'luke', hop, race }).map((b) => b.game);
+  assert.deepEqual(say(50, 0), []); // first time we've heard from him
+  assert.deepEqual(say(55, 0), []); // he was ahead already
+  loot.hopped(s, 60, false);
+  assert.deepEqual(say(61, 14000), ['hop', 'race']);
+  assert.deepEqual(say(61, 14000), []);
+  assert.deepEqual(say(3, 0), []);
+  assert.deepEqual([s.scores[LUKE].hop, s.scores[LUKE].race], [61, 14000]); // an old message doesn't undo it
+  assert.deepEqual(loot.friendScore(s, MO, null), []);
+  for (let i = 0; i < 60; i++) loot.friendScore(s, `friend${1000 + i}`, { hop: 5 });
+  assert.ok(Object.keys(s.scores).length <= 40);
+});

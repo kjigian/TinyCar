@@ -79,6 +79,8 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
   or better. The first is 100 miles, the fifth and later ones 1,000
 - **Race:** click the panel to shift while the bar is in the green. Last place wears the cone for
   10 minutes. Racing alone puts you up against Toad
+- **Best scores:** friends' Frog Hop and race bests sit next to yours in the garage. When someone passes one of yours, your
+  car tells you, and a click plays that game right away. Racing alone also puts you up against a friend's best run
 - **Frog Hop:** the drivers get out and stand in the road. Click to hop over the traffic, hold to hop higher,
   click in the air to drop. Once you're out, you drive your own car at whoever's left: click high to fly it,
   low to drive it. Last one in wins and wears the crown, and everyone clicks to go again. It works alone too,

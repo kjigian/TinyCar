@@ -2,8 +2,8 @@
 // a password for each other. From then on each app waits at its own address and knocks on the others', so
 // friends can see who's around and drive over without typing a code.
 class Pals {
-  constructor({ onChange, onArrive, onHost, onGo }) {
-    Object.assign(this, { onChange, onArrive, onHost, onGo });
+  constructor({ onChange, onArrive, onHost, onGo, onBest }) {
+    Object.assign(this, { onChange, onArrive, onHost, onGo, onBest });
     this.list = []; // { id, name, address, theirs, mine }: `theirs` is the password I show them, `mine` the one they show me
     this.me = null; // { id, name, address, code, n, visible, server }
     this.peer = null;
@@ -20,7 +20,7 @@ class Pals {
   // Everything it needs to know, whenever any of it changes.
   update(me, list) {
     const moved = !this.me || ['address', 'visible'].some((k) => this.me[k] !== me[k]);
-    const said = this.me && ['name', 'code', 'n'].some((k) => this.me[k] !== me[k]);
+    const said = this.me && ['name', 'code', 'n', 'hop', 'race'].some((k) => this.me[k] !== me[k]);
     this.me = me;
     const gone = this.list.filter((f) => !list.some((x) => x.id === f.id));
     const added = list.filter((f) => !this.list.some((x) => x.id === f.id));
@@ -135,7 +135,7 @@ class Pals {
 
   // ---------- what friends tell each other ----------
   status() {
-    return { t: 'status', name: this.me.name, code: this.me.code, n: this.me.n };
+    return { t: 'status', name: this.me.name, code: this.me.code, n: this.me.n, hop: this.me.hop, race: this.me.race };
   }
 
   tell(id, msg) {
@@ -153,6 +153,8 @@ class Pals {
       const code = Items.cleanCode(raw.code);
       this.seen.set(id, { name: Items.cleanName(raw.name) || 'FROG', code: code.length === 6 ? code : null, n: Number.isInteger(raw.n) ? clamp(raw.n, 1, Convoy.MAX) : 1 });
       if (this.wanting && this.wanting.id === id && code.length === 6) this.go(code);
+      const n = (x) => (Number.isInteger(x) && x > 0 ? x : 0);
+      if (n(raw.hop) || n(raw.race)) this.onBest(id, { name: raw.name, hop: n(raw.hop), race: n(raw.race) });
       this.onChange();
     } else if (raw.t === 'host') {
       // They want to join, and there's nothing here to join yet. If we both asked at once, one of us starts it.

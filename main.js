@@ -333,6 +333,7 @@ function showGarageState() {
     convoyCode: save.convoyCode,
     pals,
     playerId: save.playerId,
+    scores: save.scores,
     trip: loot.onTrip(save),
     tripsDone: Object.values(save.tripsDone),
     visible: save.visible,
@@ -589,6 +590,17 @@ function listen() {
   ipcMain.on('hopped', (_e, score, won) => {
     loot.hopped(save, score, !!won);
     deliver([]);
+  });
+  ipcMain.on('raced', (_e, ms) => {
+    loot.raced(save, ms);
+    changed();
+  });
+  ipcMain.on('best', (_e, id, said) => {
+    if (!/^[a-z0-9]{8,32}$/.test(String(id)) || id === save.playerId) return;
+    const before = JSON.stringify(save.scores[id]);
+    const beaten = loot.friendScore(save, id, said);
+    if (beaten.length) act('beaten', beaten[0]);
+    if (JSON.stringify(save.scores[id]) !== before) changed();
   });
   ipcMain.on('talk', (_e, x) => openTalk(x));
   ipcMain.on('talk-ready', showTalkState);
