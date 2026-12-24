@@ -9,7 +9,13 @@ const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const LUCKY_AFTER = 24; // this many crates without an epic or better, and the next one has one
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
-const DROPPABLE = Object.values(Items.ITEMS).filter((i) => Items.RARITY[i.rarity].weight > 0);
+const SEASON_SHARE = 0.35; // of the parts in a tier while a season is on
+const DROPS = Object.values(Items.ITEMS).filter((i) => Items.RARITY[i.rarity].weight > 0);
+// What can turn up on a given day: everything, minus the parts whose season isn't on.
+function droppable(now = new Date()) {
+  const season = Items.seasonOn(now);
+  return DROPS.filter((i) => !i.season || (season && i.season === season.id));
+}
 
 const isStarter = (id) => Items.ITEMS[id].rarity === 'starter';
 const count = (save, id) => (isStarter(id) ? 1 : save.owned[id] || 0);
@@ -64,12 +70,17 @@ function grant(save, id) {
   return drop;
 }
 
-function roll(rand = Math.random, pool = DROPPABLE) {
+function roll(rand = Math.random, pool = droppable()) {
   const tiers = [...new Set(pool.map((i) => i.rarity))];
   const total = tiers.reduce((n, t) => n + Items.RARITY[t].weight, 0);
   let r = rand() * total;
   const tier = tiers.find((t) => (r -= Items.RARITY[t].weight) < 0) || tiers[tiers.length - 1];
-  const items = pool.filter((i) => i.rarity === tier);
+  let items = pool.filter((i) => i.rarity === tier);
+  const festive = items.filter((i) => i.season);
+  if (festive.length) {
+    items = items.filter((i) => !i.season);
+    if (!items.length || rand() < SEASON_SHARE) return pick(festive, rand).id;
+  }
   const inSets = items.filter((i) => i.style);
   const others = items.filter((i) => !i.style);
   if (!SET_SHARE[tier] || !inSets.length || !others.length) return pick(items, rand).id;
@@ -77,13 +88,14 @@ function roll(rand = Math.random, pool = DROPPABLE) {
 }
 
 // Adds distance and returns any drops it earned.
-function drive(save, miles, rand = Math.random) {
+function drive(save, miles, rand = Math.random, now = new Date()) {
   const drops = [];
+  const pool = droppable(now);
   save.miles += miles;
   while (save.miles >= save.nextDrop) {
     save.nextDrop += DROP_EVERY;
     const lucky = save.dry >= LUCKY_AFTER;
-    const id = roll(rand, lucky ? DROPPABLE.filter((i) => Items.isBig(i.id)) : DROPPABLE);
+    const id = roll(rand, lucky ? pool.filter((i) => Items.isBig(i.id)) : pool);
     save.dry = Items.isBig(id) ? 0 : save.dry + 1;
     drops.push(grant(save, id));
   }
@@ -95,7 +107,7 @@ function nextForSet(save) {
   const open = Items.STYLES.map(({ id }) => ({ id, ...Items.setProgress(save.owned, id) })).filter((s) => !s.done);
   if (!open.length) return [];
   const { id, have } = open.sort((a, b) => b.have.length - a.have.length)[0];
-  return DROPPABLE.filter((i) => i.style === id && !have.includes(i.slot));
+  return DROPS.filter((i) => i.style === id && !have.includes(i.slot));
 }
 
 // Swaps three spare parts for one you don't have yet (or a random one if you have them all).
@@ -105,10 +117,22 @@ function trade(save, rand = Math.random) {
     const most = Object.keys(save.owned).sort((a, b) => extras(save, b) - extras(save, a))[0];
     save.owned[most] -= 1;
   }
-  const missing = DROPPABLE.filter((i) => !save.owned[i.id]);
+  const pool = droppable();
+  const missing = pool.filter((i) => !save.owned[i.id]);
   const needed = nextForSet(save);
   if (needed.length && rand() < SET_HELP) return grant(save, roll(rand, needed));
-  return grant(save, roll(rand, missing.length ? missing : DROPPABLE));
+  return grant(save, roll(rand, missing.length ? missing : pool));
+}
+
+// While a season is on, the first drive of each day brings a present: a seasonal part you don't have yet.
+function present(save, rand = Math.random, now = new Date()) {
+  const season = Items.seasonOn(now);
+  const day = now.toDateString();
+  if (!season || save.presentDay === day) return [];
+  save.presentDay = day;
+  const all = DROPS.filter((i) => i.season === season.id);
+  const missing = all.filter((i) => !save.owned[i.id]);
+  return [{ ...grant(save, roll(rand, missing.length ? missing : all)), present: true }];
 }
 
 function giveAway(save, id) {
@@ -148,6 +172,6 @@ function equip(save, slot, id) {
 }
 
 module.exports = {
-  DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, drive, trade, giveAway, souvenir, equip, extras,
+  DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

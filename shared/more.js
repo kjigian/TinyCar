@@ -4,9 +4,9 @@
   else root.MoreItems = make();
 })(typeof self !== 'undefined' ? self : this, () => {
   const out = [];
-  const add = (slot, rarity, lines) => lines.trim().split('\n').forEach((line) => {
+  const add = (slot, rarity, lines, season) => lines.trim().split('\n').forEach((line) => {
     const [id, name, note] = line.trim().split(' | ');
-    out.push([`${slot}.${id}`, name, rarity, note]);
+    out.push([`${slot}.${id}`, name, rarity, note, season]);
   });
 
   add('body', 'common', `
@@ -485,6 +485,60 @@
     attackname | Attack Name | You have to shout it or it doesn't work.
     transform | Transformation | The bad guys politely wait.
   `);
+
+  // ---------- winter holidays (renderer/more-winter.js) ----------
+  add('body', 'common', `
+    firtree | Fir Tree | Needles in the carpet until June.
+    snowplow | Snowplow | Clears a path, mostly onto other people.
+    giftsack | Sack of Presents | Has a small hole in it.
+  `, 'winter');
+  add('body', 'uncommon', `
+    gingerbread | Gingerbread House | Nibbled at the back.
+  `, 'winter');
+  add('body', 'rare', `
+    reindeer | Reindeer | Practicing for the big night.
+  `, 'winter');
+  add('wheels', 'common', `
+    baubles | Baubles | Off the tree and onto the road.
+  `, 'winter');
+  add('wheels', 'uncommon', `
+    wreath | Wreaths | Four doors are missing theirs.
+  `, 'winter');
+  add('topper', 'common', `
+    fluffyhat | Fluffy Red Hat | Everyone in the office has one.
+    mistletoe | Mistletoe | Park carefully.
+  `, 'winter');
+  add('topper', 'uncommon', `
+    treestar | Tree Star | Always slightly crooked.
+  `, 'winter');
+  add('topper', 'rare', `
+    stringlights | String of Lights | One bulb is out. Nobody knows which.
+  `, 'winter');
+  add('exhaust', 'common', `
+    fireplace | Fireplace | Someone may drop in.
+  `, 'winter');
+  add('exhaust', 'uncommon', `
+    giftlauncher | Gift Launcher | Next-second delivery.
+  `, 'winter');
+  add('horn', 'common', `
+    jingle | Jingle Bells | Shake twice.
+  `, 'winter');
+  add('horn', 'uncommon', `
+    hoho | Ho Ho Ho | Louder than it is jolly.
+  `, 'winter');
+  add('horn', 'rare', `
+    carol | Carolers | They will not leave until you clap.
+  `, 'winter');
+  add('trail', 'common', `
+    candycanes | Candy Canes | Sticky by January.
+    sleightracks | Sleigh Tracks | They stop suddenly, on a roof.
+  `, 'winter');
+  add('trail', 'uncommon', `
+    parcels | Dropped Parcels | Fragile. Oh well.
+  `, 'winter');
+  add('trail', 'rare', `
+    toysoldiers | Toy Soldiers | In step since 1903.
+  `, 'winter');
 
   return out;
 });

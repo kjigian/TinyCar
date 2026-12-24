@@ -8,6 +8,7 @@
   };
 
   let state = null;
+  const season = Items.seasonOn(new Date());
   let picked = null;
   let builtFor = '';
 
@@ -129,11 +130,11 @@
   function listParts() {
     if (!state) return;
     const show = $('show').value;
-    const items = inSlot(open).filter((i) => show === 'all' || (show === 'have' ? has(i.id) : show === 'need' ? !has(i.id) : state.fresh.includes(i.id) || i.id === picked));
+    const items = inSlot(open).filter((i) => show === 'all' || (show === 'have' ? has(i.id) : show === 'need' ? !has(i.id) : show === 'season' ? season && i.season === season.id : state.fresh.includes(i.id) || i.id === picked));
     const key = items.map((i) => i.id).join();
     if (key === listed) return;
     listed = key;
-    $('parts').replaceChildren(...(items.length ? items.map((i) => buttons[i.id]) : [el('p', { className: 'empty', textContent: { have: 'Nothing found here yet. Keep driving.', need: 'You have every one of these.', new: 'Nothing new here since you last looked.' }[show] })]));
+    $('parts').replaceChildren(...(items.length ? items.map((i) => buttons[i.id]) : [el('p', { className: 'empty', textContent: { have: 'Nothing found here yet. Keep driving.', need: 'You have every one of these.', new: 'Nothing new here since you last looked.', season: 'No holiday parts of this kind.' }[show] })]));
   }
 
   function choose(item) {
@@ -229,10 +230,12 @@
       const { have, total, done } = Items.setProgress(state.owned, item.style);
       $('itemNote').append(el('small', { textContent: `${Items.STYLES.find((s) => s.id === item.style).name} set: ${done ? 'complete' : `${have.length} of ${total}`}` }));
     }
+    const itsSeason = item.season && Items.SEASONS.find((s) => s.id === item.season);
+    if (itsSeason) $('itemNote').append(el('small', { textContent: `${itsSeason.name}: only drops ${itsSeason.when}` }));
     const acts = $('itemActs');
     acts.replaceChildren();
     if (!has(item.id)) {
-      acts.append(item.rarity === 'souvenir' ? 'Not found yet. Visit a friend to get one.' : Items.isBig(item.id) ? 'Not found yet. It has its own move when you honk.' : 'Not found yet. Keep driving.');
+      acts.append(itsSeason && itsSeason !== season ? `Not found yet. It comes back on ${itsSeason.when.split(' to ')[0]}.` : item.rarity === 'souvenir' ? 'Not found yet. Visit a friend to get one.' : Items.isBig(item.id) ? 'Not found yet. It has its own move when you honk.' : 'Not found yet. Keep driving.');
       return;
     }
     if (Items.isBig(item.id) && state.look[item.slot] === item.id) {
@@ -301,6 +304,13 @@
   function renderRest() {
     const all = Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter');
     $('foundTitle').textContent = `Parts found: ${all.filter((i) => has(i.id)).length} of ${all.length}`;
+    if (season) {
+      const its = all.filter((i) => i.season === season.id);
+      $('season').hidden = false;
+      $('season').replaceChildren(el('h2', { textContent: `${season.name}: ${its.filter((i) => has(i.id)).length} of ${its.length}` }), el('p', { className: 'small', textContent: `Drive every day until ${season.until} for a present. Crates have holiday parts too. What you find is yours to keep.` }));
+      $('seasonOption').hidden = false;
+      $('seasonOption').textContent = 'Holiday parts';
+    }
     $('odds').replaceChildren(
       ...ORDER.filter((r) => r !== 'starter').map((r) => {
         const { name, weight } = Items.RARITY[r];

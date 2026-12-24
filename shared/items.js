@@ -24,6 +24,16 @@
     souvenir: { name: 'Souvenir', weight: 0, color: '#c22f3d' },
   };
 
+  // Parts with a season only turn up between these dates (month-day, both included), every year.
+  const SEASONS = [
+    { id: 'winter', name: 'Winter holidays', from: '12-01', to: '01-06', when: 'December 1 to January 6', until: 'January 6' },
+  ];
+  // The season on a given day, if there is one.
+  function seasonOn(date) {
+    const day = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    return SEASONS.find(({ from, to }) => (from <= to ? day >= from && day <= to : day >= from || day <= to)) || null;
+  }
+
   // Art styles. One part for every slot makes a set: any body in the style, plus its own wheels,
   // topper, exhaust, horn and trail. A full set unlocks the scenery behind the bodies you own.
   const STYLES = [
@@ -278,8 +288,8 @@
   ];
 
   const ITEMS = {};
-  for (const [id, name, rarity, note] of list) {
-    ITEMS[id] = { id, slot: id.split('.')[0], name, rarity, note, style: styleOf(id) };
+  for (const [id, name, rarity, note, season = null] of list) {
+    ITEMS[id] = { id, slot: id.split('.')[0], name, rarity, note, style: styleOf(id), season };
   }
 
   const STARTER = {
@@ -322,6 +332,7 @@
     { id: 'winter', name: 'Snow Day', parts: ['body.igloo', 'exhaust.snow'], note: 'A blizzard for one.' },
     { id: 'farm', name: 'Up With the Sun', parts: ['body.tractor', 'horn.rooster'], note: 'Hay goes everywhere.' },
     { id: 'recital', name: 'Opening Night', parts: ['body.piano', 'horn.opera'], note: 'The music gets out of hand.' },
+    { id: 'sleighride', name: 'Sleigh Ride', parts: ['body.sleigh', 'horn.jingle'], note: 'Honk for takeoff. Briefly.' },
     { id: 'finale', name: 'Season Finale', parts: ['topper.finalform', 'exhaust.aura'], note: 'Twice the aura. Honk to use all of it.' },
     { id: 'festival', name: 'Summer Festival', parts: ['topper.foxmask', 'exhaust.fireworks'], note: 'Honk for the whole display.' },
     { id: 'ducks', name: 'Mother Found', parts: ['topper.duck', 'trail.ducklings'], note: 'Everyone answers at once.' },
@@ -366,5 +377,5 @@
       .slice(0, 6);
   }
 
-  return { SLOTS, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
+  return { SLOTS, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
 });

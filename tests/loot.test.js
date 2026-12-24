@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const loot = require('../loot');
 const Items = require('../shared/items');
+const JUNE = new Date(2026, 5, 1); // nothing seasonal
 const fresh = (extra) => loot.repair({ ...extra });
 
 test('first crate after a mile, then every 8', () => {
@@ -20,7 +21,7 @@ test('a save from the first version keeps its miles and gets no backlog of crate
 test('drops never include starters or souvenirs, and rarities roughly match their weights', () => {
   const seen = {};
   for (let i = 0; i < 40000; i++) {
-    const { rarity } = Items.ITEMS[loot.roll()];
+    const { rarity } = Items.ITEMS[loot.roll(Math.random, loot.droppable(JUNE))];
     seen[rarity] = (seen[rarity] || 0) + 1;
   }
   assert.deepEqual(Object.keys(seen).sort(), ['common', 'epic', 'legendary', 'rare', 'uncommon']);
@@ -63,8 +64,8 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('628 parts to find, and never more than 24 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 628);
+test('648 parts to find, and never more than 24 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 648);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;
@@ -156,7 +157,7 @@ test('each tier has more parts than the one above it, and set parts turn up more
   let sets = 0;
   let commons = 0;
   for (let i = 0; i < 40000; i++) {
-    const item = Items.ITEMS[loot.roll()];
+    const item = Items.ITEMS[loot.roll(Math.random, loot.droppable(JUNE))];
     if (item.rarity !== 'common') continue;
     commons += 1;
     if (item.style) sets += 1;
@@ -173,4 +174,37 @@ test('every part has its own name in its slot, a note, and an id that is used on
   assert.strictEqual(new Set(ids).size, ids.length);
   assert.strictEqual(ids.length, all.length);
   for (const i of all) assert.ok(i.note && i.name && !/undefined/.test(i.note), i.id);
+});
+
+test('the winter season runs from December 1 to January 6, every year', () => {
+  const on = (y, m, d) => (Items.seasonOn(new Date(y, m - 1, d)) || {}).id;
+  for (const day of [[2026, 12, 1], [2026, 12, 25], [2027, 1, 1], [2027, 1, 6], [2030, 12, 31]]) assert.equal(on(...day), 'winter', day.join());
+  for (const day of [[2026, 11, 30], [2027, 1, 7], [2027, 7, 4]]) assert.equal(on(...day), undefined, day.join());
+});
+test('holiday parts drop only in season, and never change the odds of a tier', () => {
+  const december = new Date(2026, 11, 24);
+  assert.ok(loot.droppable(JUNE).every((i) => !i.season));
+  let festive = 0;
+  let commons = 0;
+  for (let i = 0; i < 30000; i++) {
+    const item = Items.ITEMS[loot.roll(Math.random, loot.droppable(december))];
+    if (item.season) festive += 1;
+    if (item.rarity === 'common') commons += 1;
+  }
+  assert.ok(Math.abs(commons / 30000 - 0.49) < 0.015);
+  assert.ok(festive / 30000 > 0.28 && festive / 30000 < 0.36, `${festive / 30000}`);
+});
+test('one present a day in season, never a repeat until you have them all, and yours to keep', () => {
+  const s = fresh();
+  assert.deepEqual(loot.present(s, Math.random, JUNE), []);
+  const got = [];
+  for (let d = 1; d <= 20; d++) {
+    const [drop] = loot.present(s, Math.random, new Date(2026, 11, d));
+    assert.ok(drop.isNew && drop.present);
+    got.push(drop.item);
+    assert.deepEqual(loot.present(s, Math.random, new Date(2026, 11, d)), []);
+  }
+  assert.equal(new Set(got).size, 20);
+  assert.equal(loot.present(s, Math.random, new Date(2026, 11, 21))[0].isNew, false);
+  assert.ok(loot.equip(loot.repair(s), 'body', 'body.reindeer'));
 });

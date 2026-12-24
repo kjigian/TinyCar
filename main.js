@@ -328,7 +328,7 @@ function listen() {
     if (tray) tray.popUpContextMenu(friend ? Menu.buildFromTemplate(friendItems(friend)) : buildMenu());
   });
   ipcMain.on('drove', (_e, miles) => {
-    if (Number.isFinite(miles) && miles > 0 && miles < 1) deliver(loot.drive(save, miles));
+    if (Number.isFinite(miles) && miles > 0 && miles < 1) deliver([...loot.present(save), ...loot.drive(save, miles)]);
   });
   ipcMain.on('convoy', (_e, status) => {
     convoy = status;

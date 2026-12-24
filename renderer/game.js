@@ -65,6 +65,10 @@
       });
     }
     if (car.combos.has('party')) world.confetti(car.cx, car.y + car.h, 30);
+    if (car.combos.has('sleighride')) {
+      car.hop(620);
+      world.burst(car.cx, car.y + 6, 30, () => ({ vx: (Math.random() - 0.5) * 340, vy: 40 + Math.random() * 160, fall: 110, life: 1.7, art: Math.random() < 0.3 ? Parts.ART.bigflake : Parts.ART.flake, front: true }));
+    }
     if (car.combos.has('finale')) {
       world.burst(car.cx, car.y + car.h * 0.5, 44, (i) => ({ vx: Math.cos(i / 7) * (160 + i * 5), vy: Math.abs(Math.sin(i / 7)) * (160 + i * 5), size: 4, grow: -3, life: 0.9, color: any(['#59e3ff', '#f48fb8', '#ffffff', '#8a63d2']), front: true }));
     }
@@ -459,7 +463,7 @@
         return;
       }
       honk(mine, true);
-      if (!showOff() && !mine.airborne && !mine.move) mine.hop(280);
+      if (!showOff() && !mine.airborne && !mine.move && !mine.combos.has('sleighride')) mine.hop(280);
       return;
     }
     mine.lifted = false;

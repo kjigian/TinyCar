@@ -15,16 +15,23 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
-- **Garage:** 628 parts to find, 21 combos, 5 sets, and 3 spares trade for a part you don't have
+- **Garage:** 648 parts to find, 22 combos, 5 sets, and 3 spares trade for a part you don't have
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 49% | 258 |
-| Uncommon | 29% | 198 |
-| Rare | 15% | 130 |
+| Common | 49% | 268 |
+| Uncommon | 29% | 204 |
+| Rare | 15% | 134 |
 | Epic | 5% | 21 |
 | Legendary | 2% | 16 |
 | Souvenir | visits only | 5 |
+
+### Seasons
+
+Twenty of the parts are winter holiday parts. They only drop from December 1 to January 6, and what you
+find stays yours. While a season is on, the first drive of each day also brings a present with a seasonal
+part you don't have yet. Dates are in `SEASONS` in `shared/items.js`; to add a season, add its dates there and
+its parts to `shared/more.js` with the season's id.
 
 ### Sets and backgrounds
 
@@ -93,7 +100,7 @@ every friend's computer.
 | `input.js` | "Was there any input?" and the fullscreen check |
 | `renderer/sprites.js` | Pixel art |
 | `renderer/parts.js` | The first everyday parts: their pictures and the small things they do |
-| `renderer/more.js`, `renderer/more-*.js` | The other 404, one file per kind of part, and the tools they're drawn with |
+| `renderer/more.js`, `renderer/more-*.js` | The other 424, one file per kind of part, and the tools they're drawn with |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |
 | `renderer/moreskins.js`, `renderer/skins3.js`, `renderer/skins4.js` | The other thirty bodies, with their scenery |

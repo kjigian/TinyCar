@@ -142,7 +142,8 @@ class Crates {
       this.rays(size, a, b, mid, y + 7 * unit, unit, opening ? 0.9 : 0.5);
     }
     if (crate.state === 'falling' && crate.rarity !== 'legendary') world.stamp(Sprites.chute, x - 3 * unit, y - 15 * unit);
-    world.stamp(Sprites.crate(crate.rarity, world.time), x, y);
+    world.stamp(crate.present ? More.present() : Sprites.crate(crate.rarity, world.time), x, y);
+    if (crate.present && !opening) world.tag("TODAY'S PRESENT", crate.x + 8 * S, crate.y + (crate.state === 'falling' ? 33 : 19) * S, '#c22f3d', '#ffffff');
     if (opening && k > 0.35) {
       // Light getting out through the cracks.
       g.fillStyle = '#ffffff';
@@ -150,7 +151,7 @@ class Crates {
       if (k > 0.6) g.fillRect(x + 5 * unit, y + 2 * unit, unit, Math.round(11 * k) * unit);
       if (k > 0.8) g.fillRect(x + 11 * unit, y + 3 * unit, unit, Math.round(10 * k) * unit);
     }
-    if (crate.state === 'down' && Items.isBig(crate.item)) {
+    if (crate.state === 'down' && !crate.present && Items.isBig(crate.item)) {
       world.tag('?', crate.x + 8 * S, crate.y + (18 + Math.round(Math.abs(Math.sin(world.time * 4)) * 3)) * S, a, Sprites.INK);
     }
   }
