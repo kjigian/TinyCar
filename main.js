@@ -484,23 +484,15 @@ function refreshMenu() {
 const isItem = (id) => typeof id === 'string' && Object.hasOwn(Items.ITEMS, id);
 
 function listen() {
-  let interactive = false;
-  ipcMain.on('interactive', (_e, yes) => {
-    interactive = yes;
-    if (win) win.setIgnoreMouseEvents(!yes);
-    if (sky) sky.setIgnoreMouseEvents(!(yes && sky.isVisible()));
-  });
+  // Only the strip ever takes the mouse. The tall window is for looking at: once it has been clicked, Windows
+  // stops passing clicks to the strip, and the car can't be picked up again until a restart.
+  ipcMain.on('interactive', (_e, yes) => win && win.setIgnoreMouseEvents(!yes));
   ipcMain.on('sky', (_e, open) => {
     if (!win || !sky) return;
-    if (!open || !win.isVisible()) {
-      sky.setIgnoreMouseEvents(true);
-      sky.hide();
-      return;
-    }
+    if (!open || !win.isVisible()) return sky.hide();
     const bounds = skyBounds();
     sky.setBounds(bounds);
     sky.showInactive();
-    sky.setIgnoreMouseEvents(!interactive); // while you're holding the car, this window hears about it too
     win.webContents.send('sky', bounds.height);
   });
   ipcMain.on('menu', (_e, friendId, x) => {

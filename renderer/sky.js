@@ -11,7 +11,7 @@ class Sky {
   }
 
   // Makes the window ahead of time, hidden, the first time the mouse is over the car.
-  prepare(listen) {
+  prepare() {
     if (this.page && !this.page.closed) return;
     this.page = window.open('about:blank', 'sky');
     if (!this.page) return;
@@ -22,8 +22,6 @@ class Sky {
     this.cv.style.display = 'block';
     doc.body.append(this.cv);
     this.g = this.cv.getContext('2d');
-    // Its mouse positions count from the top of the monitor. Everything else counts from the top of the strip.
-    listen(this.cv, () => this.height - this.world.H);
   }
 
   open() {

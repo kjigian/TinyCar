@@ -94,10 +94,9 @@ async function run({ strip, sky, garage, talk, menu, input }) {
       held = true;
       mouse(win, 'mouseMove', car.x, car.y - 40);
       await wait(400);
-      const extra = sky() ? sky().getBounds().height - b.height : 0; // it starts higher up
       for (let i = 1; i <= 20; i++) {
-        last = [car.x, car.y + extra - 40 - (i / 20) * (workArea.height - 240)];
-        mouse(sky(), 'mouseMove', ...last);
+        last = [car.x, car.y - 40 - (i / 20) * (workArea.height - 240)];
+        mouse(win, 'mouseMove', ...last);
         await wait(40);
       }
       await wait(400);
@@ -117,7 +116,7 @@ async function run({ strip, sky, garage, talk, menu, input }) {
     if (real) {
       fs.writeFileSync(`${report}.seen`, 'yes');
       for (let i = 0; i < 100 && !there('dropped'); i++) await wait(100);
-    } else mouse(sky(), 'mouseUp', ...last);
+    } else mouse(win, 'mouseUp', ...last);
     await wait(5000);
     facts.landed = await where();
     expect(facts.landed.up < 5 && !facts.landed.sky, 'the car did not come back down');

@@ -87,7 +87,7 @@
   const mud = new Mud({
     world,
     open: () => {
-      sky.prepare(listen);
+      sky.prepare();
       sky.open();
     },
   });
@@ -463,7 +463,7 @@
     const y = heightOf(car, t);
     car.goal = prefs.quiet ? 0 : y; // what the tall window goes by
     if (car.goal > world.H - car.h) {
-      sky.prepare(listen);
+      sky.prepare();
       sky.open();
     }
     car.y += (Math.min(y, (world.sky || world.H) - car.h) - car.y) * Math.min(1, dt * 16);
@@ -781,14 +781,13 @@
     while (held.trail.length > 2 && now - held.trail[0].t > 100) held.trail.shift();
   }
 
-  // The strip and the tall window both take the mouse. `extra` is how much higher that one starts.
-  function listen(on, extra) {
-    const at = (e) => [e.clientX, e.clientY - extra()];
+  // While the car is held, the mouse belongs to the strip wherever it goes.
+  function listen() {
+    const at = (e) => [e.clientX, e.clientY];
     // Another program can take the mouse away in the middle of a drag, and then the canvas never hears the button
-    // come up. So the whole window listens, and a mouse moving with no button down means it was let go.
-    const page = on.ownerDocument.defaultView;
+    // come up. So the whole page listens, and a mouse moving with no button down means it was let go.
     let loose = 0;
-    on.addEventListener('pointerdown', (e) => {
+    cv.addEventListener('pointerdown', (e) => {
       const [x, y] = at(e);
       if (e.button === 1) {
         const over = under(x, y);
@@ -809,18 +808,18 @@
       }
       if (over.kind === 'sign') return comeHome(false);
       if (over.kind === 'friend') return poke('bump', over.car.id);
-      on.setPointerCapture(e.pointerId);
+      cv.setPointerCapture(e.pointerId);
       held = { dx: x - mine.x, dy: world.H - y - mine.y, startX: x, startY: y, trail: [] };
     });
 
-    page.addEventListener('pointermove', (e) => {
+    window.addEventListener('pointermove', (e) => {
       loose = held && !(e.buttons & 1) ? loose + 1 : 0;
       if (loose > 2) letGo();
       drag(...at(e));
     });
-    page.addEventListener('pointerup', (e) => e.button === 0 && letGo());
-    page.addEventListener('pointercancel', letGo);
-    on.addEventListener('contextmenu', (e) => {
+    window.addEventListener('pointerup', (e) => e.button === 0 && letGo());
+    window.addEventListener('pointercancel', letGo);
+    cv.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const over = under(...at(e));
       if (!over) return;
@@ -828,7 +827,7 @@
       else desk.openMenu(null, at(e)[0]);
     });
   }
-  listen(cv, () => 0);
+  listen();
 
   // ---------- simulation ----------
   function step(dt) {
@@ -987,10 +986,10 @@
     if (!!over !== interactive) {
       interactive = !!over;
       desk.setInteractive(interactive);
-      if (interactive && over.kind === 'mine') sky.prepare(listen);
+      if (interactive && over.kind === 'mine') sky.prepare();
     }
     const cursor = !over ? 'default' : over.kind === 'mine' ? (mine.lifted ? 'grabbing' : 'grab') : 'pointer';
-    for (const c of [cv, sky.cv]) if (c) c.style.cursor = cursor;
+    cv.style.cursor = cursor;
     if (unsaved > 0.05) {
       desk.drove(unsaved);
       prefs.miles += unsaved;

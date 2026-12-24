@@ -94,7 +94,7 @@ Write-Host "Ctrl+Alt+C opened the menu: $menuOpened, and closed it: $menuClosed"
 Set-Content "$report.looked" 'yes'
 
 # Drag the car to the top of the screen with the real mouse, and let go.
-function Car { $at = (Get-Content "$report.car" -Raw).Trim() -split ' '; if ($at.Count -eq 3) { ,([int[]]$at) } else { Start-Sleep -Milliseconds 20; Car } }
+function Car { $at = "$(Get-Content "$report.car" -Raw -ErrorAction SilentlyContinue)".Trim() -split ' '; if ($at.Count -eq 3) { ,([int[]]$at) } else { Start-Sleep -Milliseconds 20; Car } }
 $clock = [Diagnostics.Stopwatch]::StartNew()
 while (-not (Test-Path "$report.car") -and $clock.Elapsed.TotalSeconds -lt 40) { Start-Sleep -Milliseconds 100 }
 $screenWidth = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width
@@ -153,6 +153,10 @@ Write-Host "Menu closed: $(-not [Win.Input]::Exists('Tiny Car menu'))"
   1..40 | ForEach-Object { $null = [Win.Input]::SetCursorPos($car[0], [int]($car[1] + (100 - $car[1]) * $_ / 40)); Start-Sleep -Milliseconds 25 }
   Start-Sleep -Milliseconds 500
   [Win.Input]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+  # Click it on its way down as well. That once left the car deaf to clicks until a restart.
+  $null = [Win.Input]::SetCursorPos(5, 5); Start-Sleep -Milliseconds 150
+  1..5 | ForEach-Object { $c = Car; $null = [Win.Input]::SetCursorPos($c[0], $c[1] + 20); Start-Sleep -Milliseconds 25 }
+  [Win.Input]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Win.Input]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
   $null = [Win.Input]::SetCursorPos(5, 5)
   Start-Sleep -Seconds 5
 }
