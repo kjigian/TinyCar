@@ -277,7 +277,7 @@ class Convoy {
       case 'poke':
         return to.to && ['bump', 'peel', 'steal', ...Pranks.KINDS].includes(m.kind) ? { t: 'poke', kind: m.kind, ...to } : null;
       case 'best':
-        return { t: 'best', hop: Math.floor(num(m.hop, 0, 9999)), race: Math.floor(num(m.race, 0, 60000)) };
+        return { t: 'best', hop: Math.floor(num(m.hop, 0, 9999)), race: Math.floor(num(m.race, 0, 60000)), miles: Math.floor(num(m.miles, 0, 1e6)), badges: Math.floor(num(m.badges, 0, History.BADGES.length)) };
       case 'trips':
         return { t: 'trips', list: Trips.clean(m.list) };
       case 'hat':

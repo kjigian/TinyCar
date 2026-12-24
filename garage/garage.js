@@ -247,6 +247,8 @@
   }
 
   function renderInfo() {
+    const shown = picked || state.look[open];
+    renderRecord(open === 'body' && shown);
     if (open === SCENES) return renderSceneInfo();
     if (open === DRIVER) {
       const who = Items.DRIVERS.find((d) => d.id === state.look.driver);
@@ -449,6 +451,51 @@
     }
   }
 
+  // ---------- what a car has been through ----------
+  const PINS = {
+    miles1: ['#c9834a', '..k..', '.kkk.', 'kkkkk', '.kkk.', '..k..'],
+    miles2: ['#c3c9d8', '..k..', '.kkk.', 'kkkkk', '.kkk.', '..k..'],
+    miles3: ['#ffd23f', '..k..', '.kkk.', 'kkkkk', '.kkk.', '..k..'],
+    miles4: ['#59e3ff', 'k.k.k', 'kkkkk', 'kkkkk', '.kkk.', '..k..'],
+    wins: ['#ffffff', 'k.k.k', '.k.k.', 'k.k.k', '.k.k.', 'k.k.k'],
+    hop: ['#8df0a8', '..k..', '.kkk.', 'k.k.k', '..k..', '..k..'],
+    hats: ['#ffb3a8', '.kkk.', '.kkk.', '.kkk.', 'kkkkk', '.....'],
+    trips: ['#8fd0ec', '.kkk.', 'kk.kk', '.kkk.', '..k..', '..k..'],
+  };
+  function pin(b, got) {
+    const [color, ...art] = PINS[b.id];
+    const c = Sprites.canvas(11, 11);
+    const px = Sprites.tools.painter(c);
+    [[3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 8], [3, 7]].forEach(([l, r], y) => px(got ? color : '#5d5a6a', l, y + 1, r - l + 1));
+    Sprites.tools.outlineAround(c);
+    const g = c.getContext('2d');
+    g.globalAlpha = got ? 1 : 0.35;
+    g.drawImage(Sprites.rows(...art), 3, 3);
+    c.title = `${b.name}: ${b.what}${got ? '' : ' (not yet)'}`;
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', c.title);
+    return c;
+  }
+  function renderRecord(id) {
+    const box = $('record');
+    box.hidden = !id || !has(id);
+    if (box.hidden) return;
+    const car = History.of(state.cars, id);
+    const got = History.earned(car);
+    const some = (n, one, many) => (n ? [`${n.toLocaleString('en-US')} ${n === 1 ? one : many}`] : []);
+    const line = [car.miles ? `${car.miles.toFixed(1)} miles` : 'No miles yet', ...some(car.wins, 'race won', 'races won'), ...(car.hop ? [`${car.hop} in Frog Hop`] : []), ...some(car.hats, 'hat stolen', 'hats stolen'), ...some(car.trips, 'road trip', 'road trips')].join(', ');
+    const next = History.BADGES.filter((b) => !got.includes(b)).sort((a, b) => car[b.count] / b.goal - car[a.count] / a.goal)[0];
+    box.replaceChildren(el('p', { textContent: `${line}.` }), el('div', { className: 'pins' }, ...History.BADGES.map((b) => pin(b, got.includes(b)))), el('p', { className: 'next', textContent: next ? `Next badge: ${next.name}. ${next.what}.` : 'It has every badge there is.' }));
+  }
+  function renderCars() {
+    const list = Object.entries(state.cars).filter(([, c]) => c.miles >= 1).sort((a, b) => b[1].miles - a[1].miles).slice(0, 5);
+    $('carBox').hidden = !list.length;
+    $('cars').replaceChildren(...list.map(([id, c]) => {
+      const n = History.earned(c).length;
+      return el('li', {}, el('b', { textContent: Items.ITEMS[id].name }), el('span', { textContent: `${Math.floor(c.miles).toLocaleString('en-US')} miles${n ? `, ${n} ${n === 1 ? 'badge' : 'badges'}` : ''}` }));
+    }));
+  }
+
   // ---------- your friends' best scores next to yours ----------
   function renderScores() {
     const others = Object.values(state.scores);
@@ -615,6 +662,7 @@
     renderFriends();
     renderTrip();
     renderScores();
+    renderCars();
     renderRest();
     $('uninstall').hidden = !state.canUninstall;
     if (JSON.stringify(Items.cleanLook(state.look)) !== JSON.stringify(car.look)) car.setLook(state.look);

@@ -310,6 +310,7 @@
         }
         break;
       case 'best':
+        car.record = { miles: msg.miles, badges: msg.badges };
         if (msg.hop || msg.race) desk.best(who.id, { name: who.name, look: who.look, hop: msg.hop, race: msg.race });
         break;
       case 'trips':
@@ -509,8 +510,11 @@
   setInterval(() => {
     if (!convoy || convoy.state !== 'on' || !convoy.people.size || !prefs.trips) return;
     const now = performance.now();
-    const best = JSON.stringify([prefs.hopBest, prefs.raceBest]);
-    if (best !== bestSent && send({ t: 'best', hop: prefs.hopBest, race: prefs.raceBest })) bestSent = best;
+    // Your best scores, and what this car has been through.
+    const own = History.of(prefs.cars, chosen.body);
+    const about = { hop: prefs.hopBest, race: prefs.raceBest, miles: Math.floor(own.miles), badges: History.earned(own).length };
+    const best = JSON.stringify([about.hop, about.race, about.badges, Math.floor(about.miles / 5), chosen.body]);
+    if (best !== bestSent && send({ t: 'best', ...about })) bestSent = best;
     const list = prefs.trips.filter((t) => tripSent.get(t.id) !== JSON.stringify(t));
     // Miles can wait a few seconds. A trip nobody here has heard of, or one that's over, can't.
     if (!list.length || (now - tripAt < 10000 && !list.some((t) => !tripSent.has(t.id) || Trips.done(t)))) return;
@@ -901,7 +905,8 @@
       if (!onRoad(car)) continue;
       const who = person(car.id);
       if (!car.drawNote() && who && car.hit(mx, my, 3)) {
-        world.tag(who.name, car.cx, car.y + (car.roof || car.h) + 3 * S);
+        const { miles, badges } = car.record || {};
+        world.tag(`${who.name}${miles ? `   ${miles} MI` : ''}${badges ? `   ${badges} ${badges === 1 ? 'BADGE' : 'BADGES'}` : ''}`, car.cx, car.y + (car.roof || car.h) + 3 * S);
       }
       if (car.napping) car.drawSnore();
     }
@@ -992,7 +997,7 @@
     world.S = s.size;
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, inbox: s.inbox, outbox: s.outbox, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, cars: s.cars, inbox: s.inbox, outbox: s.outbox, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     chosen = Items.cleanLook(s.look);
     const look = thief.dressed(chosen);
     if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
@@ -1040,7 +1045,15 @@
     else if (act === 'steal') person(id) && thief.steal(id, person(id).name);
     else if (['bump', 'peel', ...Pranks.KINDS].includes(act)) poke(act, id);
     else if (act === 'trip') tripNews(id);
-    else if (act === 'mail-ack') pals.tell(id, { t: 'got', id: item });
+    else if (act === 'badges') {
+      const b = History.BADGES.find((x) => x.id === id[id.length - 1]);
+      const show = () => {
+        mine.say(`NEW BADGE FOR THIS CAR: ${b.name.toUpperCase()}`, 6, '#ffd23f');
+        world.confetti(mine.cx, mine.y + mine.h, 24);
+      };
+      if (performance.now() < tripTalk) setTimeout(show, tripTalk - performance.now());
+      else show();
+    } else if (act === 'mail-ack') pals.tell(id, { t: 'got', id: item });
     else if (act === 'mail-got') pals.list.some((f) => f.id === id) && mine.say(`${pals.list.find((f) => f.id === id).name} GOT YOUR MAIL`, 3, '#8df0a8');
     else if (act === 'beaten') dare = prefs.quiet ? null : { ...id, until: 0 };
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');

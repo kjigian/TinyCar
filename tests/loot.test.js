@@ -518,3 +518,22 @@ test('mail: a gift leaves when sent, arrives once, and comes back if taken back'
   assert.equal(a.outbox.filter((m) => m.to === MO).length, 5);
   assert.equal(loot.repair(JSON.parse(JSON.stringify(a))).outbox.length, a.outbox.length);
 });
+
+test('each car keeps its own record and tells you about a badge once', () => {
+  const s = fresh({ owned: { 'body.bathtub': 1 } });
+  loot.drive(s, 26, Math.random, JUNE);
+  assert.deepEqual(loot.newBadges(s), ['miles1']);
+  assert.deepEqual(loot.newBadges(s), []);
+  loot.equip(s, 'body', 'body.bathtub');
+  loot.drive(s, 3, Math.random, JUNE);
+  for (let i = 0; i < 5; i++) loot.tally(s, 'wins');
+  loot.hopped(s, 30, false);
+  loot.hopped(s, 4, false);
+  assert.deepEqual(loot.newBadges(s), ['wins', 'hop']);
+  assert.deepEqual([s.cars['body.hatch'].miles, s.cars['body.bathtub'].miles, s.cars['body.bathtub'].hop], [26, 3, 30]);
+  assert.equal(s.miles, 29);
+  const back = loot.repair(JSON.parse(JSON.stringify(s)));
+  assert.deepEqual(back.cars, s.cars);
+  assert.deepEqual(loot.newBadges(back), []);
+  assert.deepEqual(loot.repair({ cars: { junk: { miles: 5 }, 'body.hatch': { miles: 'x', wins: -3 } }, badges: 4 }).cars, { 'body.hatch': { miles: 0, wins: 0, hop: 0, hats: 0, trips: 0 } });
+});

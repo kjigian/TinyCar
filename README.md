@@ -23,6 +23,8 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **See through:** right-click and pick "See through it for 10 seconds" when the car is in your way. Clicks go straight through it too
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
 - **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
+- **Every car has a history:** its own miles, race wins, best Frog Hop, stolen hats and road trips, and 8 badges to earn.
+  Friends see its miles and badges when they point at it
 - **Garage:** 678 parts to find, 23 combos, 5 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
@@ -130,6 +132,7 @@ every friend's computer.
 | --- | --- |
 | `shared/items.js` | Every part, its rarity, and the combos |
 | `shared/trips.js` | Group road trips: the places, and how everyone's miles are added up without a server |
+| `shared/history.js` | What each car has done, and its badges |
 | `loot.js` | Drops, trades, gifts, souvenirs |
 | `main.js` | Windows, tray menu, saving |
 | `updates.js` | Finds, downloads and installs new versions |

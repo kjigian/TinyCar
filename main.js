@@ -176,6 +176,8 @@ function deliver(drops) {
   const all = [...drops, ...prizes];
   if (all.length && win) win.webContents.send('drops', all);
   if (done.length) act('achieved', done);
+  const badges = loot.newBadges(save);
+  if (badges.length) act('badges', badges);
   changed();
 }
 
@@ -335,6 +337,7 @@ function showGarageState() {
     playerId: save.playerId,
     scores: save.scores,
     outbox: save.outbox,
+    cars: save.cars,
     trip: loot.onTrip(save),
     tripsDone: Object.values(save.tripsDone),
     visible: save.visible,

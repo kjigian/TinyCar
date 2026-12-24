@@ -3,6 +3,7 @@ const Items = require('./shared/items');
 const { EMOTES, cleanText } = require('./shared/emotes');
 const Goals = require('./shared/goals');
 const Trips = require('./shared/trips');
+const History = require('./shared/history');
 
 const FIRST_DROP = 1; // miles
 const DROP_EVERY = 8; // about 30 minutes of cruising, or 10 of steady typing
@@ -72,6 +73,8 @@ function repair(save) {
   save.outbox = mail(save.outbox, (m) => typeof m.to === 'string' && { to: m.to });
   save.inbox = mail(save.inbox, (m) => typeof m.from === 'string' && { from: m.from, name: Items.cleanName(m.name) || 'FROG' });
   save.mailSeen = (Array.isArray(save.mailSeen) ? save.mailSeen : []).filter((id) => typeof id === 'string').slice(-300);
+  save.cars = Object.fromEntries(Object.entries(save.cars && typeof save.cars === 'object' ? save.cars : {}).filter(([id]) => Object.hasOwn(Items.ITEMS, id) && Items.ITEMS[id].slot === 'body').map(([id, c]) => [id, History.clean(c)])); // what each car has done
+  save.badges = Object.fromEntries(Object.keys(save.cars).map((id) => [id, save.badges && Array.isArray(save.badges[id]) ? save.badges[id].filter((b) => History.BADGES.some((x) => x.id === b)) : []])); // the ones you've been told about
   save.trips = Trips.clean(save.trips);
   if (!save.trips.some((t) => t.id === save.trip)) save.trip = null; // the one you're on
   save.tripSeen = save.tripSeen && Number.isInteger(save.tripSeen.legs) ? save.tripSeen : null; // the last stop you heard about
@@ -125,6 +128,7 @@ function drive(save, miles, rand = Math.random, now = new Date()) {
   const drops = [];
   const pool = droppable(now);
   save.miles += miles;
+  carDid(save, 'miles', miles);
   while (save.miles >= save.nextDrop) {
     save.nextDrop += DROP_EVERY;
     const lucky = save.dry >= LUCKY_AFTER;
@@ -162,10 +166,29 @@ function trade(save, rand = Math.random) {
 // ---------- achievements ----------
 function tally(save, stat, n = 1) {
   if (STATS.includes(stat)) save.stats[stat] += n;
+  if (stat !== 'hop' && History.KEPT.includes(stat)) carDid(save, stat, n);
+}
+// Goes on the record of the car you're in.
+function carDid(save, what, n) {
+  const { body } = save.look;
+  const car = History.of(save.cars, body);
+  car[what] = what === 'hop' ? Math.max(car.hop, n) : car[what] + n;
+  save.cars[body] = car;
+}
+// Badges the car you're in has earned since this was last asked.
+function newBadges(save) {
+  const { body } = save.look;
+  const now = History.earned(History.of(save.cars, body)).map((b) => b.id);
+  const known = save.badges[body] || [];
+  if (now.length > known.length) save.badges[body] = now;
+  return now.filter((id) => !known.includes(id));
 }
 // After a round of Frog Hop: how many cars you cleared, and whether you beat your friends.
 function hopped(save, score, won) {
-  if (Number.isInteger(score) && score >= 0 && score < 10000) save.stats.hopBest = Math.max(save.stats.hopBest, score);
+  if (Number.isInteger(score) && score >= 0 && score < 10000) {
+    save.stats.hopBest = Math.max(save.stats.hopBest, score);
+    if (score) carDid(save, 'hop', score);
+  }
   if (won) tally(save, 'hopWins');
 }
 
@@ -425,7 +448,7 @@ function surprise(save, rand = Math.random) {
 
 module.exports = {
   MAIL_PRANKS, sendMail, mailBack, mailIn, openMail,
-  tally, onTrip, tripMiles, tripPick, tripNews, hopped, raced, friendScore, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
+  tally, newBadges, onTrip, tripMiles, tripPick, tripNews, hopped, raced, friendScore, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

@@ -286,10 +286,16 @@ td:last-child, th:last-child { text-align: right; }
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; }
 /* Solid enough to read while a legendary move plays behind. */
 .info, .earn { align-self: flex-start; background: rgba(69, 67, 79, 0.9); }
-.info { position: relative; width: 300px; padding: 14px 10px 12px 18px; }
+.info { position: relative; width: 300px; max-height: 100%; padding: 11px 10px 4px 18px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #8b91a6 transparent; }
 .info h1 { font-size: 25px; font-weight: 600; line-height: 1.15; }
 .info em { font-style: normal; font-weight: 600; padding: 1px 6px; border-radius: 3px; background: var(--rarity); color: var(--rarity-text, #fff); }
 .info p { margin-top: 5px; }
+#record p { font-size: 14px; }
+#record .next { color: #d5d3dc; font-size: 13px; }
+.pins { display: flex; gap: 5px; margin-top: 5px; }
+.pins canvas { width: 22px; height: 22px; image-rendering: pixelated; }
+#cars { margin-bottom: 14px; }
+#cars li { display: flex; justify-content: space-between; gap: 8px; }
 .acts { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .earn { position: relative; width: 290px; padding: 14px 16px 6px 14px; }
 progress { width: 100%; height: 14px; margin: 5px 0 10px; appearance: none; border: 2px solid var(--ink); background: #2d2b36; }
