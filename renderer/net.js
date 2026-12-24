@@ -263,6 +263,7 @@ class Convoy {
           t: 's', u: num(m.u, 0, 1), y: num(m.y, 0, 5000), top: num(m.top, 0, 5000), v: num(m.v, -3, 3), tilt: num(m.tilt, -6, 6),
           held: !!m.held, nap: !!m.nap, cone: !!m.cone, quiet: !!m.quiet, away: !!m.away,
           visit: Convoy.isId(m.visit) ? m.visit : null,
+          goo: !!m.goo, tiny: !!m.tiny, tow: Convoy.isId(m.tow) ? m.tow : null,
           hats: Array.isArray(m.hats) ? m.hats.filter(Thief.canTakeId).slice(0, Thief.MOST) : [],
         };
       case 'fx':
@@ -274,7 +275,7 @@ class Convoy {
         return text ? { t: 'say', text } : null;
       }
       case 'poke':
-        return to.to && ['bump', 'peel', 'steal'].includes(m.kind) ? { t: 'poke', kind: m.kind, ...to } : null;
+        return to.to && ['bump', 'peel', 'steal', ...Pranks.KINDS].includes(m.kind) ? { t: 'poke', kind: m.kind, ...to } : null;
       case 'best':
         return { t: 'best', hop: Math.floor(num(m.hop, 0, 9999)), race: Math.floor(num(m.race, 0, 60000)) };
       case 'trips':

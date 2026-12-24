@@ -187,7 +187,7 @@ aside { padding: 14px 16px 12px 6px; overflow-y: auto; display: flex; flex-direc
 #friends { margin: 8px 0; }
 #friends li { padding: 7px 0; border-top: 2px solid rgba(255, 255, 255, 0.35); }
 #friends b { display: block; font-size: 17px; margin-bottom: 4px; }
-#friends button { padding: 3px 9px; margin-right: 4px; }
+#friends button { padding: 3px 9px; margin: 0 4px 4px 0; }
 #friends .add { display: block; margin-top: 6px; }
 #friends p { padding: 7px 0; }
 #together + #palBox { margin-top: 18px; }

@@ -363,7 +363,7 @@
         const li = el('li', {}, el('b', { textContent: p.name }));
         if (p.visiting) li.append('Out visiting');
         else {
-          for (const [act, label] of [['visit', 'Visit'], ['peel', 'Peel'], ['bump', p.robbed ? 'Get hat back' : 'Bump'], ['steal', 'Steal hat']]) {
+          for (const [act, label] of [['visit', 'Visit'], ['peel', 'Peel'], ['bump', p.robbed ? 'Get hat back' : 'Bump'], ['steal', 'Steal hat'], ['pie', 'Pie'], ['tow', 'Tow'], ['shrink', 'Shrink']]) {
             const b = el('button', { textContent: label, disabled: (p.quiet && act !== 'visit') || (act === 'steal' && !p.hat) });
             b.addEventListener('click', () => garage.act(act, p.id));
             li.append(b);

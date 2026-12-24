@@ -35,6 +35,7 @@
   let coneLeft = 0;
   let sendIn = 0;
   let lastPoke = -99;
+  const lastPrank = {}; // kind -> when you last did it
   let glassUntil = 0; // clock time; until then everything is faint and clicks go straight through
   let moveTurn = -1;
   let taps = 0;
@@ -82,6 +83,7 @@
       convoyChanged();
     },
   });
+  const pranks = new Pranks({ world, mine, friends, sound, busy: () => !!race || !home(), quiet: () => prefs.quiet });
   // Puts on what you picked, minus a stolen hat, and tells friends if that changed anything.
   function dress() {
     const look = thief.dressed(chosen);
@@ -96,8 +98,8 @@
   function honk(car, own) {
     const horn = car.look.horn;
     const [bg, fg] = own ? ['#ffffff', Sprites.INK] : ['#ffd23f', Sprites.INK];
-    car.say(Sound.word(horn), 0.9, bg, fg);
-    if (own || !prefs.quiet) sound(() => Sound.horn(horn, own ? 1 : 0.5));
+    car.say(car.tiny ? 'MEEP!' : Sound.word(horn), 0.9, bg, fg);
+    if (own || !prefs.quiet) sound(() => (car.tiny ? Sound.squeak(own ? 1 : 0.5) : Sound.horn(horn, own ? 1 : 0.5)));
     if (car.look.topper === 'topper.duck') car.duckUntil = world.time + 0.25;
     if (car.combos.has('quack')) {
       sound(() => {
@@ -244,6 +246,7 @@
         car.napping = msg.nap;
         car.cone = msg.cone;
         car.hats = msg.hats;
+        [car.goo, car.tiny, car.tow] = [msg.goo, msg.tiny, msg.tow];
         if (!before || before.quiet !== msg.quiet || before.visit !== msg.visit) {
           if (msg.visit === convoy.me.id && before && !before.visit) car.say(`${who.name} CAME TO VISIT`, 4, '#8df0a8');
           convoyChanged();
@@ -283,7 +286,8 @@
       case 'poke':
         if (prefs.quiet || !home() || world.time - (car.pokedAt || -99) < POKE_GAP * 0.7) break;
         car.pokedAt = world.time;
-        if (msg.kind === 'steal') thief.grabbed(who);
+        if (Pranks.KINDS.includes(msg.kind)) pranks.hit(msg.kind, who);
+        else if (msg.kind === 'steal') thief.grabbed(who);
         else if (msg.kind === 'peel') dropPeel(who.name);
         else {
           bonk();
@@ -382,6 +386,9 @@
       away: !running,
       visit: visit && visit.phase === 'there' ? visit.id : null,
       hats: mine.hats,
+      goo: mine.goo,
+      tiny: mine.tiny,
+      tow: mine.tow,
     });
   }
 
@@ -556,6 +563,16 @@
       car.say('QUIET MODE', 1.2);
       return false;
     }
+    if (Pranks.KINDS.includes(kind)) {
+      const wait = Math.ceil(Pranks.GAP - (world.time - (lastPrank[kind] || -99)));
+      if (wait > 0) {
+        mine.say(`READY AGAIN IN ${wait}`, 1.2, '#ffb3a8');
+        return false;
+      }
+      lastPrank[kind] = world.time;
+      pranks.launch(kind, mine, car);
+    }
+    if (kind !== 'bump') desk.did('pranks');
     lastPoke = world.time;
     return send({ t: 'poke', kind, to: id });
   }
@@ -793,6 +810,8 @@
       let target = still ? 0 : CRUISE + BOOST * mine.gas;
       if (leaving) target = 520;
       else if (!still && mine.gas < 0.25) target += convoyPull();
+      const pull = leaving ? null : pranks.pull();
+      if (pull !== null && !mine.airborne) mine.v = target = pull;
       const from = mine.x;
       if (mine.drive(dt, target) === 'backfire') {
         mine.backfire(true);
@@ -823,6 +842,7 @@
     if (!race) crates.step(dt);
     stepPeels(dt);
     thief.step(dt);
+    pranks.step(dt);
     if (race) race.step(dt);
     // It waits until there's nothing else going on, then stays up for a bit.
     if (dare && !race && !invite && home() && !mine.napping) {
@@ -848,10 +868,12 @@
     if (!race) drawSigns();
     world.drawBits(false);
     for (const p of peels) world.stamp(Sprites.peel, world.snap(p.x), ground - world.snap(p.y) - 6 * unit);
+    if (!race && convoy) pranks.drawRopes(convoy.me.id);
     for (const car of friends.values()) if (onRoad(car)) car.draw();
     if (!race) crates.draw();
     if (home() && !race) mine.draw();
     thief.draw();
+    if (!race) pranks.drawShots();
     world.drawBits(true);
 
     // Labels last, on top of every car.
@@ -995,7 +1017,7 @@
     else if (act === 'home') comeHome(false);
     else if (act === 'glass') glassUntil = performance.now() + 10000;
     else if (act === 'steal') person(id) && thief.steal(id, person(id).name);
-    else if (act === 'bump' || act === 'peel') poke(act, id);
+    else if (['bump', 'peel', ...Pranks.KINDS].includes(act)) poke(act, id);
     else if (act === 'trip') tripNews(id);
     else if (act === 'beaten') dare = prefs.quiet ? null : { ...id, until: 0 };
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');

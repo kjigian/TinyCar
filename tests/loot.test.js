@@ -301,7 +301,7 @@ test('everything can be finished, and damaged counts are repaired', () => {
   const s = fresh({
     split: true, miles: 99999, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').map((i) => [i.id, 1])),
     emotes: Object.fromEntries(Object.keys(EMOTES).map((id) => [id, 1])), combos: Items.COMBOS.map((c) => c.id),
-    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999, hopWins: 99, hopBest: 99, hats: 99, trips: 99 },
+    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999, hopWins: 99, hopBest: 99, hats: 99, trips: 99, pranks: 999 },
   });
   assert.equal(loot.reward(s).done.length, Goals.GOALS.length);
   const bad = loot.repair({ stats: { taps: -5, wins: 'x', junk: 9 }, goals: { nope: 1, miles1: 1 } });

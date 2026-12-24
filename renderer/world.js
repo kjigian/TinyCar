@@ -168,6 +168,10 @@ class Car {
     this.lifted = false; // someone is holding it
     this.slip = 0;
     this.hats = []; // stolen ones, stacked on its own
+    this.goo = false; // hit by a pie
+    this.tiny = false; // hit by the shrink ray
+    this.small = 1; // how big it is drawn
+    this.tow = null; // who's towing it
     this.incoming = 0; // how many of those are still in the air
     this.hat = { up: 0, v: 0, peak: 0, plop: 0, y: 0, speed: 0, loose: false }; // `up` is how far it is off the roof, in art pixels
     this.shaken = 0;
@@ -427,6 +431,9 @@ class Car {
     }
 
     this.hatFlight(dt);
+    const size = this.tiny ? Math.max(1, Math.floor(world.unit / 2)) / world.unit : 1;
+    this.small = Math.abs(size - this.small) < 0.02 ? size : this.small + (size - this.small) * Math.min(1, dt * 9);
+    if (this.small < 0.95) return this.stepMove(dt); // too small to make a mess
     this.smoke(dt, v);
     if (onRoad) this.wheelBits(dt, v);
     if (this.habit.body.tick && !this.lifted) this.habit.body.tick(this, dt, v);
@@ -446,7 +453,10 @@ class Car {
     this.past.push({ x: this.x, y: this.y, t: world.time });
     while (this.past.length > 1 && world.time - this.past[0].t > 1.2) this.past.shift();
     if (this.past.length > 1 && Math.abs(this.past[this.past.length - 2].x - this.x) > world.ring / 2) this.past = [];
+    return this.stepMove(dt);
+  }
 
+  stepMove(dt) {
     if (this.move) {
       const move = Moves[this.move.id];
       this.pose = { dx: 0, dy: 0, turn: 0, scale: 1, sx: 1, sy: 1, spin: 0, hidden: false, flash: null };
@@ -643,6 +653,7 @@ class Car {
     const { world, pose, move } = this;
     const { g, unit } = world;
     const ground = world.cv.height;
+    if (this.small < 1 && !pose) return this.drawSmall();
     if (this.look.trail === 'trail.echo' && Math.abs(this.v) > 90 && !pose) this.drawEchoes();
     if (this.look.horn === 'horn.giant' && !this.lifted) Moves.froglets(this);
     if (!pose) {
@@ -672,7 +683,7 @@ class Car {
       // Squashing keeps the wheels on the road. Free spin is for smooth skins; pixels turn in quarters.
       g.translate(0, ((1 - pose.sy) * this.h * world.dpr) / 2);
       g.rotate((pose.turn % 4) * (Math.PI / 2) + pose.spin);
-      g.scale(pose.scale * pose.sx, pose.scale * pose.sy);
+      g.scale(pose.scale * pose.sx * this.small, pose.scale * pose.sy * this.small);
       const mid = Car.PAD + Math.round(this.body.front.width / 2);
       const up = Car.PAD_H - 4 - Math.round(this.h / world.S / 2);
       const k = img.k || 1;
@@ -683,6 +694,18 @@ class Car {
     }
     if (art.over) art.over(this, move.t, x, y);
     return undefined;
+  }
+
+  // After the shrink ray: its own picture, smaller, still standing on the road.
+  drawSmall() {
+    const { world, small } = this;
+    const { g, unit } = world;
+    const img = this.picture();
+    const k = (unit * small) / (img.k || 1);
+    g.imageSmoothingEnabled = (img.k || 1) > 1;
+    g.drawImage(img, Math.round(world.snap(this.cx) - (img.width * k) / 2), Math.round(world.cv.height - world.snap(this.y) - (img.height - 4 * (img.k || 1)) * k), img.width * k, img.height * k);
+    g.imageSmoothingEnabled = false;
+    this.roof = (this.h + 16 * world.S) * small;
   }
 
   // The whole car on its own canvas: one pixel per art pixel, or full sharpness for smooth skins.
@@ -852,6 +875,11 @@ class Car {
       }
     }
 
+    if (this.goo && !still) {
+      const face = body.hd ? (body.seat ? body.seat[0] : w * 0.55) : body.frog[0] + 4;
+      world.stamp(Pranks.cream(w, front.height, Math.round(face)), x - unit, bodyY + (shift(w >> 1) - 1) * unit, unit);
+    }
+
     let roof = 0;
     // The roof item while the car is falling: up off the car, rocking in the wind, then squashed as it lands.
     const up = at ? 0 : Math.round(this.hat.up);
@@ -986,6 +1014,7 @@ class Car {
   }
 
   hit(px, py, pad = 6) {
+    if (this.small < 1) return Math.abs(px - this.cx) <= (this.w * this.small) / 2 + 12 && py >= this.world.H - this.y - this.h * this.small - 12 && py <= this.world.H - this.y + 6;
     const top = this.world.H - this.y - this.h;
     return px >= this.x - pad && px <= this.x + this.w + pad && py >= top - pad && py <= top + this.h + pad;
   }
