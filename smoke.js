@@ -70,7 +70,8 @@ async function run({ strip, sky, garage, talk, menu, input }) {
     const where = () => win.webContents.executeJavaScript('tinyCar()');
     const real = process.argv.includes('--smoke-hold');
     const there = (name) => fs.existsSync(`${report}.${name}`);
-    const mouse = (w, type, x, y) => w && w.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
+    const mouse = (w, type, x, y) => w && w.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1, ...(type === 'mouseMove' && held ? { modifiers: ['leftButtonDown'] } : {}) });
+    let held = false;
     let car = await where();
     let last = null;
     if (real) {
@@ -90,6 +91,7 @@ async function run({ strip, sky, garage, talk, menu, input }) {
       car = await where();
       mouse(win, 'mouseMove', car.x, car.y);
       mouse(win, 'mouseDown', car.x, car.y);
+      held = true;
       mouse(win, 'mouseMove', car.x, car.y - 40);
       await wait(400);
       const extra = sky() ? sky().getBounds().height - b.height : 0; // it starts higher up
@@ -156,6 +158,34 @@ async function run({ strip, sky, garage, talk, menu, input }) {
   app.exit(problems.length ? 1 : 0);
 }
 
+// With --smoke-drag it only reports how high the car gets while tests/windows.ps1 moves the real mouse, which it does
+// with Windows set to a bigger scale, like most laptops.
+async function drags({ strip, sky, menu }) {
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const { workArea, scaleFactor } = screen.getPrimaryDisplay();
+  const facts = { scaleFactor, lifts: [], menu: false, landed: null };
+  const said = (name) => fs.existsSync(`${report}.${name}`);
+  let top = 0;
+  for (let i = 0; i < 1500 && !said('finished'); i++) {
+    const b = strip().getBounds();
+    const car = await strip().webContents.executeJavaScript('tinyCar()');
+    const at = screen.dipToScreenPoint ? screen.dipToScreenPoint({ x: Math.round(b.x + car.x), y: Math.round(b.y + car.y) }) : { x: b.x + car.x, y: b.y + car.y };
+    fs.writeFileSync(`${report}.car`, `${Math.round(at.x)} ${Math.round(at.y)} ${workArea.y}`);
+    if (menu.window()) facts.menu = true;
+    top = Math.max(top, car.up / workArea.height);
+    if (car.up < 1 && !car.sky && top > 0) {
+      facts.lifts.push(Math.round(top * 100));
+      top = 0;
+    }
+    facts.landed = { up: Math.round(car.up), sky: car.sky, visible: !!sky() && sky().isVisible() };
+    await wait(50);
+  }
+  const high = facts.lifts.filter((n) => n > 50).length;
+  const ok = high === 2 && facts.menu && facts.landed.up < 5 && !facts.landed.sky && !facts.landed.visible;
+  fs.writeFileSync(report, JSON.stringify({ ok, ...facts }, null, 2));
+  app.exit(ok ? 0 : 1);
+}
+
 // The other half: --smoke-uninstall=keep or =all goes through with an uninstall, without the question.
 const leaving = process.argv.find((a) => a.startsWith('--smoke-uninstall='));
 function leave(uninstall) {
@@ -163,4 +193,4 @@ function leave(uninstall) {
   setTimeout(() => uninstall.run({ keep: leaving.endsWith('=keep') }), 12000);
 }
 
-module.exports = { on: !!report, run, leaving: !!leaving, leave };
+module.exports = { on: !!report, run: process.argv.includes('--smoke-drag') ? drags : run, leaving: !!leaving, leave };

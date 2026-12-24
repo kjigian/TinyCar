@@ -125,6 +125,37 @@ if ($found.activitySeen -eq 0) { throw 'The app did not notice the test key pres
 if (-not $strip) { throw 'Could not find the strip window' }
 if (-not $menuOpened -or -not $menuClosed) { throw 'Ctrl+Alt+C does not open and close the menu' }
 if ($behind -eq 'Tiny Car') { throw 'The strip is swallowing clicks meant for the window behind it' }
+
+# Again at 150%, the way most laptops are set: right-click the car for the menu, then drag it up twice.
+$report = Join-Path (Resolve-Path check) 'drag.json'
+$app = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test=`"$report`"", '--smoke-drag', '--force-device-scale-factor=1.5' -PassThru
+$null = $app.Handle
+$clock = [Diagnostics.Stopwatch]::StartNew()
+while (-not (Test-Path "$report.car") -and $clock.Elapsed.TotalSeconds -lt 40) { Start-Sleep -Milliseconds 100 }
+Start-Sleep -Seconds 6
+function Hover {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  do { Start-Sleep -Milliseconds 100; $car = Car } while (($car[0] -lt 120 -or $car[0] -gt $screenWidth - 300) -and $clock.Elapsed.TotalSeconds -lt 60)
+  1..14 | ForEach-Object { $car = Car; $null = [Win.Input]::SetCursorPos($car[0], $car[1]); Start-Sleep -Milliseconds 60 }
+  ,$car
+}
+$null = Hover
+[Win.Input]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Win.Input]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Seconds 3
+1..2 | ForEach-Object {
+  $car = Hover
+  [Win.Input]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
+  Start-Sleep -Milliseconds 80
+  1..40 | ForEach-Object { $null = [Win.Input]::SetCursorPos($car[0], [int]($car[1] + (100 - $car[1]) * $_ / 40)); Start-Sleep -Milliseconds 25 }
+  Start-Sleep -Milliseconds 500
+  [Win.Input]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+  $null = [Win.Input]::SetCursorPos(5, 5)
+  Start-Sleep -Seconds 5
+}
+Set-Content "$report.finished" 'yes'
+if (-not $app.WaitForExit(90000)) { $app.Kill(); throw 'The app did not finish the drag check' }
+Get-Content $report
+if (-not (Get-Content $report -Raw | ConvertFrom-Json).ok) { throw 'The car can not be dragged at 150%' }
 Write-Host 'The app runs. Now making sure it can leave.'
 
 # ---------- uninstalling ----------

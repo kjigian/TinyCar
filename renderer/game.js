@@ -784,6 +784,10 @@
   // The strip and the tall window both take the mouse. `extra` is how much higher that one starts.
   function listen(on, extra) {
     const at = (e) => [e.clientX, e.clientY - extra()];
+    // Another program can take the mouse away in the middle of a drag, and then the canvas never hears the button
+    // come up. So the whole window listens, and a mouse moving with no button down means it was let go.
+    const page = on.ownerDocument.defaultView;
+    let loose = 0;
     on.addEventListener('pointerdown', (e) => {
       const [x, y] = at(e);
       if (e.button === 1) {
@@ -809,9 +813,13 @@
       held = { dx: x - mine.x, dy: world.H - y - mine.y, startX: x, startY: y, trail: [] };
     });
 
-    on.addEventListener('pointermove', (e) => drag(...at(e)));
-    on.addEventListener('pointerup', letGo);
-    on.addEventListener('pointercancel', letGo);
+    page.addEventListener('pointermove', (e) => {
+      loose = held && !(e.buttons & 1) ? loose + 1 : 0;
+      if (loose > 2) letGo();
+      drag(...at(e));
+    });
+    page.addEventListener('pointerup', (e) => e.button === 0 && letGo());
+    page.addEventListener('pointercancel', letGo);
     on.addEventListener('contextmenu', (e) => {
       e.preventDefault();
       const over = under(...at(e));

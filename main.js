@@ -484,7 +484,9 @@ function refreshMenu() {
 const isItem = (id) => typeof id === 'string' && Object.hasOwn(Items.ITEMS, id);
 
 function listen() {
+  let interactive = false;
   ipcMain.on('interactive', (_e, yes) => {
+    interactive = yes;
     if (win) win.setIgnoreMouseEvents(!yes);
     if (sky) sky.setIgnoreMouseEvents(!(yes && sky.isVisible()));
   });
@@ -498,6 +500,7 @@ function listen() {
     const bounds = skyBounds();
     sky.setBounds(bounds);
     sky.showInactive();
+    sky.setIgnoreMouseEvents(!interactive); // while you're holding the car, this window hears about it too
     win.webContents.send('sky', bounds.height);
   });
   ipcMain.on('menu', (_e, friendId, x) => {
