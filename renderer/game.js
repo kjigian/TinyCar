@@ -42,6 +42,7 @@
     sound,
     onOpen: () => !mine.airborne && home() && mine.hop(200),
     onFound: (item) => send({ t: 'fx', kind: 'found', item }),
+    onCount: () => desk.did('crates'),
     // An emote in the crate introduces itself over the car.
     onEmote: (id) => {
       mine.say('NEW EMOTE! RIGHT-CLICK TO USE IT', 8, '#8df0a8');
@@ -81,7 +82,10 @@
     if (car.combos.has('ducks')) sound(() => [0.25, 0.4, 0.55, 0.7].forEach((at) => Sound.quack(at)));
     if (car.combos.has('farm')) world.burst(car.cx, car.y + 8, 22, () => ({ vx: (Math.random() - 0.5) * 380, vy: 120 + Math.random() * 190, fall: 420, life: 1.2, size: 2, color: any(['#ffd23f', '#d1921a', '#ffffff']), front: true }));
     if (car.combos.has('recital')) world.burst(car.cx, car.y + car.h * 0.6, 18, () => ({ vx: (Math.random() - 0.5) * 300, vy: 70 + Math.random() * 120, life: 1.6, art: any(Parts.ART.notes), front: true }));
-    if (own) send({ t: 'fx', kind: 'honk' });
+    if (own) {
+      send({ t: 'fx', kind: 'honk' });
+      desk.did('honks');
+    }
     if (own && car.combos.has('stampede')) car.v += 320;
   }
 
@@ -414,6 +418,7 @@
       onEnd: () => {
         if (race.lost) coneLeft = CONE_SECONDS;
         else if (race.won) {
+          desk.did('wins');
           coneLeft = 0;
           world.confetti(mine.cx, mine.y + mine.h, 40);
         }
@@ -699,7 +704,12 @@
     if (act === 'race') askRace();
     else if (act === 'honk') honk(mine, true);
     else if (act === 'show-off') showOff();
-    else if (act === 'talk') desk.talk(mine.cx);
+    else if (act === 'achieved') {
+      const names = id.map((g) => Goals.GOALS.find((x) => x.id === g).name.toUpperCase());
+      mine.say(names.length > 1 ? `${names.length} ACHIEVEMENTS! PRIZES ARE COMING` : `ACHIEVEMENT: ${names[0]}`, 7, '#ffd23f');
+      world.confetti(mine.cx, mine.y + mine.h, 50);
+      sound(() => Sound.fanfare());
+    } else if (act === 'talk') desk.talk(mine.cx);
     else if (act === 'emote') emote(id);
     else if (act === 'say') speak(id);
     else if (act === 'visit') goVisit(id);

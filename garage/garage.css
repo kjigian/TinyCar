@@ -218,6 +218,15 @@ td:last-child, th:last-child { text-align: right; }
 #outfitForm input { flex: 1; min-width: 0; }
 .sheet #surprise { display: block; margin: 0 0 14px; }
 
+#goals li { padding: 5px 0; color: var(--ink); }
+#goals li b { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+#goals li b span { font-weight: 400; color: #6a6779; white-space: nowrap; }
+#goals li div { color: #6a6779; }
+#goals progress { display: block; height: 7px; margin: 4px 0 0; border-width: 1px; background: #e4e2ea; }
+#goals progress::-webkit-progress-bar { background: #e4e2ea; }
+#goals li.done b span { color: #1f7f4c; font-weight: 600; }
+.sheet #allGoals { display: block; margin: 0 0 14px; }
+
 #emoteWall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 #emoteWall button { padding: 3px 0 0; background: #fff; border: 2px solid var(--ink); border-radius: 5px; line-height: 0; }
 #emoteWall button:hover:enabled { background: var(--paint); }

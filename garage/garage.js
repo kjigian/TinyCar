@@ -397,6 +397,23 @@
   }
 
   // ---------- outfits ----------
+  let everyGoal = false;
+  function renderGoals() {
+    const all = Goals.GOALS.map((g) => ({ ...g, at: Goals.progress(state, g), done: !!state.goals[g.id] }));
+    const done = all.filter((g) => g.done);
+    // The ones closest to done, unless you ask for the lot.
+    const list = everyGoal ? [...all.filter((g) => !g.done), ...done] : all.filter((g) => !g.done).sort((a, b) => b.at / b.goal - a.at / a.goal).slice(0, 4);
+    $('goalTitle').textContent = `Achievements: ${done.length} of ${all.length}`;
+    $('goals').replaceChildren(...list.map((g) => {
+      const n = (x) => x.toLocaleString('en-US');
+      const li = el('li', { className: g.done ? 'done' : '' }, el('b', {}, g.name, el('span', { textContent: g.done ? 'Done' : `${n(g.at)} of ${n(g.goal)}` })), el('div', { textContent: `${g.what}. ${g.done ? '' : g.prize === 'rare' ? 'Prize: a crate with a rare or better' : 'Prize: a crate'}` }));
+      if (!g.done) li.append(el('progress', { max: g.goal, value: g.at }));
+      return li;
+    }));
+    $('allGoals').textContent = everyGoal ? 'Show fewer' : 'Show all achievements';
+    $('allGoals').setAttribute('aria-expanded', everyGoal);
+  }
+
   let outfitsShown = '';
   // A little photo of the car in that outfit.
   function photo(look) {
@@ -440,6 +457,7 @@
 
   function render() {
     renderOutfits();
+    renderGoals();
     renderWall();
     renderInfo();
     renderFriends();
@@ -527,6 +545,10 @@
     }
     garage.outfit('save', name);
     $('outfitName').value = '';
+  });
+  $('allGoals').addEventListener('click', () => {
+    everyGoal = !everyGoal;
+    renderGoals();
   });
   $('surprise').addEventListener('click', () => garage.outfit('surprise'));
   $('trade').addEventListener('click', () => garage.trade());

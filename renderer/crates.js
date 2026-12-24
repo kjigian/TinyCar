@@ -1,8 +1,8 @@
 // Crates: how they arrive, how they open, and the show when something good is inside.
 // Rarer crates look different on the way down and take longer to burst.
 class Crates {
-  constructor(world, car, { ready, sound, onOpen, onFound, onSet, onEmote }) {
-    Object.assign(this, { world, car, ready, sound, onOpen, onFound, onSet, onEmote });
+  constructor(world, car, { ready, sound, onOpen, onFound, onSet, onEmote, onCount }) {
+    Object.assign(this, { world, car, ready, sound, onOpen, onFound, onSet, onEmote, onCount });
     this.queue = [];
     this.show = null; // the part being shown off
   }
@@ -85,6 +85,7 @@ class Crates {
       name: `${crate.isNew ? '' : 'SPARE '}${Items.ITEMS[crate.item].name}`.toUpperCase(),
     };
     this.onOpen();
+    if (!crate.present && !crate.goal && !crate.from) this.onCount();
     if (big) this.onFound(crate.item);
     if (set) this.onSet(set);
   }
@@ -152,7 +153,8 @@ class Crates {
       if (k > 0.6) g.fillRect(x + 5 * unit, y + 2 * unit, unit, Math.round(11 * k) * unit);
       if (k > 0.8) g.fillRect(x + 11 * unit, y + 3 * unit, unit, Math.round(10 * k) * unit);
     }
-    if (crate.state === 'down' && !crate.present && Items.isBig(crate.item)) {
+    if (crate.goal && !opening) world.tag('PRIZE', crate.x + 8 * S, crate.y + (crate.state === 'falling' && crate.rarity !== 'legendary' ? 33 : 19) * S, '#ffd23f');
+    if (crate.state === 'down' && !crate.present && !crate.goal && Items.isBig(crate.item)) {
       world.tag('?', crate.x + 8 * S, crate.y + (18 + Math.round(Math.abs(Math.sin(world.time * 4)) * 3)) * S, a, Sprites.INK);
     }
   }

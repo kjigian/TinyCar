@@ -130,7 +130,10 @@ function heardLine(name, text) {
 const act = (what, id, item) => win && win.webContents.send('action', { act: what, id, item });
 
 function deliver(drops) {
-  if (drops.length && win) win.webContents.send('drops', drops);
+  const { done, drops: prizes } = loot.reward(save);
+  const all = [...drops, ...prizes];
+  if (all.length && win) win.webContents.send('drops', all);
+  if (done.length) act('achieved', done);
   changed();
 }
 
@@ -225,6 +228,8 @@ function showGarageState() {
   garage.webContents.send('garage-state', {
     look: save.look,
     emotes: save.emotes,
+    stats: save.stats,
+    goals: save.goals,
     outfits: save.outfits,
     maxOutfits: loot.MAX_OUTFITS,
     owned: save.owned,
@@ -254,6 +259,7 @@ function tick() {
   const moved = cursor.x !== lastCursor.x || cursor.y !== lastCursor.y;
   lastCursor = cursor;
   if (!active && !moved) return;
+  if (active && !moved) loot.tally(save, 'taps');
   const b = win.getBounds();
   win.webContents.send('activity', {
     x: cursor.x - b.x,
@@ -380,7 +386,10 @@ function listen() {
     if (tray) tray.popUpContextMenu(friend ? Menu.buildFromTemplate(friendItems(friend)) : buildMenu());
   });
   ipcMain.on('drove', (_e, miles) => {
-    if (Number.isFinite(miles) && miles > 0 && miles < 1) deliver([...loot.present(save), ...loot.drive(save, miles)]);
+    if (Number.isFinite(miles) && miles > 0 && miles < 1) {
+      loot.newDay(save);
+      deliver([...loot.present(save), ...loot.drive(save, miles)]);
+    }
   });
   ipcMain.on('convoy', (_e, status) => {
     if (!status.people.length) chatLog = [];
@@ -391,8 +400,12 @@ function listen() {
   });
   ipcMain.on('souvenir', (_e, friendId) => {
     const drop = loot.souvenir(save, String(friendId), new Date().toDateString());
+    loot.tally(save, 'visits');
     if (drop) deliver([drop]);
-    else act('nothing-new');
+    else {
+      act('nothing-new');
+      deliver([]);
+    }
   });
   ipcMain.on('receive', (_e, item, from) => {
     if (isItem(item)) deliver([{ ...loot.grant(save, item), from: Items.cleanName(from) }]);
@@ -403,6 +416,12 @@ function listen() {
     notice(arrived ? `${Items.ITEMS[item].name} delivered.` : "The gift didn't arrive, so you still have it. Try again in a moment.");
   });
 
+  // Small things the car did that count toward an achievement.
+  ipcMain.on('did', (_e, what) => {
+    if (!['honks', 'wins', 'crates'].includes(what)) return;
+    loot.tally(save, what);
+    if (what !== 'honks') deliver([]);
+  });
   ipcMain.on('talk', (_e, x) => openTalk(x));
   ipcMain.on('talk-ready', showTalkState);
   ipcMain.on('talk-close', () => talkWindow && talkWindow.close());
@@ -417,7 +436,7 @@ function listen() {
 
   ipcMain.on('garage-ready', showGarageState);
   ipcMain.on('equip', (_e, slot, id) => {
-    if ((['scene', 'driver'].includes(slot) || Items.SLOTS.some((s) => s.id === slot)) && loot.equip(save, slot, id)) changed();
+    if ((['scene', 'driver'].includes(slot) || Items.SLOTS.some((s) => s.id === slot)) && loot.equip(save, slot, id)) deliver([]);
   });
   ipcMain.on('outfit', (_e, what, value) => {
     const done = { save: () => loot.saveOutfit(save, value), wear: () => loot.wearOutfit(save, value), drop: () => loot.dropOutfit(save, value), surprise: () => (loot.surprise(save), true) }[what];
@@ -430,7 +449,8 @@ function listen() {
   ipcMain.on('trade', () => {
     const got = loot.trade(save);
     if (!got) return;
-    changed();
+    loot.tally(save, 'trades');
+    deliver([]);
     const set = got.set && Items.STYLES.find((s) => s.id === got.set);
     notice(`You got ${Items.ITEMS[got.item].name}.${set ? ` That finishes the ${set.name} set! Pick a background.` : ''}`);
   });

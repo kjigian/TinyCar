@@ -273,3 +273,43 @@ test('a surprise outfit only uses what you own', () => {
     assert.ok(s.look.scene === null || Items.canUseScene(s.owned, s.look.scene));
   }
 });
+
+test('achievements pay out once, chain when a prize finishes another, and survive a restart', () => {
+  const Goals = require('../shared/goals');
+  assert.equal(new Set(Goals.GOALS.map((g) => g.id)).size, Goals.GOALS.length);
+  const s = fresh({ miles: 9.5 });
+  assert.deepEqual(loot.reward(s), { done: [], drops: [] });
+  loot.drive(s, 0.6);
+  const first = loot.reward(s);
+  assert.ok(first.done.includes('miles1'));
+  assert.equal(first.drops.length, first.done.length);
+  assert.equal(loot.reward(s).done.length, 0);
+  assert.equal(loot.reward(loot.repair(JSON.parse(JSON.stringify(s)))).done.length, 0);
+  s.miles = 600;
+  const more = loot.reward(s);
+  assert.ok(more.done.includes('miles2') && more.done.includes('miles3'));
+  const prize = more.drops.find((d) => d.goal === 'Long Hauler');
+  assert.ok(['rare', 'epic', 'legendary'].includes(Items.ITEMS[prize.item].rarity));
+  // 24 parts and one more from a prize makes 25, which is another achievement.
+  const t = fresh({ split: true, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity === 'common' && !i.season).slice(0, 24).map((i) => [i.id, 1])), miles: 11 });
+  const { done } = loot.reward(t, () => 0.7);
+  assert.ok(done.includes('miles1') && done.includes('parts1'), done.join());
+});
+test('everything can be finished, and damaged counts are repaired', () => {
+  const Goals = require('../shared/goals');
+  const { EMOTES } = require('../shared/emotes');
+  const s = fresh({
+    split: true, miles: 99999, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').map((i) => [i.id, 1])),
+    emotes: Object.fromEntries(Object.keys(EMOTES).map((id) => [id, 1])), combos: Items.COMBOS.map((c) => c.id),
+    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999 },
+  });
+  assert.equal(loot.reward(s).done.length, Goals.GOALS.length);
+  const bad = loot.repair({ stats: { taps: -5, wins: 'x', junk: 9 }, goals: { nope: 1, miles1: 1 } });
+  assert.deepEqual([bad.stats.taps, bad.stats.wins, bad.stats.junk], [0, 0, undefined]);
+  assert.deepEqual(bad.goals, { miles1: 1 });
+});
+test('a day counts once', () => {
+  const s = fresh();
+  for (const d of [1, 1, 1, 2, 5]) loot.newDay(s, new Date(2026, 5, d));
+  assert.equal(s.stats.days, 3);
+});

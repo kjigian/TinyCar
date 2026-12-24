@@ -1,6 +1,7 @@
 // What you own and how you get more of it. Pure functions over the save object, no Electron.
 const Items = require('./shared/items');
 const { EMOTES } = require('./shared/emotes');
+const Goals = require('./shared/goals');
 
 const FIRST_DROP = 1; // miles
 const DROP_EVERY = 8; // about 30 minutes of cruising, or 10 of steady typing
@@ -9,6 +10,7 @@ const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to
 // How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
+const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days'];
 const MAX_OUTFITS = 12;
 const LUCKY_AFTER = 24; // this many crates without an epic or better, and the next one has one
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
@@ -54,6 +56,9 @@ function repair(save) {
     if (save.look[slot] && !count(save, save.look[slot])) save.look[slot] = Items.STARTER[slot];
   }
   if (!Items.canUseScene(owned, save.look.scene)) save.look.scene = null;
+  const tidy = (counts) => Object.fromEntries(STATS.map((k) => [k, counts && Number.isFinite(counts[k]) && counts[k] > 0 ? Math.floor(counts[k]) : 0]));
+  save.stats = tidy(save.stats);
+  save.goals = Object.fromEntries(Goals.GOALS.filter((g) => save.goals && Object.hasOwn(save.goals, g.id)).map((g) => [g.id, 1]));
   save.outfits = (Array.isArray(save.outfits) ? save.outfits : []).filter((o) => o && o.look).slice(0, MAX_OUTFITS).map((o) => ({ name: outfitName(o.name) || 'OUTFIT', look: Items.cleanLook(o.look) }));
   save.fresh = (save.fresh || []).filter((id) => owned[id]);
   save.combos = (save.combos || []).filter((id) => Items.COMBOS.some((c) => c.id === id));
@@ -139,6 +144,34 @@ function trade(save, rand = Math.random) {
   const needed = nextForSet(save);
   if (needed.length && rand() < SET_HELP) return grant(save, roll(rand, needed));
   return grant(save, roll(rand, missing.length ? missing : pool));
+}
+
+// ---------- achievements ----------
+function tally(save, stat, n = 1) {
+  if (STATS.includes(stat)) save.stats[stat] += n;
+}
+// Counts today, the first time the car moves on it.
+function newDay(save, now = new Date()) {
+  const day = now.toDateString();
+  if (save.lastDay === day) return;
+  save.lastDay = day;
+  tally(save, 'days');
+}
+// Hands out a crate for everything newly achieved. A prize can finish another achievement, so it
+// looks again until there's nothing left.
+function reward(save, rand = Math.random, now = new Date()) {
+  const done = [];
+  const drops = [];
+  const pool = droppable(now);
+  const better = pool.filter((i) => ['rare', 'epic', 'legendary'].includes(i.rarity));
+  for (let found = Goals.reached(save); found.length; found = Goals.reached(save)) {
+    for (const goal of found) {
+      save.goals[goal.id] = 1;
+      done.push(goal.id);
+      drops.push({ ...grant(save, roll(rand, goal.prize === 'rare' ? better : pool)), goal: goal.name });
+    }
+  }
+  return { done, drops };
 }
 
 // While a season is on, the first drive of each day brings a present: a seasonal part you don't have yet.
@@ -240,7 +273,7 @@ function surprise(save, rand = Math.random) {
 }
 
 module.exports = {
-  MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
+  tally, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

@@ -15,6 +15,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
+- **Achievements:** 32 of them, each worth a crate. The harder ones guarantee a rare or better
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
 - **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
 - **Garage:** 651 parts to find, 23 combos, 5 sets, and 3 spares trade for a part you don't have
@@ -106,6 +107,7 @@ every friend's computer.
 | `renderer/parts.js` | The first everyday parts: their pictures and the small things they do |
 | `renderer/more.js`, `renderer/more-*.js` | The other 427, one file per kind of part, and the tools they're drawn with |
 | `shared/emotes.js`, `renderer/emotes.js`, `talk/` | Emotes, and the little window for picking one or typing |
+| `shared/goals.js` | The achievements |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |
