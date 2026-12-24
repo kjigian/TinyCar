@@ -1199,7 +1199,40 @@ const Sprites = (() => {
     'body.banana': banana,
   };
   const body = (id) => remember(`b${id}`, BODIES[id]);
-  const wheel = (id) => remember(`w${id}`, WHEELS[id] || WHEELS['wheels.stock']); // art-style wheels only borrow the size
+  // Every wheel gets the dark edge the cars have, tinted with its own colour. These are light, air, legs, or too thin to spare it.
+  const NO_EDGE = new Set(['hover', 'legs', 'phoenix', 'sun', 'summoning', 'tornado', 'bubble', 'sunflower', 'daisy', 'helm', 'ferris', 'pinwheel', 'web', 'planets'].map((n) => `wheels.${n}`));
+  function darkEdge(c) {
+    const g = c.getContext('2d');
+    const { width: w, height: h } = c;
+    const { data } = g.getImageData(0, 0, w, h);
+    const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && data[(y * w + x) * 4 + 3] > 0;
+    // What's outside the wheel, so holes in it keep their colour.
+    const outside = new Set();
+    const next = Array.from({ length: w }, (_, i) => [[i, -1], [i, h], [-1, i], [w, i]]).flat();
+    while (next.length) {
+      const [x, y] = next.pop();
+      const key = `${x},${y}`;
+      if (x < -1 || y < -1 || x > w || y > h || outside.has(key) || solid(x, y)) continue;
+      outside.add(key);
+      next.push([x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]);
+    }
+    const open = (x, y) => outside.has(`${x},${y}`);
+    const ink = [1, 3, 5].map((i) => parseInt(INK.slice(i, i + 2), 16));
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        if (!solid(x, y) || !(open(x - 1, y) || open(x + 1, y) || open(x, y - 1) || open(x, y + 1))) continue;
+        const i = (y * w + x) * 4;
+        g.fillStyle = `rgb(${ink.map((v, n) => Math.round(data[i + n] + (v - data[i + n]) * 0.78)).join(', ')})`;
+        g.fillRect(x, y, 1, 1);
+      }
+    }
+  }
+  // art-style wheels only borrow the size
+  const wheel = (id) => remember(`w${id}`, () => {
+    const w = (WHEELS[id] || WHEELS['wheels.stock'])();
+    if (!NO_EDGE.has(id)) new Set(w.frames).forEach(darkEdge);
+    return w;
+  });
   const driver = (look, mood) => remember(`f${look}${mood}`, () => frog(look, mood));
 
   return {

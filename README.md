@@ -130,6 +130,7 @@ every friend's computer.
 | `renderer/sky.js` | The see-through window as tall as the monitor that opens while the car is held or falling |
 | `renderer/hop.js`, `shared/hoprules.js` | Frog Hop, and its course and jumping |
 | `renderer/pals.js` | The friends list: who's online, and joining them |
+| `renderer/fit.js` | Works out where each roof item goes on each car: hats on heads, roof racks for big things |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |

@@ -181,9 +181,24 @@ class Car {
     this.habit = Object.fromEntries(['body', 'wheels', 'topper', 'exhaust', 'trail'].map((slot) => [slot, Parts[slot][this.look[slot]] || {}]));
     // Parts drawn in an art style: wheels, topper, exhaust and trail each name theirs, or null.
     this.kit = Object.fromEntries(['wheels', 'topper', 'exhaust', 'trail'].map((slot) => [slot, Styles.kitOf(this.look[slot])]));
+    this.fits = {};
     this.bags = 3;
     this.past = [];
     if (this.move && !Items.worn(this.look).includes(this.move.id)) this.move = this.pose = null;
+  }
+
+  // Where the roof item goes on this car. The cone goes wherever a hat would.
+  fitted(id = this.cone ? 'topper.party' : this.look.topper) {
+    if (!id || (this.kit.topper && !this.cone)) return { x: this.body.top[0], y: this.body.top[1], rack: null };
+    if (!this.fits[id]) {
+      const art = id === 'topper.eyes' ? null : Sprites.topper(id, { time: 0, bags: 3, shaken: false, speed: 0, v: 0 });
+      this.fits[id] = Fit.place(this.world, this.body, this.body.id || this.look.body, id, art);
+    }
+    return this.fits[id];
+  }
+  get top() {
+    const { x, y } = this.fitted();
+    return [x, y];
   }
 
   // Epic and legendary parts being worn. Honking plays their moves in turn.
@@ -365,7 +380,7 @@ class Car {
     if (this.habit.body.tick && !this.lifted) this.habit.body.tick(this, dt, v);
     if (look.topper === 'topper.disco' && !this.cone && v > 110 && Math.random() < dt * 9) {
       world.emit({
-        x: this.x + this.body.top[0] * S + (Math.random() - 0.5) * 70, y: this.y + this.h + Math.random() * 40,
+        x: this.x + this.top[0] * S + (Math.random() - 0.5) * 70, y: this.y + this.h + Math.random() * 40,
         life: 0.4, art: Sprites.star, front: true,
       });
     }
@@ -423,8 +438,8 @@ class Car {
   topperBits(dt) {
     const { world, look, body } = this;
     const { S } = world;
-    const x = this.x + body.top[0] * S;
-    const y = this.y + (this.h / S - body.top[1]) * S;
+    const x = this.x + this.top[0] * S;
+    const y = this.y + (this.h / S - this.top[1]) * S;
     if (this.habit.topper.tick) this.habit.topper.tick(this, dt, x, y);
     if (look.topper === 'topper.campfire' && Math.random() < dt * (this.combos.has('cozy') ? 12 : 5)) {
       world.emit({ x: x + (Math.random() - 0.5) * 8 * S, y: y + 9 * S, vx: this.v * 0.4 - 10, vy: 50 + Math.random() * 40, life: 0.9, color: any(['#ffd23f', '#ff8c2e', '#e8484f']), front: true });
@@ -751,7 +766,7 @@ class Car {
       g.imageSmoothingEnabled = false;
     } else {
       const [fx, fy] = body.frog;
-      const seat = Drivers.pixel(look.driver, lookX, mood);
+      const seat = Drivers.edged(look.driver, lookX, mood);
       world.stamp(seat.img, x + (fx + seat.dx) * unit, bodyY + (fy + seat.dy + shift(fx + 4)) * unit, unit);
       lean(front);
     }
@@ -806,8 +821,14 @@ class Car {
       : kit
       ? null
       : Sprites.topper(look.topper, { time, bags: this.bags, shaken: this.shaken > 0, speed: still ? 0 : this.speed, v: still ? 0 : Math.abs(this.v) });
-    if (hat) {
-      const [tx, ty] = body.top;
+    const fit = hat && this.fitted();
+    if (hat && fit.strung) {
+      const { a, top } = fit.strung;
+      world.stamp(Fit.lights(fit.strung, Math.floor(time * (3 + smooth.speed * 8)) % 4), x + (a - 1) * unit, bodyY + (top + shift(w >> 1)) * unit, unit);
+      roof = Math.max(0, -top);
+    } else if (hat) {
+      const { x: tx, y: ty, rack } = fit;
+      if (rack) world.stamp(rack.img, x + rack.x * unit, bodyY + (rack.y + shift(tx)) * unit, unit);
       const wobble = look.topper === 'topper.duck' && time < this.duckUntil ? 3 : 0;
       world.stamp(hat, x + (tx - Math.floor(hat.width / 2)) * unit, bodyY + (ty - hat.height + shift(tx) - wobble) * unit, unit);
       roof = Math.max(0, hat.height - ty);

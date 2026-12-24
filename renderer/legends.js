@@ -534,8 +534,8 @@
     'topper.kraken'(car, dt) {
       if (car.cone || Math.random() > dt * 5) return;
       const { S } = car.world;
-      const x = car.x + (car.body.top[0] + (Math.random() - 0.5) * 16) * S;
-      const y = car.y + car.h - car.body.top[1] * S;
+      const x = car.x + (car.top[0] + (Math.random() - 0.5) * 16) * S;
+      const y = car.y + car.h - car.top[1] * S;
       if (Math.random() < 0.5) car.world.emit({ x, y: y + 8 * S, vx: car.v * 0.6, vy: 36, size: 1 + Math.random(), life: 1.1, ring: true, color: '#7cc7ea' });
       else car.world.emit({ x, y, vx: car.v * 0.8, vy: -10, fall: 420, life: 0.8, color: '#6fb8ea', front: true });
     },

@@ -46,6 +46,21 @@ const Drivers = (() => {
     return { img, dx: -1, dy: -face.up };
   }
 
+  // The same with a dark edge around it, like every other part has.
+  function edged(who, look, mood) {
+    const { img, dx, dy } = pixel(who, look, mood);
+    return {
+      img: remember(`edged${FACES[who] ? who : 'frog'}${look}${mood}`, () => {
+        const c = canvas(img.width + 2, img.height + 2);
+        c.getContext('2d').drawImage(img, 1, 1);
+        Sprites.tools.outlineAround(c);
+        return c;
+      }),
+      dx: dx - 1,
+      dy: dy - 1,
+    };
+  }
+
   // ==================== the art styles ====================
   // [shape, colour]: o = [x, y, rx, ry, turn] from the middle of the head; t = corner points.
   const both = (x, y, rx, ry, turn, color) => [-1, 1].map((s) => [{ o: [s * x, y, rx, ry, s * turn] }, color]);
@@ -193,5 +208,5 @@ const Drivers = (() => {
   }
 
   Styles.critters = paint; // styles.js asks for it when it puts a car together
-  return { pixel, paint, icon };
+  return { pixel, edged, paint, icon };
 })();

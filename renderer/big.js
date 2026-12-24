@@ -283,7 +283,7 @@ const Big = (() => {
   })], { floaty: -120, tick: (car, dt, x, y) => random() < dt * 7 && car.world.emit({ x: x + (random() - 0.5) * 24 * car.world.S, y: y + random() * 18 * car.world.S, vx: car.v * 0.7, vy: 30, life: 0.9, art: Sprites.glow }) });
   aura('topper.sun', (v, t, car) => {
     if (car.cone) return;
-    const [x, y] = spot(car, car.body.top);
+    const [x, y] = spot(car, car.top);
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * TAU + t * 0.5;
       const long = 26 + sin(t * 3 + i * 2) * 5 + car.speed * 14;
