@@ -2,8 +2,9 @@
 // a password for each other. From then on each app waits at its own address and knocks on the others', so
 // friends can see who's around and drive over without typing a code.
 class Pals {
-  constructor({ onChange, onArrive, onHost, onGo, onBest }) {
-    Object.assign(this, { onChange, onArrive, onHost, onGo, onBest });
+  constructor({ onChange, onArrive, onHost, onGo, onBest, onMail, onGot }) {
+    Object.assign(this, { onChange, onArrive, onHost, onGo, onBest, onMail, onGot });
+    this.posted = new Map(); // mail id -> when we last tried to hand it over
     this.list = []; // { id, name, address, theirs, mine }: `theirs` is the password I show them, `mine` the one they show me
     this.me = null; // { id, name, address, code, n, visible, server }
     this.peer = null;
@@ -133,6 +134,15 @@ class Pals {
     if (conns) for (const conn of conns) conn.close();
   }
 
+  // Hands over anything waiting for a friend who's here. It's theirs once they say so.
+  deliver(outbox) {
+    const now = Date.now();
+    for (const { to, ...mail } of outbox) {
+      if (now - (this.posted.get(mail.id) || 0) < 15000) continue;
+      if (this.tell(to, { t: 'mail', mail })) this.posted.set(mail.id, now);
+    }
+  }
+
   // ---------- what friends tell each other ----------
   status() {
     return { t: 'status', name: this.me.name, code: this.me.code, n: this.me.n, hop: this.me.hop, race: this.me.race };
@@ -156,6 +166,10 @@ class Pals {
       const n = (x) => (Number.isInteger(x) && x > 0 ? x : 0);
       if (n(raw.hop) || n(raw.race)) this.onBest(id, { name: raw.name, hop: n(raw.hop), race: n(raw.race) });
       this.onChange();
+    } else if (raw.t === 'mail') {
+      if (raw.mail && typeof raw.mail === 'object') this.onMail(id, raw.mail);
+    } else if (raw.t === 'got') {
+      if (typeof raw.id === 'string') this.onGot(id, raw.id);
     } else if (raw.t === 'host') {
       // They want to join, and there's nothing here to join yet. If we both asked at once, one of us starts it.
       const both = this.wanting && this.wanting.id === id && Date.now() < this.wanting.until;

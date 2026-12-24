@@ -494,3 +494,27 @@ test("a friend passing your best is news once, and only when it's really news", 
   for (let i = 0; i < 60; i++) loot.friendScore(s, `friend${1000 + i}`, { hop: 5 });
   assert.ok(Object.keys(s.scores).length <= 40);
 });
+
+test('mail: a gift leaves when sent, arrives once, and comes back if taken back', () => {
+  const a = player(ZACH, { owned: { 'topper.tophat': 3 } });
+  const b = player(LUKE);
+  const mail = (id, more) => ({ id: `mail${id}0000`, ...more });
+  assert.ok(loot.sendMail(a, LUKE, mail(1, { kind: 'gift', item: 'topper.tophat' })));
+  assert.ok(loot.sendMail(a, LUKE, mail(2, { kind: 'gift', item: 'topper.tophat' })));
+  assert.ok(!loot.sendMail(a, LUKE, mail(3, { kind: 'gift', item: 'topper.tophat' }))); // that would be the last one
+  assert.equal(a.owned['topper.tophat'], 1);
+  assert.equal(loot.mailBack(a, (m) => m.id === 'mail20000'), 1);
+  assert.equal(a.owned['topper.tophat'], 2);
+  const { to, ...piece } = a.outbox[0];
+  for (let i = 0; i < 3; i++) assert.ok(loot.mailIn(b, ZACH, 'zach', piece));
+  assert.equal(b.inbox.length, 1);
+  assert.equal(loot.openMail(b, piece.id).drop.from, 'ZACH');
+  assert.equal(b.owned['topper.tophat'], 1);
+  assert.ok(loot.mailIn(b, ZACH, 'zach', piece)); // sent again because the answer got lost
+  assert.equal(b.inbox.length, 0);
+  assert.equal(loot.openMail(b, piece.id), null);
+  for (const bad of [null, {}, mail(5, { kind: 'gift', item: 'body.hatch' }), mail(6, { kind: 'gift', item: '__proto__' }), mail(7, { kind: 'note', text: '   ' }), mail(8, { kind: 'prank', prank: 'constructor' }), { id: '../x', kind: 'note', text: 'hi' }]) assert.ok(!loot.mailIn(b, ZACH, 'zach', bad));
+  for (let i = 0; i < 9; i++) loot.sendMail(a, MO, mail(`x${i}`, { kind: 'note', text: 'hi' }));
+  assert.equal(a.outbox.filter((m) => m.to === MO).length, 5);
+  assert.equal(loot.repair(JSON.parse(JSON.stringify(a))).outbox.length, a.outbox.length);
+});

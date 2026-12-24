@@ -84,6 +84,19 @@
     },
   });
   const pranks = new Pranks({ world, mine, friends, sound, busy: () => !!race || !home(), quiet: () => prefs.quiet });
+  // ---------- mail ----------
+  const post = new Post({
+    world, mine, sound,
+    ready: () => home() && !race && !invite && !prefs.quiet && !mine.napping && !mine.lifted && !crates.current && !crates.show,
+    onOpen: (mail) => {
+      const { id, kind, name, text, prank } = mail;
+      if (kind === 'note') mine.say(`${name}: ${text}`, readingTime(text) + 4, '#ffffff');
+      else if (kind === 'gift') mine.say(`${name} SENT YOU A PRESENT!`, 4, '#8df0a8');
+      else if (prank === 'peel') dropPeel(name);
+      else pranks.hit(prank, { id: mail.from, name }, true);
+      desk.mailOpen(id);
+    },
+  });
   // Puts on what you picked, minus a stolen hat, and tells friends if that changed anything.
   function dress() {
     const look = thief.dressed(chosen);
@@ -171,6 +184,8 @@
     onHost: () => desk.palHost(),
     onGo: (code) => desk.palGo(code),
     onBest: (id, best) => desk.best(id, best),
+    onMail: (id, mail) => desk.mailIn(id, mail),
+    onGot: (id, mail) => desk.mailGot(id, mail),
   });
   let account = null; // the parts of the save it goes by
   function palsUpdate() {
@@ -689,6 +704,7 @@
     if (crate && x > crate.x - 6 && x < crate.x + 16 * world.S + 6 && Math.abs(world.H - y - crate.y - 7 * world.S) < 11 * world.S) {
       return { kind: 'crate' };
     }
+    if (home() && post.hit(x, y)) return { kind: 'post' };
     const car = friendAt(x, y);
     if (car) return { kind: 'friend', car };
     if (!home()) {
@@ -766,6 +782,7 @@
       if (!over) return;
       if (over.kind === 'race') return race.click(x, y);
       if (over.kind === 'crate') return crates.open();
+      if (over.kind === 'post') return post.open();
       if (over.kind === 'prize') {
         crates.show.worn = true;
         crates.show.isNew = false;
@@ -840,6 +857,7 @@
       if (!car.hidden) car.react(dt);
     }
     if (!race) crates.step(dt);
+    post.step(dt, prefs.inbox || []);
     stepPeels(dt);
     thief.step(dt);
     pranks.step(dt);
@@ -871,6 +889,7 @@
     if (!race && convoy) pranks.drawRopes(convoy.me.id);
     for (const car of friends.values()) if (onRoad(car)) car.draw();
     if (!race) crates.draw();
+    if (!race && home()) post.draw();
     if (home() && !race) mine.draw();
     thief.draw();
     if (!race) pranks.drawShots();
@@ -951,6 +970,8 @@
     timer = setTimeout(frame, 1000 / (race && race.release ? 60 : resting ? 6 : FPS)); // Frog Hop needs quick hands
   }
 
+  setInterval(() => prefs.outbox && prefs.outbox.length && pals.deliver(prefs.outbox), 1500);
+
   // While hidden behind a fullscreen app, friends just see this car as away.
   setInterval(() => !running && broadcast(1), 1000);
 
@@ -971,7 +992,7 @@
     world.S = s.size;
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, inbox: s.inbox, outbox: s.outbox, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     chosen = Items.cleanLook(s.look);
     const look = thief.dressed(chosen);
     if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
@@ -1019,6 +1040,8 @@
     else if (act === 'steal') person(id) && thief.steal(id, person(id).name);
     else if (['bump', 'peel', ...Pranks.KINDS].includes(act)) poke(act, id);
     else if (act === 'trip') tripNews(id);
+    else if (act === 'mail-ack') pals.tell(id, { t: 'got', id: item });
+    else if (act === 'mail-got') pals.list.some((f) => f.id === id) && mine.say(`${pals.list.find((f) => f.id === id).name} GOT YOUR MAIL`, 3, '#8df0a8');
     else if (act === 'beaten') dare = prefs.quiet ? null : { ...id, until: 0 };
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
     else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);

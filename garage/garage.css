@@ -197,6 +197,13 @@ aside { padding: 14px 16px 12px 6px; overflow-y: auto; display: flex; flex-direc
 #pals b.on::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #ffd23f; }
 #pals button { padding: 3px 9px; }
 #pals button.remove { background: none; border-color: transparent; color: #fff; text-decoration: underline; padding: 3px 2px; font-size: 13px; }
+#pals li { flex-wrap: wrap; }
+#pals .mail { flex: 1 0 100%; padding: 8px 9px; border-radius: 5px; background: rgba(0, 0, 0, 0.22); font-size: 14px; }
+#pals .mail input { text-transform: none; }
+#pals .tricks { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin: 8px 0; }
+#pals .mail p { margin-top: 5px; }
+#pals .mail li { padding: 2px 0; border: 0; }
+#pals .mail li span { overflow-wrap: anywhere; }
 #pals .hint { display: block; }
 .tick { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
 .tick input { width: 17px; height: 17px; accent-color: #ffd23f; }

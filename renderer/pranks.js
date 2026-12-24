@@ -12,10 +12,11 @@ class Pranks {
   }
 
   // ---------- being pranked ----------
-  hit(kind, who) {
+  // `mailed` ones waited for you, so they always work.
+  hit(kind, who, mailed = false) {
     const { world, mine } = this;
     const { time } = world;
-    if (this.busy() || time < (this.safe[kind] || 0) || (kind === 'tow' && mine.lifted)) return;
+    if (this.busy() || (!mailed && time < (this.safe[kind] || 0)) || (kind === 'tow' && mine.lifted)) return;
     this.safe[kind] = time + Pranks.LASTS[kind] + 20;
     this.launch(kind, this.friends.get(who.id), mine, () => {
       if (kind === 'pie') {

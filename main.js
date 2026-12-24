@@ -334,6 +334,7 @@ function showGarageState() {
     pals,
     playerId: save.playerId,
     scores: save.scores,
+    outbox: save.outbox,
     trip: loot.onTrip(save),
     tripsDone: Object.values(save.tripsDone),
     visible: save.visible,
@@ -560,7 +561,41 @@ function listen() {
   });
   ipcMain.on('pal-add', (_e, id) => act('befriend', id));
   ipcMain.on('pal-join', (_e, id) => act('pal-join', id));
-  ipcMain.on('pal-remove', (_e, id) => changed({ friends: save.friends.filter((f) => f.id !== id) }));
+  ipcMain.on('pal-remove', (_e, id) => {
+    loot.mailBack(save, (m) => m.to === id);
+    changed({ friends: save.friends.filter((f) => f.id !== id) });
+  });
+  // ---------- mail ----------
+  ipcMain.on('mail-send', (_e, to, mail) => {
+    const friend = save.friends.find((f) => f.id === to);
+    if (!friend || !mail) return;
+    const sent = loot.sendMail(save, to, { ...mail, id: crypto.randomBytes(8).toString('hex') });
+    const online = pals.list.some((p) => p.id === to && p.online);
+    notice(!sent ? `${friend.name} has enough mail waiting. Try again once they've been on.` : online ? `Sent to ${friend.name}.` : `${friend.name} gets it the next time you're both on.`);
+    if (sent) changed();
+  });
+  ipcMain.on('mail-cancel', (_e, id) => loot.mailBack(save, (m) => m.id === id) && changed());
+  ipcMain.on('mail-got', (_e, from, id) => {
+    const m = save.outbox.find((x) => x.id === id && x.to === from);
+    if (!m) return;
+    save.outbox = save.outbox.filter((x) => x !== m);
+    act('mail-got', from);
+    changed();
+  });
+  // Saved first, then acknowledged, so it can't get lost on the way in.
+  ipcMain.on('mail-in', (_e, from, mail) => {
+    const friend = save.friends.find((f) => f.id === from);
+    if (!friend || !mail || !loot.mailIn(save, from, friend.name, mail)) return;
+    changed();
+    act('mail-ack', from, String(mail.id));
+  });
+  ipcMain.on('mail-open', (_e, id) => {
+    const m = loot.openMail(save, id);
+    if (!m) return;
+    if (m.kind === 'note') heardLine(m.name, m.text);
+    if (m.drop) deliver([m.drop]);
+    else changed();
+  });
   ipcMain.on('pal-visible', (_e, on) => changed({ visible: !!on }));
 
   ipcMain.on('souvenir', (_e, friendId) => {

@@ -290,7 +290,13 @@
         });
         acts.append(give);
       }
-      if (!state.convoy.people.length) acts.append(`${spares(item.id)} spare to trade or give to a friend.`);
+      const away = state.visible ? state.pals.list.filter((p) => !state.convoy.people.some((c) => c.id === p.id)).slice(0, 6) : [];
+      for (const p of away) {
+        const give = el('button', { textContent: `Mail a spare to ${p.name}` });
+        give.addEventListener('click', () => garage.sendMail(p.id, { kind: 'gift', item: item.id }));
+        acts.append(give);
+      }
+      if (!state.convoy.people.length && !away.length) acts.append(`${spares(item.id)} spare to trade or give to a friend.`);
     }
   }
 
@@ -302,11 +308,13 @@
   };
 
   let leaving = null; // the friend whose Remove was pressed once
+  let writing = null; // the friend you're sending mail to
+  let draft = ''; // what you've typed so far
   function renderPals() {
     const { pals, convoy } = state;
     $('visibleRow').hidden = !pals.list.length;
     $('visible').checked = state.visible;
-    const key = JSON.stringify([pals, convoy.people.map((p) => p.id), leaving, state.visible]);
+    const key = JSON.stringify([pals, convoy.people.map((p) => p.id), leaving, writing, state.visible, state.outbox]);
     if (key === palsShown) return;
     palsShown = key;
     const rows = [...pals.list].sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)).map((p) => {
@@ -323,6 +331,17 @@
         });
         li.append(join);
       }
+      const mail = el('button', { textContent: 'Mail' });
+      mail.setAttribute('aria-label', `Send ${p.name} mail`);
+      mail.setAttribute('aria-expanded', writing === p.id);
+      mail.addEventListener('click', () => {
+        writing = writing === p.id ? null : p.id;
+        draft = '';
+        renderPals();
+        const box = document.getElementById('note');
+        if (box) box.focus();
+      });
+      li.append(mail);
       const drop = el('button', { className: 'remove', textContent: leaving === p.id ? 'Really remove' : 'Remove' });
       drop.setAttribute('aria-label', `${leaving === p.id ? 'Really remove' : 'Remove'} ${p.name}`);
       drop.addEventListener('click', () => {
@@ -331,10 +350,56 @@
         renderPals();
       });
       li.append(drop);
+      if (writing === p.id) li.append(mailForm(p));
       return li;
     });
     if (!rows.length) rows.push(el('li', { className: 'hint', textContent: 'Drive in a convoy together once and press Add friend. After that you can join each other from here, with no code.' }));
+    const typing = document.activeElement && document.activeElement.id === 'note';
     $('pals').replaceChildren(...rows);
+    if (typing && $('note')) $('note').focus();
+  }
+
+  // A note, a prank, or a look at what's still waiting. Spare parts are sent from the part itself.
+  const mailName = (m) => (m.kind === 'gift' ? Items.ITEMS[m.item].name : m.kind === 'note' ? `"${m.text}"` : { peel: 'Banana peel', pie: 'Pie', shrink: 'Shrink ray' }[m.prank]);
+  function mailForm(p) {
+    const box = el('div', { className: 'mail' });
+    if (!state.visible) {
+      box.append('Mail goes straight from your car to theirs. Turn on "Let friends see and join me" to send it.');
+      return box;
+    }
+    const send = (mail) => garage.sendMail(p.id, mail);
+    const note = el('input', { id: 'note', maxLength: 40, autocomplete: 'off', spellcheck: false, value: draft, placeholder: `A note for ${p.name}` });
+    note.setAttribute('aria-label', `A note for ${p.name}`);
+    const go = el('button', { textContent: 'Send', disabled: !draft.trim() });
+    note.addEventListener('input', () => {
+      draft = note.value;
+      go.disabled = !draft.trim();
+    });
+    const form = el('form', { className: 'pair' }, note, go);
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!draft.trim()) return;
+      send({ kind: 'note', text: draft });
+      draft = '';
+      note.value = '';
+      go.disabled = true;
+    });
+    const tricks = el('div', { className: 'tricks' }, 'Or a surprise:', ...['peel', 'pie', 'shrink'].map((prank) => {
+      const b = el('button', { textContent: mailName({ prank }) });
+      b.addEventListener('click', () => send({ kind: 'prank', prank }));
+      return b;
+    }));
+    box.append(form, tricks, el('p', { textContent: 'To send a part, pick one you have a spare of.' }));
+    const waiting = state.outbox.filter((m) => m.to === p.id);
+    if (waiting.length) {
+      box.append(el('p', { textContent: `Waiting for ${p.name}:` }), el('ul', {}, ...waiting.map((m) => {
+        const back = el('button', { className: 'remove', textContent: 'Take back' });
+        back.setAttribute('aria-label', `Take back ${mailName(m)}`);
+        back.addEventListener('click', () => garage.cancelMail(m.id));
+        return el('li', {}, el('span', { textContent: mailName(m) }), back);
+      })));
+    }
+    return box;
   }
 
   let palsShown = '';

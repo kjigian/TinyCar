@@ -17,6 +17,8 @@ contextBridge.exposeInMainWorld('garage', {
   addPal: (id) => ipcRenderer.send('pal-add', id),
   joinPal: (id) => ipcRenderer.send('pal-join', id),
   removePal: (id) => ipcRenderer.send('pal-remove', id),
+  sendMail: (to, mail) => ipcRenderer.send('mail-send', to, mail),
+  cancelMail: (id) => ipcRenderer.send('mail-cancel', id),
   setVisible: (on) => ipcRenderer.send('pal-visible', on),
   leave: () => ipcRenderer.send('leave'),
   uninstall: () => ipcRenderer.send('uninstall'),

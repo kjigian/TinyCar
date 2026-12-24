@@ -1,6 +1,6 @@
 // What you own and how you get more of it. Pure functions over the save object, no Electron.
 const Items = require('./shared/items');
-const { EMOTES } = require('./shared/emotes');
+const { EMOTES, cleanText } = require('./shared/emotes');
 const Goals = require('./shared/goals');
 const Trips = require('./shared/trips');
 
@@ -68,6 +68,10 @@ function repair(save) {
   save.emotes = Object.fromEntries(Object.keys(save.emotes || {}).filter((id) => Object.hasOwn(EMOTES, id) && EMOTES[id].rarity !== 'starter').map((id) => [id, 1]));
   save.souvenirDays = save.souvenirDays || {};
   save.scores = Object.fromEntries(Object.entries(save.scores && typeof save.scores === 'object' ? save.scores : {}).map(([id, s]) => [id, cleanScore(s)]).filter(([, s]) => s).slice(-MAX_SCORES)); // friends' best scores
+  const mail = (list, more) => (Array.isArray(list) ? list : []).map((m) => cleanMail(m) && more(m) && { ...cleanMail(m), ...more(m) }).filter(Boolean).slice(0, MOST_MAIL);
+  save.outbox = mail(save.outbox, (m) => typeof m.to === 'string' && { to: m.to });
+  save.inbox = mail(save.inbox, (m) => typeof m.from === 'string' && { from: m.from, name: Items.cleanName(m.name) || 'FROG' });
+  save.mailSeen = (Array.isArray(save.mailSeen) ? save.mailSeen : []).filter((id) => typeof id === 'string').slice(-300);
   save.trips = Trips.clean(save.trips);
   if (!save.trips.some((t) => t.id === save.trip)) save.trip = null; // the one you're on
   save.tripSeen = save.tripSeen && Number.isInteger(save.tripSeen.legs) ? save.tripSeen : null; // the last stop you heard about
@@ -234,6 +238,51 @@ function present(save, rand = Math.random, now = new Date()) {
   return [{ ...grant(save, roll(rand, missing.length ? missing : all)), present: true }];
 }
 
+// ---------- mail between friends ----------
+// It waits in the sender's save until both are online, so a gift leaves your garage when you send it and
+// comes back if you change your mind. Every piece has its own id, so nothing arrives twice.
+const MAIL_PRANKS = ['peel', 'pie', 'shrink'];
+const MOST_MAIL = 24;
+const MAIL_EACH = 5; // waiting for one friend
+
+// A piece of mail with only what belongs in it, or null.
+function cleanMail(m) {
+  if (!m || typeof m !== 'object' || !/^[a-z0-9]{8,32}$/.test(m.id || '')) return null;
+  if (m.kind === 'gift') return typeof m.item === 'string' && Object.hasOwn(Items.ITEMS, m.item) && !isStarter(m.item) ? { id: m.id, kind: 'gift', item: m.item } : null;
+  if (m.kind === 'note') return cleanText(m.text) ? { id: m.id, kind: 'note', text: cleanText(m.text) } : null;
+  return m.kind === 'prank' && MAIL_PRANKS.includes(m.prank) ? { id: m.id, kind: 'prank', prank: m.prank } : null;
+}
+
+function sendMail(save, to, mail) {
+  const m = cleanMail(mail);
+  if (!m || save.outbox.length >= MOST_MAIL || save.outbox.filter((x) => x.to === to).length >= MAIL_EACH) return false;
+  if (m.kind === 'gift' && !giveAway(save, m.item)) return false;
+  save.outbox.push({ ...m, to });
+  return true;
+}
+function mailBack(save, test) {
+  const back = save.outbox.filter(test);
+  save.outbox = save.outbox.filter((m) => !back.includes(m));
+  for (const m of back) if (m.kind === 'gift') save.owned[m.item] = (save.owned[m.item] || 0) + 1;
+  return back.length;
+}
+// True if it's safely here, whether or not it already was.
+function mailIn(save, from, name, mail) {
+  const m = cleanMail(mail);
+  if (!m) return false;
+  if (save.mailSeen.includes(m.id)) return true;
+  if (save.inbox.length >= MOST_MAIL) return false; // they'll keep it for now
+  save.mailSeen = [...save.mailSeen, m.id].slice(-300);
+  save.inbox.push({ ...m, from, name: Items.cleanName(name) || 'FROG' });
+  return true;
+}
+function openMail(save, id) {
+  const m = save.inbox.find((x) => x.id === id);
+  if (!m) return null;
+  save.inbox = save.inbox.filter((x) => x !== m);
+  return m.kind === 'gift' ? { ...m, drop: { ...grant(save, m.item), from: m.name } } : m;
+}
+
 // ---------- group road trips ----------
 const onTrip = (save) => save.trips.find((t) => t.id === save.trip) || null;
 
@@ -375,6 +424,7 @@ function surprise(save, rand = Math.random) {
 }
 
 module.exports = {
+  MAIL_PRANKS, sendMail, mailBack, mailIn, openMail,
   tally, onTrip, tripMiles, tripPick, tripNews, hopped, raced, friendScore, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,

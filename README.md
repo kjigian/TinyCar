@@ -75,6 +75,9 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
   The shrink ray makes them tiny for a minute, squeaky horn included
 - **Hat thief:** wear up to 3 stolen hats on top of your own. The owner gets theirs back by bumping you, and a banana
   peel makes you drop them all. Otherwise they go home after 10 minutes. It's only for show: nothing leaves anyone's garage
+- **Mail:** press Mail next to a friend in the garage to leave a note or a prank, or pick a part you have a spare of to
+  send that. If they're offline it waits on your computer until you're both on, and you can take it back until then.
+  It floats down to them in an envelope
 - **Visit:** your car spends 3 minutes on their screen and brings home a souvenir, once a day
   per friend
 - **Road trip:** starts by itself once you're in a convoy. Everyone's miles count toward it, even when they drive
@@ -100,11 +103,12 @@ It goes online for three things:
   this off with "Update automatically" in the menu.
 - **Convoys.** PeerJS's free public server introduces the computers, Google's STUN server helps them
   find a path, and then they talk directly, or through a PeerJS relay when a network blocks that.
-  Friends receive your car's position, parts and name, and could look up your IP address, so share
+  Friends receive your car's position, parts and name, your best scores and your road trip miles, and could look up your IP address, so share
   codes only with people you know. The convoy is rejoined next time you open the app unless you
   leave it.
 - **The friends list.** Once you've added someone, the app also stays connected to the same introduction server
-  so friends can find you, and tells friends who are online your name, whether you're in a convoy, and its code.
+  so friends can find you, and tells friends who are online your name, best scores, whether you're in a convoy, and its code. Mail goes the same way, straight
+  from your computer to theirs.
   Each pair of friends has its own address and password, swapped when you added each other. With nobody added, or
   with "Let friends see and join me" off, none of this runs.
 
@@ -143,6 +147,7 @@ every friend's computer.
 | `renderer/hop.js`, `shared/hoprules.js` | Frog Hop, and its course and jumping |
 | `renderer/pals.js` | The friends list: who's online, and joining them |
 | `renderer/pranks.js` | The pie, the tow hook and the shrink ray |
+| `renderer/post.js` | Mail from friends, floating down in an envelope |
 | `renderer/thief.js` | Hat thief: who has whose hat, and hats in flight |
 | `renderer/fit.js` | Works out where each roof item goes on each car: hats on heads, roof racks for big things |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
