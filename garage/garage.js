@@ -362,7 +362,7 @@
   }
 
   // A note, a prank, or a look at what's still waiting. Spare parts are sent from the part itself.
-  const mailName = (m) => (m.kind === 'gift' ? Items.ITEMS[m.item].name : m.kind === 'note' ? `"${m.text}"` : { peel: 'Banana peel', pie: 'Pie', shrink: 'Shrink ray' }[m.prank]);
+  const mailName = (m) => (m.kind === 'gift' ? Items.ITEMS[m.item].name : m.kind === 'note' ? `"${m.text}"` : { peel: 'Banana peel', pie: 'Pie', shrink: 'Shrink ray', mud: 'Mud bomb' }[m.prank]);
   function mailForm(p) {
     const box = el('div', { className: 'mail' });
     if (!state.visible) {
@@ -386,7 +386,7 @@
       note.value = '';
       go.disabled = true;
     });
-    const tricks = el('div', { className: 'tricks' }, 'Or a surprise:', ...['peel', 'pie', 'shrink'].map((prank) => {
+    const tricks = el('div', { className: 'tricks' }, 'Or a surprise:', ...['peel', 'pie', 'shrink', 'mud'].map((prank) => {
       const b = el('button', { textContent: mailName({ prank }) });
       b.addEventListener('click', () => send({ kind: 'prank', prank }));
       return b;
@@ -430,7 +430,7 @@
         const li = el('li', {}, el('b', { textContent: p.name }));
         if (p.visiting) li.append('Out visiting');
         else {
-          for (const [act, label] of [['visit', 'Visit'], ['peel', 'Peel'], ['bump', p.robbed ? 'Get hat back' : 'Bump'], ['steal', 'Steal hat'], ['pie', 'Pie'], ['tow', 'Tow'], ['shrink', 'Shrink']]) {
+          for (const [act, label] of [['visit', 'Visit'], ['peel', 'Peel'], ['bump', p.robbed ? 'Get hat back' : 'Bump'], ['steal', 'Steal hat'], ['pie', 'Pie'], ['tow', 'Tow'], ['shrink', 'Shrink'], ['mud', 'Mud']]) {
             const b = el('button', { textContent: label, disabled: (p.quiet && act !== 'visit') || (act === 'steal' && !p.hat) });
             b.addEventListener('click', () => garage.act(act, p.id));
             li.append(b);

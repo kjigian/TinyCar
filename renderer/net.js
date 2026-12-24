@@ -269,7 +269,7 @@ class Convoy {
       case 'fx':
         if (m.kind === 'emote') return Object.hasOwn(EmoteList.EMOTES, m.item) ? { t: 'fx', kind: 'emote', item: m.item } : null;
         if (m.kind === 'move' || m.kind === 'found') return Items.isBig(m.item) ? { t: 'fx', kind: m.kind, item: m.item } : null;
-        return ['honk', 'backfire', 'slip', 'dodge', 'bonk'].includes(m.kind) ? { t: 'fx', kind: m.kind } : null;
+        return ['honk', 'backfire', 'slip', 'dodge', 'bonk', 'muddy', 'wiped'].includes(m.kind) ? { t: 'fx', kind: m.kind } : null;
       case 'say': {
         const text = EmoteList.cleanText(m.text);
         return text ? { t: 'say', text } : null;

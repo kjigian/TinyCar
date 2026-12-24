@@ -264,7 +264,7 @@ function present(save, rand = Math.random, now = new Date()) {
 // ---------- mail between friends ----------
 // It waits in the sender's save until both are online, so a gift leaves your garage when you send it and
 // comes back if you change your mind. Every piece has its own id, so nothing arrives twice.
-const MAIL_PRANKS = ['peel', 'pie', 'shrink'];
+const MAIL_PRANKS = ['peel', 'pie', 'shrink', 'mud'];
 const MOST_MAIL = 24;
 const MAIL_EACH = 5; // waiting for one friend
 

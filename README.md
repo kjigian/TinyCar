@@ -74,7 +74,8 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
 - **Click a friend's car:** bump it. **Right-click:** visit, and all the pranks
 - **Pranks:** a banana peel spins them out. A pie covers their car in cream until they pick it up and shake it off. The tow
   hook drags them behind you for 8 seconds, then slingshots them ahead, unless they pick the car up to break free.
-  The shrink ray makes them tiny for a minute, squeaky horn included
+  The shrink ray makes them tiny for a minute, squeaky horn included. The mud bomb covers their whole monitor until they
+  wipe it off with the mouse. Clicks go through it, and it slides off by itself after 25 seconds
 - **Hat thief:** wear up to 3 stolen hats on top of your own. The owner gets theirs back by bumping you, and a banana
   peel makes you drop them all. Otherwise they go home after 10 minutes. It's only for show: nothing leaves anyone's garage
 - **Mail:** press Mail next to a friend in the garage to leave a note or a prank, or pick a part you have a spare of to
@@ -149,6 +150,7 @@ every friend's computer.
 | `renderer/sky.js` | The see-through window as tall as the monitor that opens while the car is held or falling |
 | `renderer/hop.js`, `shared/hoprules.js` | Frog Hop, and its course and jumping |
 | `renderer/pals.js` | The friends list: who's online, and joining them |
+| `renderer/mud.js` | The mud bomb: mud over the whole monitor, and wiping it off |
 | `renderer/pranks.js` | The pie, the tow hook and the shrink ray |
 | `renderer/post.js` | Mail from friends, floating down in an envelope |
 | `renderer/thief.js` | Hat thief: who has whose hat, and hats in flight |

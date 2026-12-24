@@ -391,6 +391,7 @@ const Sound = (() => {
     }),
     hop: () => play((o) => note(0, 0.12, 330, 620, { ...o, type: 'triangle', vol: 0.05 })),
     drop: () => play((o) => note(0, 0.1, 620, 200, { ...o, type: 'triangle', vol: 0.05 })),
+    splat: () => play((o) => [[0, 210], [0.09, 160], [0.2, 185], [0.31, 130]].forEach(([t, f]) => note(t, 0.1, f, f * 0.4, { ...o, type: 'triangle', vol: 0.12 }))),
     squeak: (loud = 1) => play((o) => [0, 0.14].forEach((t) => note(t, 0.1, 1500, 2300, { ...o, type: 'triangle', vol: 0.05 * loud }))),
     boing: () => play((o) => [[0, 260, 780], [0.13, 700, 380], [0.24, 420, 640]].forEach(([t, a, b]) => note(t, 0.13, a, b, { ...o, type: 'triangle', vol: 0.06 }))),
     splat: (volume) => play((o) => { note(0, 0.18, 240, 50, { ...o, type: 'sawtooth', vol: 0.07 }); note(0.05, 0.3, 90, 40, { ...o, type: 'square', vol: 0.04 }); }, volume),

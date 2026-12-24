@@ -104,6 +104,32 @@ async function run({ strip, sky, garage, talk, input }) {
     facts.landed = await where();
     expect(facts.landed.up < 5 && !facts.landed.sky, 'the car did not come back down');
     expect(!tall || !tall.isVisible(), 'the tall window stayed open');
+    // The mud bomb: covers the monitor, isn't taken for a fullscreen app, and goes away again.
+    await win.webContents.executeJavaScript('tinyMud()');
+    for (let i = 0; i < 80 && (await where()).mud !== 'wipe'; i++) await wait(100);
+    const muddy = sky();
+    expect((await where()).mud === 'wipe' && muddy && muddy.isVisible(), 'the mud did not cover the screen');
+    expect(!input.fullscreenAppRunning(), 'Windows takes the muddy window for a fullscreen app');
+    if (muddy) {
+      const picture = await muddy.webContents.capturePage();
+      fs.writeFileSync(report.replace(/\.json$/, '-mud.png'), picture.toPNG());
+      const bytes = picture.toBitmap();
+      let solid = 0;
+      for (let i = 3; i < bytes.length; i += 4) if (bytes[i] > 200) solid += 1;
+      facts.mud = Math.round((solid / (bytes.length / 4)) * 100);
+      expect(facts.mud > 20 && facts.mud < 75, `mud covers ${facts.mud}% of the screen`);
+    }
+    // Wiped in rows, the way the mouse would.
+    for (let y = b.height - 20, x = 0; y > b.height - workArea.height; y -= 80, x = b.width - x) {
+      win.webContents.send('activity', { x, y, moved: true });
+      await wait(70);
+      win.webContents.send('activity', { x: b.width - x, y, moved: true });
+      await wait(70);
+    }
+    for (let i = 0; i < 60 && (await where()).sky; i++) await wait(100);
+    facts.wiped = await where();
+    expect(!facts.wiped.mud && !facts.wiped.sky, 'the mud could not be wiped off');
+    expect(!muddy || !muddy.isVisible(), 'the muddy window stayed open');
     const shot = await win.webContents.capturePage();
     fs.writeFileSync(report.replace(/\.json$/, '.png'), shot.toPNG());
     expect(shot.toBitmap().some((byte) => byte !== 0), 'the strip drew nothing');

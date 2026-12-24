@@ -391,7 +391,7 @@ const toggle = (label, key, after) => ({
 function friendItems({ id, name, visiting, quiet, hat, robbed }) {
   return [
     { label: `Visit ${name} for 3 minutes`, enabled: !visiting, click: () => act('visit', id) },
-    ...[['Throw a banana peel', 'peel'], ['Throw a pie', 'pie'], ['Tow them', 'tow'], ['Shrink them', 'shrink']].map(([label, what]) => ({ label, enabled: !quiet && !visiting, click: () => act(what, id) })),
+    ...[['Throw a banana peel', 'peel'], ['Throw a pie', 'pie'], ['Tow them', 'tow'], ['Shrink them', 'shrink'], ['Mud bomb their screen', 'mud']].map(([label, what]) => ({ label, enabled: !quiet && !visiting, click: () => act(what, id) })),
     robbed
       ? { label: 'Bump to get your hat back', enabled: !visiting, click: () => act('bump', id) }
       : { label: 'Bump', enabled: !quiet && !visiting, click: () => act('bump', id) },
@@ -691,7 +691,7 @@ function listen() {
   ipcMain.on('uninstall', () => uninstall.available() && uninstall.ask());
   ipcMain.on('leave', () => changed({ convoyCode: null }));
   ipcMain.on('act', (_e, what, id) => {
-    if (['race', 'hop', 'honk', 'show-off', 'visit', 'bump', 'peel', 'steal', 'pie', 'tow', 'shrink'].includes(what)) act(what, id);
+    if (['race', 'hop', 'honk', 'show-off', 'visit', 'bump', 'peel', 'steal', 'pie', 'tow', 'shrink', 'mud'].includes(what)) act(what, id);
   });
 }
 

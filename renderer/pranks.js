@@ -1,8 +1,8 @@
-// The bigger pranks: a pie, a tow hook and a shrink ray. The app of whoever gets pranked runs it, and says so
+// The bigger pranks: a pie, a tow hook, a shrink ray and a mud bomb (drawn in mud.js). The app of whoever gets pranked runs it, and says so
 // along with the car's position, so everybody sees the same thing. Peels are in game.js, hats in thief.js.
 class Pranks {
-  constructor({ world, mine, friends, busy, quiet, sound }) {
-    Object.assign(this, { world, mine, friends, busy, quiet, sound });
+  constructor({ world, mine, friends, busy, quiet, sound, mud, tell }) {
+    Object.assign(this, { world, mine, friends, busy, quiet, sound, mud, tell });
     this.pie = null; // cream all over your car: { until, shaken }
     this.hook = null; // someone's towing you: { by, name, until }
     this.tinyUntil = 0;
@@ -27,13 +27,21 @@ class Pranks {
       } else if (kind === 'tow') {
         this.hook = { by: who.id, name: who.name, until: world.time + Pranks.LASTS.tow };
         mine.say(`${who.name} IS TOWING YOU!`, 3, '#ffb3a8');
+      } else if (kind === 'mud') {
+        mine.say(`${who.name} MUDDIED YOUR SCREEN! WIPE IT WITH YOUR MOUSE!`, 7, '#ffb3a8');
+        this.tell('muddy');
+        this.mud.start((wiped, seconds) => {
+          mine.say(wiped ? `ALL CLEAN IN ${seconds} SECONDS!` : 'IT SLID OFF', 3, '#8df0a8');
+          this.sound(() => Sound.pop());
+          this.tell('wiped');
+        });
       } else {
         this.tinyUntil = world.time + Pranks.LASTS.shrink;
         mine.say(`${who.name} SHRANK YOU!`, 4, '#ffb3a8');
         mine.move = mine.pose = null;
       }
       this.show();
-      this.sound(() => (kind === 'shrink' ? Sound.boing() : Sound.shift(false)));
+      this.sound(() => (kind === 'shrink' ? Sound.boing() : kind === 'mud' ? Sound.splat() : Sound.shift(false)));
     });
   }
 
@@ -48,6 +56,7 @@ class Pranks {
   clear() {
     this.pie = this.hook = null;
     this.tinyUntil = 0;
+    this.mud.stop();
     this.show();
   }
 
@@ -70,7 +79,12 @@ class Pranks {
 
   step(dt) {
     const { world, mine, pie, hook } = this;
-    if ((pie || hook || this.tinyUntil) && this.quiet()) this.clear();
+    if ((pie || hook || this.tinyUntil || this.mud.on) && this.quiet()) this.clear();
+    if (this.mud.on) {
+      if (this.busy()) this.mud.stop();
+      else if (mine.lifted) this.mud.wipe(mine.cx, world.H - mine.y - mine.h / 2, 'car'); // it makes a fine sponge
+      this.mud.step(dt);
+    }
     if (pie) {
       const moved = mine.lifted && this.at ? Math.hypot(mine.x - this.at.x, mine.y - this.at.y) : 0;
       pie.shaken += moved;
@@ -144,7 +158,7 @@ class Pranks {
           g.fillRect(rx + unit, ry - (n - 1) * unit, unit, (2 * n - 1) * unit);
         }
       } else {
-        const img = kind === 'pie' ? Pranks.PIE : Pranks.HOOK;
+        const img = { pie: Pranks.PIE, tow: Pranks.HOOK, mud: Pranks.BOMB }[kind];
         world.tipped(img, world.snap(x) - Math.round(img.width / 2) * unit, ground - world.snap(y) - img.height * unit, unit, Math.sin(t * 14) * 0.4);
         if (kind === 'tow') this.rope(ax, ay, x, y);
       }
@@ -202,10 +216,11 @@ class Pranks {
     });
   }
 }
-Pranks.KINDS = ['pie', 'tow', 'shrink'];
-Pranks.LASTS = { pie: 90, tow: 8, shrink: 60 }; // seconds
-Pranks.FLIGHT = { pie: 0.65, tow: 0.5, shrink: 0.5 };
+Pranks.KINDS = ['pie', 'tow', 'shrink', 'mud'];
+Pranks.LASTS = { pie: 90, tow: 8, shrink: 60, mud: 100 }; // seconds; mud is gone sooner, but once every two minutes is plenty
+Pranks.FLIGHT = { pie: 0.65, tow: 0.5, shrink: 0.5, mud: 0.7 };
 Pranks.GAP = 8; // seconds before you can do the same one again
 Pranks.SHAKE = 800; // pixels of shaking to get a pie off
 Pranks.PIE = Sprites.tools.edged(Sprites.rows('...rr....', '..wwww...', '.wwwwwww.', 'wwewwewww', 'ttttttttt', '.TTTTTTT.', '..TTTTT..'));
 Pranks.HOOK = Sprites.tools.edged(Sprites.rows('.ss..', '.ss..', '.SS..', '..S..', 's..S.', 'S..S.', '.SS..'));
+Pranks.BOMB = Sprites.tools.edged(Sprites.rows('...nnn...', '.nnnnnnn.', '.nTTnnnn.', 'nnTnnnnnn', 'nnnnnnnnn', 'nnnnnnnnn', '.nnnnnnn.', '.nnnnnnn.', '...nnn...'));

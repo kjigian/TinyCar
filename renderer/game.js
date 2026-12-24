@@ -83,7 +83,14 @@
       convoyChanged();
     },
   });
-  const pranks = new Pranks({ world, mine, friends, sound, busy: () => !!race || !home(), quiet: () => prefs.quiet });
+  const mud = new Mud({
+    world,
+    open: () => {
+      sky.prepare(listen);
+      sky.open();
+    },
+  });
+  const pranks = new Pranks({ world, mine, friends, sound, mud, tell: (kind) => send({ t: 'fx', kind }), busy: () => !!race || !home(), quiet: () => prefs.quiet });
   // ---------- mail ----------
   const post = new Post({
     world, mine, sound,
@@ -287,6 +294,8 @@
         }
         else if (msg.kind === 'bonk') car.say('BONK!', 1, '#ffb3a8');
         else if (msg.kind === 'slip') car.say('WHOA!', 1.2, '#ffd23f');
+        else if (msg.kind === 'muddy') car.say('MY SCREEN!', 3, '#ffb3a8');
+        else if (msg.kind === 'wiped') car.say('ALL CLEAN!', 2, '#8df0a8');
         else car.say('MISSED!', 1.2, '#8df0a8');
         break;
       case 'say':
@@ -881,6 +890,7 @@
   // ---------- drawing ----------
   function draw() {
     world.clear();
+    mud.draw();
     const { g, unit, S } = world;
     const ground = world.cv.height;
     const racing = (id) => race && race.players.some((p) => p.id === id); // they're in the race panel
@@ -954,7 +964,7 @@
     const dt = clamp((now - prev) / 1000, 0.001, 0.1); // never zero: driving divides by it
     prev = now;
     step(dt);
-    sky.paint(draw, held || mine.lifted, [mine, ...[...friends.values()].filter((c) => c.target && !c.target.away && !(prefs.quiet && c.y <= world.H - c.h + 1))]);
+    sky.paint(draw, held || mine.lifted || mud.on, [mine, ...[...friends.values()].filter((c) => c.target && !c.target.away && !(prefs.quiet && c.y <= world.H - c.h + 1))]);
 
     const faint = glass();
     if (faint !== cv.classList.contains('glass')) cv.classList.toggle('glass', faint);
@@ -984,6 +994,7 @@
     running = on;
     sendIn = 0;
     clearTimeout(timer);
+    if (!running) mud.stop();
     if (!running) sky.close();
     if (!running && race && race.quit) race.quit();
     if (running) {
@@ -1025,7 +1036,8 @@
   desk.onRunning(setRunning);
   desk.onSky((height) => sky.opened(height));
   // For the self-check: where the car is, and whether the tall window is up.
-  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height, friends: [...friends.values()].map((c) => c.y) });
+  window.tinyMud = () => pranks.hit('mud', { id: '', name: 'TEST' }, true);
+  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height, mud: mud.phase, friends: [...friends.values()].map((c) => c.y) });
   desk.onAction(({ act, id, item }) => {
     if (act === 'race') askRace();
     else if (act === 'hop') askHop();
@@ -1076,6 +1088,7 @@
     sinceInput = 0;
     // Also while dragging, in case the mouse gets away from the window that was clicked.
     if (!held) [world.pointer.x, world.pointer.y] = [a.x, a.y];
+    if (!held && a.moved && mud.on) mud.wipe(a.x, a.y); // every report, so a slow computer doesn't skip any
     else if (a.moved && a.y < 0) drag(a.x, a.y);
     if (a.taps > taps) {
       taps = a.taps;
