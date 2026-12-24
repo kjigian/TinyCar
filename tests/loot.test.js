@@ -301,7 +301,7 @@ test('everything can be finished, and damaged counts are repaired', () => {
   const s = fresh({
     split: true, miles: 99999, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').map((i) => [i.id, 1])),
     emotes: Object.fromEntries(Object.keys(EMOTES).map((id) => [id, 1])), combos: Items.COMBOS.map((c) => c.id),
-    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999, hopWins: 99, hopBest: 99, hats: 99 },
+    stats: { taps: 1e7, crates: 999, trades: 99, wins: 99, honks: 999, visits: 99, days: 999, hopWins: 99, hopBest: 99, hats: 99, trips: 99 },
   });
   assert.equal(loot.reward(s).done.length, Goals.GOALS.length);
   const bad = loot.repair({ stats: { taps: -5, wins: 'x', junk: 9 }, goals: { nope: 1, miles1: 1 } });
@@ -409,4 +409,68 @@ test('the best Frog Hop only goes up, and nonsense is ignored', () => {
   for (const n of [12, 7, NaN, -3, 1e9, '40']) loot.hopped(s, n, false);
   loot.hopped(s, 3, true);
   assert.deepEqual([s.stats.hopBest, s.stats.hopWins], [12, 1]);
+});
+
+const Trips = require('../shared/trips');
+const player = (id, extra) => fresh({ playerId: id, name: id.slice(0, 3), ...extra });
+const [ZACH, LUKE, MO] = ['zach00000001', 'luke00000001', 'mo0000000001'];
+const swap = (a, b) => {
+  const [x, y] = [Trips.clean(JSON.parse(JSON.stringify(a.trips))), Trips.clean(JSON.parse(JSON.stringify(b.trips)))];
+  a.trips = Trips.merge(a.trips, y);
+  b.trips = Trips.merge(b.trips, x);
+};
+test('friends share a road trip: solo miles count, nothing counts twice, everyone who drove gets the prize', () => {
+  const a = player(ZACH);
+  const b = player(LUKE);
+  loot.tripPick(a, [LUKE], 'trip00000001');
+  swap(a, b);
+  loot.tripPick(b, [ZACH]);
+  assert.equal(a.trip, b.trip);
+  assert.equal(loot.tripNews(a, Math.random, JUNE).started.miles, 100);
+  loot.tripMiles(a, 30);
+  loot.tripMiles(b, 15);
+  for (let i = 0; i < 5; i++) swap(a, b);
+  assert.equal(Trips.total(loot.onTrip(a)), 45);
+  assert.deepEqual(loot.onTrip(a).miles, loot.onTrip(b).miles);
+  assert.deepEqual(loot.tripNews(a, Math.random, JUNE).stops, [{ name: 'Pancake House', left: 3 }].map((s) => ({ ...s, name: Trips.stop(loot.onTrip(a), 2) })));
+  assert.equal(loot.tripNews(a, Math.random, JUNE).stops.length, 0); // told once
+  loot.tripMiles(a, 60); // finishes it while Luke's away
+  const end = loot.tripNews(a, Math.random, JUNE);
+  assert.equal(end.drops.length, 1);
+  assert.ok(['rare', 'epic', 'legendary'].includes(Items.ITEMS[end.drops[0].item].rarity));
+  assert.equal(loot.tripNews(a, Math.random, JUNE).drops.length, 0);
+  loot.tripPick(a, [LUKE], 'trip00000002');
+  assert.equal(loot.onTrip(a).no, 2);
+  assert.equal(Trips.length(loot.onTrip(a)), 250);
+  swap(a, b); // they meet again, and he hears about it
+  loot.tripPick(b, [ZACH]);
+  assert.equal(loot.tripNews(b, Math.random, JUNE).drops.length, 1);
+  assert.equal(b.trip, a.trip);
+  assert.deepEqual([a.stats.trips, b.stats.trips], [1, 1]);
+});
+test('groups that mix all land on the same trip, and the other one is kept', () => {
+  const [a, b, c] = [player(ZACH), player(LUKE), player(MO)];
+  loot.tripPick(a, [LUKE], 'trip0000000a');
+  swap(a, b);
+  loot.tripPick(b, [ZACH]);
+  loot.tripMiles(a, 10);
+  loot.tripPick(c, [LUKE], 'trip0000000c');
+  loot.tripMiles(c, 60);
+  for (const [x, y] of [[a, b], [b, c], [a, c], [a, b]]) swap(x, y);
+  loot.tripPick(a, [LUKE, MO]);
+  loot.tripPick(b, [ZACH, MO]);
+  loot.tripPick(c, [ZACH, LUKE]);
+  assert.deepEqual([a.trip, b.trip, c.trip], Array(3).fill('trip0000000a')); // two of the three were on it
+  assert.ok(c.trips.some((t) => t.id === 'trip0000000c'));
+  swap(a, c);
+  loot.tripPick(c, [ZACH, LUKE]);
+  assert.equal(c.trip, 'trip0000000a');
+});
+test('trips from the network are checked', () => {
+  const bad = Trips.clean([{ id: 'x' }, null, { id: 'trip00000001', no: 1, miles: { [ZACH]: 1e9, '<b>': 5, [LUKE]: -4, [MO]: 'x' }, names: { [ZACH]: '<script>' } }, { id: 'trip00000002', no: -1, miles: {} }]);
+  assert.equal(bad.length, 1);
+  assert.deepEqual(bad[0].miles, { [ZACH]: 1000 });
+  assert.ok(!/[<>]/.test(bad[0].names[ZACH]));
+  assert.deepEqual(Trips.clean('nope'), []);
+  assert.deepEqual(loot.repair({ trips: 7, trip: 'zz', tripsDone: null }).trips, []);
 });

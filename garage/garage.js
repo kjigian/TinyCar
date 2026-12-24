@@ -384,6 +384,31 @@
     }
   }
 
+  // ---------- the group road trip ----------
+  function renderTrip() {
+    const { trip, tripsDone, playerId, convoy } = state;
+    $('trip').hidden = !trip && !tripsDone.length && !convoy.people.length;
+    const n = (x) => Math.floor(x).toLocaleString('en-US');
+    if (!trip) {
+      $('tripTitle').textContent = 'Road trip';
+      $('tripText').textContent = convoy.people.length ? 'Planning the next one...' : 'The next one starts when you\'re in a convoy.';
+      $('route').replaceChildren();
+      $('crew').replaceChildren();
+    } else {
+      const over = Trips.done(trip);
+      const legs = Trips.legs(trip);
+      const next = Trips.next(trip);
+      $('tripTitle').textContent = `Road trip to ${Trips.place(trip)}`;
+      $('tripText').textContent = over ? `You made it. The next one starts when you're in a convoy.` : `${n(Trips.total(trip))} of ${n(Trips.length(trip))} miles. ${next.name} is ${next.miles.toFixed(1)} away.`;
+      const share = Trips.total(trip) / Trips.length(trip);
+      $('route').style.setProperty('--done', `${share * 100}%`);
+      $('route').replaceChildren(...Array.from({ length: Trips.LEGS }, (_, i) => el('li', { className: legs > i ? 'been' : '', textContent: Trips.stop(trip, i + 1) })));
+      const crew = Object.keys(trip.miles).sort((a, b) => trip.miles[b] - trip.miles[a]);
+      $('crew').replaceChildren(...crew.map((id) => el('li', {}, el('b', { textContent: id === playerId ? 'You' : trip.names[id] }), `${trip.miles[id].toFixed(1)} miles`)));
+    }
+    $('tripsPast').textContent = `${tripsDone.length ? `Trips finished: ${tripsDone.length}. ` : ''}Everyone's miles count, even alone, and there's no deadline. When you arrive, everyone who drove at least a mile gets a rare or better.`;
+  }
+
   // ---------- combos, crates, trading ----------
   function renderRest() {
     const all = Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter');
@@ -515,6 +540,7 @@
     renderWall();
     renderInfo();
     renderFriends();
+    renderTrip();
     renderRest();
     $('uninstall').hidden = !state.canUninstall;
     if (JSON.stringify(Items.cleanLook(state.look)) !== JSON.stringify(car.look)) car.setLook(state.look);

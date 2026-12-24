@@ -39,6 +39,10 @@
   let moveTurn = -1;
   let taps = 0;
   let tapBump = 0; // the counter hops with every tap
+  let signs = []; // by the road for a while: { text, x, until }
+  const tripSent = new Map(); // id -> what we last told this convoy about that trip
+  let tripAt = 0;
+  let tripTalk = 0; // until when the car's busy saying where you've got to
   const gifts = new Map(); // gift id -> item, until the friend confirms
 
   const rand = (n) => Math.floor(Math.random() * n);
@@ -194,6 +198,7 @@
         fresh.x = -world.margin;
         fresh.id = id;
         friends.set(id, fresh);
+        tripSent.clear(); // someone new, who needs to hear about all of them
         fresh.say(`${who.name} JOINED`, 3);
       } else if (JSON.stringify(car.look) !== JSON.stringify(who.look)) {
         car.setLook(who.look);
@@ -280,6 +285,9 @@
           bonk();
           thief.bumped(who.id);
         }
+        break;
+      case 'trips':
+        if (msg.list.length) desk.trips(msg.list);
         break;
       case 'hat':
         thief.heard(msg, who);
@@ -465,6 +473,40 @@
     mine.airborne = false;
     mine.say('HOME AGAIN', 3);
     if (finished) desk.souvenir(id);
+  }
+
+  // ---------- group road trips ----------
+  // The counts live with everything else that's saved. This only passes them along.
+  setInterval(() => {
+    if (!convoy || convoy.state !== 'on' || !convoy.people.size || !prefs.trips) return;
+    const now = performance.now();
+    const list = prefs.trips.filter((t) => tripSent.get(t.id) !== JSON.stringify(t));
+    // Miles can wait a few seconds. A trip nobody here has heard of, or one that's over, can't.
+    if (!list.length || (now - tripAt < 10000 && !list.some((t) => !tripSent.has(t.id) || Trips.done(t)))) return;
+    if (!send({ t: 'trips', list })) return;
+    for (const t of list) tripSent.set(t.id, JSON.stringify(t));
+    tripAt = now;
+  }, 1000);
+  function tripNews({ stops, started }) {
+    const end = stops.find((s) => s.there);
+    const last = stops[stops.length - 1];
+    if (started) mine.say(started.begun ? `BACK ON THE ROAD TO ${started.name}`.toUpperCase() : `ROAD TRIP TO ${started.name}! ${started.miles} MILES`.toUpperCase(), 7, '#8df0a8');
+    if (last) {
+      const { name, left } = end || last;
+      mine.say((end ? `YOU ALL MADE IT TO ${name}!` : `NOW AT ${name}! ${left > 1 ? `${left} LEGS TO GO` : 'ALMOST THERE'}`).toUpperCase(), 8, '#ffd23f');
+      tripTalk = performance.now() + 5000;
+      signs = [{ text: name, x: world.W * (0.3 + Math.random() * 0.4), until: world.time + 45 }];
+      world.confetti(mine.cx, mine.y + mine.h, end ? 90 : 40);
+      sound(() => (end ? Sound.fanfare(true) : Sound.prize()));
+    }
+  }
+  function drawSigns() {
+    const { unit, S } = world;
+    signs = signs.filter((s) => s.until > world.time);
+    for (const { text, x } of signs) {
+      for (let i = 1; i <= 4; i++) world.stamp(Sprites.post, world.snap(x) - unit, world.cv.height - i * 8 * unit);
+      world.tag(text.toUpperCase(), x, 30 * S, '#2f8f5b', '#ffffff');
+    }
   }
 
   // ---------- banana peels ----------
@@ -773,6 +815,7 @@
     const onRoad = (car) => car.target && !car.target.away && !car.hidden && !racing(car.id);
     for (const car of friends.values()) if (onRoad(car)) car.drawSet();
     if (home() && !race) mine.drawSet();
+    if (!race) drawSigns();
     world.drawBits(false);
     for (const p of peels) world.stamp(Sprites.peel, world.snap(p.x), ground - world.snap(p.y) - 6 * unit);
     for (const car of friends.values()) if (onRoad(car)) car.draw();
@@ -873,7 +916,7 @@
     world.S = s.size;
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     chosen = Items.cleanLook(s.look);
     const look = thief.dressed(chosen);
     if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
@@ -891,6 +934,12 @@
     account = { playerId: s.playerId, name: s.name, address: s.address, convoyCode: s.convoyCode, visible: s.visible !== false, friends: s.friends, signalServer: s.signalServer };
     palsUpdate();
   });
+  function achieved(id) {
+    const names = id.map((g) => Goals.GOALS.find((x) => x.id === g).name.toUpperCase());
+    mine.say(names.length > 1 ? `${names.length} ACHIEVEMENTS! PRIZES ARE COMING` : `ACHIEVEMENT: ${names[0]}`, 7, '#ffd23f');
+    world.confetti(mine.cx, mine.y + mine.h, 50);
+    sound(() => Sound.fanfare());
+  }
   desk.onDrops((drops) => crates.add(drops));
   desk.onRunning(setRunning);
   desk.onSky((height) => sky.opened(height));
@@ -902,10 +951,8 @@
     else if (act === 'honk') honk(mine, true);
     else if (act === 'show-off') showOff();
     else if (act === 'achieved') {
-      const names = id.map((g) => Goals.GOALS.find((x) => x.id === g).name.toUpperCase());
-      mine.say(names.length > 1 ? `${names.length} ACHIEVEMENTS! PRIZES ARE COMING` : `ACHIEVEMENT: ${names[0]}`, 7, '#ffd23f');
-      world.confetti(mine.cx, mine.y + mine.h, 50);
-      sound(() => Sound.fanfare());
+      if (performance.now() < tripTalk) return void setTimeout(() => achieved(id), tripTalk - performance.now());
+      achieved(id);
     } else if (act === 'talk') desk.talk(mine.cx);
     else if (act === 'emote') emote(id);
     else if (act === 'say') speak(id);
@@ -916,6 +963,7 @@
     else if (act === 'glass') glassUntil = performance.now() + 10000;
     else if (act === 'steal') person(id) && thief.steal(id, person(id).name);
     else if (act === 'bump' || act === 'peel') poke(act, id);
+    else if (act === 'trip') tripNews(id);
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
     else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);
     else if (act === 'gift') {

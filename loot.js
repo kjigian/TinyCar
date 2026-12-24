@@ -2,6 +2,7 @@
 const Items = require('./shared/items');
 const { EMOTES } = require('./shared/emotes');
 const Goals = require('./shared/goals');
+const Trips = require('./shared/trips');
 
 const FIRST_DROP = 1; // miles
 const DROP_EVERY = 8; // about 30 minutes of cruising, or 10 of steady typing
@@ -10,7 +11,7 @@ const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to
 // How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
-const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days', 'hopWins', 'hopBest', 'hats'];
+const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days', 'hopWins', 'hopBest', 'hats', 'trips'];
 const MAX_OUTFITS = 12;
 const { LUCKY_AFTER } = Items;
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
@@ -64,6 +65,10 @@ function repair(save) {
   save.combos = (save.combos || []).filter((id) => Items.COMBOS.some((c) => c.id === id));
   save.emotes = Object.fromEntries(Object.keys(save.emotes || {}).filter((id) => Object.hasOwn(EMOTES, id) && EMOTES[id].rarity !== 'starter').map((id) => [id, 1]));
   save.souvenirDays = save.souvenirDays || {};
+  save.trips = Trips.clean(save.trips);
+  if (!save.trips.some((t) => t.id === save.trip)) save.trip = null; // the one you're on
+  save.tripSeen = save.tripSeen && Number.isInteger(save.tripSeen.legs) ? save.tripSeen : null; // the last stop you heard about
+  save.tripsDone = Object.fromEntries(Object.entries(save.tripsDone || {}).filter(([, no]) => Number.isInteger(no)).slice(-60)); // id -> number, prize handed out
   save.dry = Number.isInteger(save.dry) && save.dry > 0 ? save.dry : 0;
   return save;
 }
@@ -192,6 +197,59 @@ function present(save, rand = Math.random, now = new Date()) {
   return [{ ...grant(save, roll(rand, missing.length ? missing : all)), present: true }];
 }
 
+// ---------- group road trips ----------
+const onTrip = (save) => save.trips.find((t) => t.id === save.trip) || null;
+
+// Your own miles. They count whether or not anyone's with you.
+function tripMiles(save, miles) {
+  const trip = onTrip(save);
+  if (!trip || Trips.done(trip)) return;
+  trip.miles[save.playerId] = Math.min(1000, (trip.miles[save.playerId] || 0) + miles);
+  trip.names[save.playerId] = save.name || 'FROG';
+}
+
+// Settles which trip you're on. `others` are the players in your convoy; `fresh` makes a new id, when it's
+// this copy's turn to start one.
+function tripPick(save, others, fresh = null) {
+  if (others.length) {
+    const present = [save.playerId, ...others];
+    let trip = Trips.choose(save.trips, present);
+    if (!trip && fresh) {
+      const no = 1 + Math.max(0, ...Object.values(save.tripsDone), ...save.trips.filter(Trips.done).map((t) => t.no));
+      trip = { id: fresh, no, miles: {}, names: {} };
+      save.trips.push(trip);
+    }
+    if (trip) {
+      trip.miles[save.playerId] = trip.miles[save.playerId] || 0;
+      trip.names[save.playerId] = save.name || 'FROG';
+    }
+    save.trip = trip ? trip.id : null;
+  }
+  save.trips = Trips.prune(save.trips, save.trip);
+}
+
+// What's happened since last time: stops you've reached, and prizes for trips that are over, which
+// includes ones your friends finished without you.
+function tripNews(save, rand = Math.random, now = new Date()) {
+  const news = { stops: [], drops: [], started: null };
+  for (const trip of save.trips.filter((t) => Trips.done(t) && !save.tripsDone[t.id])) {
+    save.tripsDone[trip.id] = trip.no;
+    if (!((trip.miles[save.playerId] || 0) >= Trips.OWN)) continue;
+    tally(save, 'trips');
+    const better = droppable(now).filter((i) => ['rare', 'epic', 'legendary'].includes(i.rarity));
+    news.drops.push({ ...grant(save, roll(rand, better)), goal: `Road trip to ${Trips.place(trip)}` });
+    news.stops.push({ name: Trips.place(trip), there: true });
+  }
+  const trip = onTrip(save);
+  if (!trip || Trips.done(trip)) return news;
+  const legs = Trips.legs(trip);
+  const seen = save.tripSeen && save.tripSeen.id === trip.id ? save.tripSeen.legs : null;
+  if (seen === null) news.started = { name: Trips.place(trip), miles: Trips.length(trip), begun: Trips.total(trip) > 1 };
+  else if (legs > seen) news.stops.push({ name: Trips.stop(trip, legs), left: Trips.LEGS - legs });
+  save.tripSeen = { id: trip.id, legs: Math.max(legs, seen || 0) };
+  return news;
+}
+
 function giveAway(save, id) {
   if (!extras(save, id)) return false;
   save.owned[id] -= 1;
@@ -280,7 +338,7 @@ function surprise(save, rand = Math.random) {
 }
 
 module.exports = {
-  tally, hopped, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
+  tally, onTrip, tripMiles, tripPick, tripNews, hopped, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

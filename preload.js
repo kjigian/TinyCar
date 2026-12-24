@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('desk', {
   did: (what) => ipcRenderer.send('did', what),
   talk: (x) => ipcRenderer.send('talk', x),
   heard: (name, text) => ipcRenderer.send('heard', name, text),
+  trips: (list) => ipcRenderer.send('trips', list),
   drove: (miles) => ipcRenderer.send('drove', miles),
   convoy: (status) => ipcRenderer.send('convoy', status),
   equip: (item) => ipcRenderer.send('equip', item.split('.')[0], item),

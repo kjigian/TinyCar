@@ -15,7 +15,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
-- **Achievements:** 37 of them, each worth a crate. The harder ones guarantee a rare or better
+- **Achievements:** 39 of them, each worth a crate. The harder ones guarantee a rare or better
 - **Pick it up:** drag the car anywhere on the monitor, throw it, or catch it on the way down. As it falls,
   the hat floats up and then drops back onto the driver's head. Friends see all of it: a tall see-through window
   opens on their screen while the car is up high, unless they're in quiet mode
@@ -74,6 +74,9 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
   peel makes you drop them all. Otherwise they go home after 10 minutes. It's only for show: nothing leaves anyone's garage
 - **Visit:** your car spends 3 minutes on their screen and brings home a souvenir, once a day
   per friend
+- **Road trip:** starts by itself once you're in a convoy. Everyone's miles count toward it, even when they drive
+  alone, and there's no deadline. Four stops, then you're there, and everyone who drove at least a mile gets a rare
+  or better. The first is 100 miles, the fifth and later ones 1,000
 - **Race:** click the panel to shift while the bar is in the green. Last place wears the cone for
   10 minutes. Racing alone puts you up against Toad
 - **Frog Hop:** the drivers get out and stand in the road. Click to hop over the traffic, hold to hop higher,
@@ -117,6 +120,7 @@ every friend's computer.
 | File | What it does |
 | --- | --- |
 | `shared/items.js` | Every part, its rarity, and the combos |
+| `shared/trips.js` | Group road trips: the places, and how everyone's miles are added up without a server |
 | `loot.js` | Drops, trades, gifts, souvenirs |
 | `main.js` | Windows, tray menu, saving |
 | `updates.js` | Finds, downloads and installs new versions |

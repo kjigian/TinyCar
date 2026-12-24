@@ -275,6 +275,8 @@ class Convoy {
       }
       case 'poke':
         return to.to && ['bump', 'peel', 'steal'].includes(m.kind) ? { t: 'poke', kind: m.kind, ...to } : null;
+      case 'trips':
+        return { t: 'trips', list: Trips.clean(m.list) };
       case 'hat':
         if (m.what === 'no') return to.to ? { t: 'hat', what: 'no', ...to } : null;
         return ['gone', 'back'].includes(m.what) && Convoy.isId(m.who) && Thief.canTakeId(m.item) ? { t: 'hat', what: m.what, item: m.item, who: m.who } : null;

@@ -7,6 +7,7 @@ const path = require('path');
 const smoke = require('./smoke'); // first: a self-check uses its own save folder
 const input = require('./input');
 const loot = require('./loot');
+const Trips = require('./shared/trips');
 const Items = require('./shared/items');
 const { has: hasEmote, cleanText } = require('./shared/emotes');
 const updates = require('./updates');
@@ -178,6 +179,30 @@ function deliver(drops) {
   changed();
 }
 
+// ---------- group road trips ----------
+let tripTimer = null;
+// Works out which trip you're on and tells the car what's new. Returns crates it earned.
+function tripCheck(others, fresh) {
+  loot.tripPick(save, others, fresh);
+  const { stops, started, drops } = loot.tripNews(save);
+  if (stops.length || started) act('trip', { stops, started });
+  return drops;
+}
+function tripSettle(fresh = null) {
+  const before = JSON.stringify([save.trips, save.trip]);
+  const others = convoy.people.map((p) => p.id);
+  const drops = tripCheck(others, fresh);
+  if (drops.length) deliver(drops);
+  else if (before !== JSON.stringify([save.trips, save.trip])) changed();
+  // Nobody here is on one. After a moment to compare notes, one copy starts it; the rest wait in line in case it doesn't.
+  const turn = [save.playerId, ...others].sort().indexOf(save.playerId);
+  if (!others.length || save.trip || tripTimer) return;
+  tripTimer = setTimeout(() => {
+    tripTimer = null;
+    if (convoy.people.length && !save.trip) tripSettle(crypto.randomBytes(8).toString('hex'));
+  }, 6000 + turn * 9000);
+}
+
 // ---------- the strip ----------
 function targetDisplay() {
   return screen.getAllDisplays().find((d) => d.id === save.displayId) || screen.getPrimaryDisplay();
@@ -307,6 +332,9 @@ function showGarageState() {
     convoy,
     convoyCode: save.convoyCode,
     pals,
+    playerId: save.playerId,
+    trip: loot.onTrip(save),
+    tripsDone: Object.values(save.tripsDone),
     visible: save.visible,
     canUninstall: uninstall.available(),
   });
@@ -368,8 +396,10 @@ function friendItems({ id, name, visiting, quiet, hat, robbed }) {
 
 function buildMenu() {
   const displays = screen.getAllDisplays();
+  const trip = loot.onTrip(save);
   const items = [
     { label: `${save.miles.toFixed(1)} miles driven`, enabled: false },
+    ...(trip && !Trips.done(trip) ? [{ label: `Road trip to ${Trips.place(trip)}: ${Math.floor(Trips.total(trip))} of ${Trips.length(trip)} miles`, click: openGarage }] : []),
     { label: 'Garage and friends', click: openGarage },
     { label: 'Emotes and chat', click: () => act('talk') },
     ...(save.outfits.length ? [{ label: 'Outfits', submenu: save.outfits.map((o, i) => ({ label: o.name.replace(/&/g, '&&'), click: () => loot.wearOutfit(save, i) && changed() })) }] : []),
@@ -478,15 +508,25 @@ function listen() {
   ipcMain.on('drove', (_e, miles) => {
     if (Number.isFinite(miles) && miles > 0 && miles < 1) {
       loot.newDay(save);
-      deliver([...loot.present(save), ...loot.drive(save, miles)]);
+      loot.tripMiles(save, miles);
+      deliver([...loot.present(save), ...loot.drive(save, miles), ...tripCheck(convoy.people.map((p) => p.id))]);
+      if (!save.trip) tripSettle();
     }
   });
   ipcMain.on('convoy', (_e, status) => {
     if (!status.people.length) chatLog = [];
+    const who = (c) => c.people.map((p) => p.id).join();
+    const moved = who(convoy) !== who(status);
     convoy = status;
     showTalkState();
     showGarageState();
     refreshMenu();
+    if (moved) tripSettle();
+  });
+  ipcMain.on('trips', (_e, list) => {
+    save.trips = Trips.merge(save.trips, Trips.clean(list));
+    tripSettle();
+    changed();
   });
   // ---------- the friends list ----------
   ipcMain.on('pals', (_e, report) => {
