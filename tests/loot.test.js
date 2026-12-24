@@ -240,3 +240,36 @@ test('anyone can drive, but only drivers can', () => {
   for (const driver of ['__proto__', 'constructor', 7, {}, undefined]) assert.equal(Items.cleanLook({ driver }).driver, 'frog');
   assert.ok(!Items.worn(s.look).includes('raccoon'));
 });
+
+test('outfits save a whole look, replace by name, and only put on what you own', () => {
+  const s = fresh({ split: true, owned: { ...kit('clay', 'body.pig'), 'topper.duck': 1 } });
+  for (const [slot, id] of [['body', 'body.pig'], ['topper', 'topper.duck'], ['driver', 'koala'], ['scene', 'body.pig']]) assert.ok(loot.equip(s, slot, id));
+  const look = { ...s.look };
+  assert.ok(loot.saveOutfit(s, '  Pig   day <b>'));
+  assert.equal(s.outfits[0].name, 'Pig day b');
+  for (const slot of ['body', 'topper']) loot.equip(s, slot, null);
+  loot.equip(s, 'driver', 'frog');
+  loot.equip(s, 'scene', null);
+  assert.ok(loot.wearOutfit(s, 0));
+  assert.deepEqual(s.look, look);
+  loot.equip(s, 'topper', null);
+  loot.saveOutfit(s, 'PIG DAY B');
+  assert.equal(s.outfits.length, 1);
+  assert.equal(s.outfits[0].look.topper, null);
+  s.outfits[0].look.wheels = 'wheels.saw'; // not found
+  loot.wearOutfit(s, 0);
+  assert.notEqual(s.look.wheels, 'wheels.saw');
+  for (let i = 0; i < 20; i++) loot.saveOutfit(s, `n${i}`);
+  assert.equal(s.outfits.length, loot.MAX_OUTFITS);
+  assert.equal(loot.repair(JSON.parse(JSON.stringify(s))).outfits.length, loot.MAX_OUTFITS);
+  assert.ok(loot.dropOutfit(s, 0) && !loot.dropOutfit(s, 99) && !loot.wearOutfit(s, -1));
+  assert.deepEqual(loot.repair({ outfits: 'x' }).outfits, []);
+});
+test('a surprise outfit only uses what you own', () => {
+  const s = fresh({ split: true, owned: { ...kit('manga', 'body.ninja'), 'wheels.saw': 1 } });
+  for (let i = 0; i < 200; i++) {
+    loot.surprise(s);
+    for (const id of Items.worn(s.look)) assert.ok(loot.count(s, id), id);
+    assert.ok(s.look.scene === null || Items.canUseScene(s.owned, s.look.scene));
+  }
+});

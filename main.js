@@ -225,6 +225,8 @@ function showGarageState() {
   garage.webContents.send('garage-state', {
     look: save.look,
     emotes: save.emotes,
+    outfits: save.outfits,
+    maxOutfits: loot.MAX_OUTFITS,
     owned: save.owned,
     fresh: save.fresh,
     combos: save.combos,
@@ -295,6 +297,7 @@ function buildMenu() {
     { label: `${save.miles.toFixed(1)} miles driven`, enabled: false },
     { label: 'Garage and friends', click: openGarage },
     { label: 'Emotes and chat', click: () => act('talk') },
+    ...(save.outfits.length ? [{ label: 'Outfits', submenu: save.outfits.map((o, i) => ({ label: o.name.replace(/&/g, '&&'), click: () => loot.wearOutfit(save, i) && changed() })) }] : []),
     { label: 'Race', click: () => act('race') },
   ];
   if (convoy.state === 'on' && convoy.people.length) {
@@ -415,6 +418,10 @@ function listen() {
   ipcMain.on('garage-ready', showGarageState);
   ipcMain.on('equip', (_e, slot, id) => {
     if ((['scene', 'driver'].includes(slot) || Items.SLOTS.some((s) => s.id === slot)) && loot.equip(save, slot, id)) changed();
+  });
+  ipcMain.on('outfit', (_e, what, value) => {
+    const done = { save: () => loot.saveOutfit(save, value), wear: () => loot.wearOutfit(save, value), drop: () => loot.dropOutfit(save, value), surprise: () => (loot.surprise(save), true) }[what];
+    if (done && done()) changed();
   });
   ipcMain.on('seen', (_e, id) => {
     if (!save.fresh.includes(id)) return;

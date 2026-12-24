@@ -396,7 +396,50 @@
       : `Trade ${state.tradeCost} spares for a new part`;
   }
 
+  // ---------- outfits ----------
+  let outfitsShown = '';
+  // A little photo of the car in that outfit.
+  function photo(look) {
+    const model = new Car(world, look);
+    const shot = model.picture();
+    const k = 2;
+    const c = Sprites.canvas(56 * k, 34 * k);
+    const g = c.getContext('2d');
+    // The picture has room around it for moves; only the car is wanted here.
+    const { width: w, height: h } = shot;
+    const seen = shot.getContext('2d').getImageData(0, 0, w, h).data;
+    let [l, t, r, b] = [w, h, 0, 0];
+    for (let i = 0; i < w * h; i++) {
+      if (seen[i * 4 + 3] < 60) continue;
+      [l, r] = [Math.min(l, i % w), Math.max(r, (i % w) + 1)];
+      [t, b] = [Math.min(t, Math.floor(i / w)), Math.max(b, Math.floor(i / w) + 1)];
+    }
+    const fit = Math.min(c.width / (r - l), c.height / (b - t));
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(shot, l, t, r - l, b - t, (c.width - (r - l) * fit) / 2, c.height - (b - t) * fit, (r - l) * fit, (b - t) * fit);
+    c.className = 'smooth';
+    return c;
+  }
+  function renderOutfits() {
+    const now = JSON.stringify(Items.cleanLook(state.look));
+    const key = JSON.stringify([state.outfits, now]);
+    $('outfitTitle').textContent = state.outfits.length ? `Outfits: ${state.outfits.length} of ${state.maxOutfits}` : 'Outfits';
+    if (key === outfitsShown) return;
+    outfitsShown = key;
+    $('outfits').replaceChildren(...state.outfits.map((o, i) => {
+      const on = JSON.stringify(Items.cleanLook(o.look)) === now;
+      const wear = el('button', { className: `wear${on ? ' on' : ''}`, title: on ? 'You have this on' : `Put on ${o.name}` }, photo(o.look), el('span', { textContent: o.name }));
+      wear.setAttribute('aria-pressed', on);
+      wear.addEventListener('click', () => garage.outfit('wear', i));
+      const drop = el('button', { className: 'drop', textContent: 'Delete' });
+      drop.setAttribute('aria-label', `Delete ${o.name}`);
+      drop.addEventListener('click', () => garage.outfit('drop', i));
+      return el('li', {}, wear, drop);
+    }));
+  }
+
   function render() {
+    renderOutfits();
     renderWall();
     renderInfo();
     renderFriends();
@@ -446,12 +489,13 @@
 
   // ---------- wiring ----------
   let noticeTimer = null;
-  garage.onNotice((text) => {
+  const say = (text) => {
     $('notice').textContent = text;
     $('notice').classList.add('show');
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => $('notice').classList.remove('show'), 4500);
-  });
+  };
+  garage.onNotice(say);
   garage.onState((s) => {
     state = s;
     render();
@@ -473,6 +517,18 @@
     $('copy').textContent = 'Copied';
     setTimeout(() => ($('copy').textContent = 'Copy'), 1500);
   });
+  $('outfitForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = $('outfitName').value.trim();
+    const replaces = state.outfits.some((o) => o.name.toLowerCase() === name.toLowerCase());
+    if (state.outfits.length >= state.maxOutfits && !replaces) {
+      say(`You can keep ${state.maxOutfits}. Delete one first, or use its name to replace it.`);
+      return;
+    }
+    garage.outfit('save', name);
+    $('outfitName').value = '';
+  });
+  $('surprise').addEventListener('click', () => garage.outfit('surprise'));
   $('trade').addEventListener('click', () => garage.trade());
   $('race').addEventListener('click', () => garage.act('race'));
 

@@ -9,6 +9,7 @@ const SET_HELP = 0.9; // how often a trade goes toward the set you're closest to
 // How many of the parts in these tiers are set parts, so the everyday ones can't bury them.
 const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
+const MAX_OUTFITS = 12;
 const LUCKY_AFTER = 24; // this many crates without an epic or better, and the next one has one
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
 const SEASON_SHARE = 0.35; // of the parts in a tier while a season is on
@@ -53,6 +54,7 @@ function repair(save) {
     if (save.look[slot] && !count(save, save.look[slot])) save.look[slot] = Items.STARTER[slot];
   }
   if (!Items.canUseScene(owned, save.look.scene)) save.look.scene = null;
+  save.outfits = (Array.isArray(save.outfits) ? save.outfits : []).filter((o) => o && o.look).slice(0, MAX_OUTFITS).map((o) => ({ name: outfitName(o.name) || 'OUTFIT', look: Items.cleanLook(o.look) }));
   save.fresh = (save.fresh || []).filter((id) => owned[id]);
   save.combos = (save.combos || []).filter((id) => Items.COMBOS.some((c) => c.id === id));
   save.emotes = Object.fromEntries(Object.keys(save.emotes || {}).filter((id) => Object.hasOwn(EMOTES, id) && EMOTES[id].rarity !== 'starter').map((id) => [id, 1]));
@@ -191,7 +193,54 @@ function equip(save, slot, id) {
   return true;
 }
 
+// ---------- outfits: whole looks, saved by name ----------
+const outfitName = (name) => String(name || '').replace(/[^\p{L}\p{N} .,!?'&+-]/gu, '').replace(/\s+/g, ' ').trim().slice(0, 20).trim();
+
+// Saves what's on now. The same name again replaces that outfit.
+function saveOutfit(save, typed) {
+  const name = outfitName(typed) || Items.ITEMS[save.look.body].name.slice(0, 20);
+  const outfit = { name, look: { ...save.look } };
+  const at = save.outfits.findIndex((o) => o.name.toLowerCase() === name.toLowerCase());
+  if (at >= 0) save.outfits[at] = outfit;
+  else if (save.outfits.length >= MAX_OUTFITS) return false;
+  else save.outfits.push(outfit);
+  return true;
+}
+
+// Puts on every part you still have; anything else in it stays as it is now.
+function wear(save, look) {
+  equip(save, 'body', look.body);
+  for (const { id: slot } of Items.SLOTS) if (slot !== 'body') equip(save, slot, look[slot]);
+  equip(save, 'driver', look.driver);
+  equip(save, 'scene', look.scene);
+}
+function wearOutfit(save, index) {
+  const outfit = save.outfits[index];
+  if (!outfit) return false;
+  wear(save, outfit.look);
+  return true;
+}
+function dropOutfit(save, index) {
+  if (!save.outfits[index]) return false;
+  save.outfits.splice(index, 1);
+  return true;
+}
+
+// Something from everything you have.
+function surprise(save, rand = Math.random) {
+  const look = {};
+  for (const { id: slot } of Items.SLOTS) {
+    const mine = Object.values(Items.ITEMS).filter((i) => i.slot === slot && count(save, i.id));
+    look[slot] = mine.length ? pick(mine, rand).id : null;
+  }
+  look.driver = pick(Items.DRIVERS, rand).id;
+  const scenes = Object.keys(save.owned).filter((id) => Items.canUseScene(save.owned, id));
+  look.scene = scenes.length && rand() < 0.5 ? pick(scenes, rand) : null;
+  wear(save, look);
+}
+
 module.exports = {
+  MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

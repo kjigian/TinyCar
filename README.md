@@ -15,6 +15,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
+- **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
 - **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
 - **Garage:** 651 parts to find, 23 combos, 5 sets, and 3 spares trade for a part you don't have
 

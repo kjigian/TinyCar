@@ -206,6 +206,18 @@ td:last-child, th:last-child { text-align: right; }
 .sheet .textlink:hover { color: var(--ink); }
 .sheet li.on b { background: var(--paint); box-shadow: 0 0 0 3px var(--paint); }
 
+#outfits li { display: flex; align-items: center; gap: 6px; padding: 3px 0; }
+#outfits .wear { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 4px 8px; background: #fff; border: 2px solid #b9b6c8; border-radius: 5px; color: var(--ink); font-size: 14px; text-align: left; }
+#outfits .wear:hover { border-color: var(--ink); background: var(--paint); }
+#outfits .wear.on { border-color: var(--ink); background: #fff3b8; }
+#outfits .wear span { overflow-wrap: anywhere; line-height: 1.2; }
+#outfits canvas { width: 56px; height: 34px; object-fit: contain; flex: none; }
+#outfits .drop { padding: 3px 8px; background: none; border: 0; color: #6a6779; font-weight: 400; font-size: 13px; }
+#outfits .drop:hover { color: #b32c42; text-decoration: underline; }
+#outfitForm { margin: 6px 0 0; }
+#outfitForm input { flex: 1; min-width: 0; }
+.sheet #surprise { display: block; margin: 0 0 14px; }
+
 #emoteWall { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 #emoteWall button { padding: 3px 0 0; background: #fff; border: 2px solid var(--ink); border-radius: 5px; line-height: 0; }
 #emoteWall button:hover:enabled { background: var(--paint); }
