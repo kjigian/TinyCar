@@ -260,7 +260,7 @@ class Convoy {
         return { t: 'look', name: Items.cleanName(m.name) || 'FROG', look: Items.cleanLook(m.look) };
       case 's':
         return {
-          t: 's', u: num(m.u, 0, 1), y: num(m.y, 0, 260), v: num(m.v, -3, 3), tilt: num(m.tilt, -6, 6),
+          t: 's', u: num(m.u, 0, 1), y: num(m.y, 0, 5000), top: num(m.top, 0, 5000), v: num(m.v, -3, 3), tilt: num(m.tilt, -6, 6),
           held: !!m.held, nap: !!m.nap, cone: !!m.cone, quiet: !!m.quiet, away: !!m.away,
           visit: Convoy.isId(m.visit) ? m.visit : null,
         };

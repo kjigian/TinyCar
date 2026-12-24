@@ -279,9 +279,7 @@ class Car {
       this.airborne = false;
     }
     if (impact > 1150) { // from a long way up
-      world.burst(this.cx, 2, 22, (i) => ({
-        vx: (i % 2 ? 1 : -1) * (60 + i * 22), vy: 30 + Math.random() * 130, fall: 260, size: 2 + (i % 3), grow: 3, life: 0.8, color: '#eeedf5', under: '#a9a7b8',
-      }));
+      this.thud();
       this.say(any(['OOF!', 'STUCK IT!', 'AGAIN!', 'OW.', 'WHEEE!']), 1.2, '#ffd23f');
     }
     if (impact > 260) {
@@ -292,6 +290,12 @@ class Car {
   }
 
   // ---------- parts reacting (every car on screen) ----------
+  thud() {
+    this.world.burst(this.cx, 2, 22, (i) => ({
+      vx: (i % 2 ? 1 : -1) * (60 + i * 22), vy: 30 + Math.random() * 130, fall: 260, size: 2 + (i % 3), grow: 3, life: 0.8, color: '#eeedf5', under: '#a9a7b8',
+    }));
+  }
+
   squash(impact) {
     const soft = { 'body.box': 1.8, 'body.couch': 1.4 }[this.look.body] || this.habit.body.soft || 1;
     this.sagV += clamp(impact * 0.045 * soft, 0, 34 * soft);

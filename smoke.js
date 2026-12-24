@@ -86,6 +86,8 @@ async function run({ strip, sky, garage, talk, input }) {
     }
     const top = await where();
     const tall = sky();
+    facts.fullscreen = input.fullscreenAppRunning();
+    expect(!facts.fullscreen, 'Windows takes the tall window for a fullscreen app');
     facts.lift = { up: Math.round(top.up), of: workArea.height, sky: tall ? tall.getBounds() : null };
     expect(tall && tall.isVisible(), 'the tall window did not open');
     expect(top.up > workArea.height * 0.6, 'the car could not be lifted up the screen');

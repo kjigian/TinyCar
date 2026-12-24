@@ -317,7 +317,6 @@ function tick() {
 }
 
 function checkFullscreen() {
-  if (sky && sky.isVisible()) return; // don't mistake our own window for one
   const hide = save.hideInFullscreen && input.fullscreenAppRunning();
   if (hide !== hiddenByFullscreen) {
     hiddenByFullscreen = hide;

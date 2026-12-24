@@ -256,11 +256,12 @@
   function broadcast(dt) {
     sendIn -= dt;
     if (sendIn > 0 || !convoy || convoy.state !== 'on') return;
-    sendIn = running ? 0.12 : 2;
+    sendIn = !running ? 2 : mine.lifted || mine.y > 60 ? 0.05 : 0.12;
     send({
       t: 's',
       u: clamp((mine.x + world.margin) / world.ring, 0, 1),
       y: mine.y,
+      top: tall(),
       v: mine.v / world.ring,
       tilt: mine.tilt,
       held: mine.lifted,
@@ -270,6 +271,16 @@
       away: !running,
       visit: visit && visit.phase === 'there' ? visit.id : null,
     });
+  }
+
+  const tall = () => world.sky || window.screen.availHeight; // from the road to the top of the monitor
+
+  // How high a friend's car belongs here. Up high it's a share of their monitor, so the top of theirs is the
+  // top of yours. In quiet mode it stays inside the strip, and the tall window never opens for them.
+  function heightOf(car, t) {
+    const strip = world.H - car.h;
+    const y = t.y > 200 && t.top > 300 ? 200 + ((t.y - 200) / (t.top - 200)) * (tall() - 200) : t.y;
+    return clamp(y, 0, prefs.quiet ? strip : tall() - car.h);
   }
 
   // Friends' cars glide between updates instead of jumping.
@@ -288,6 +299,7 @@
       car.x += (goal - car.x) * Math.min(1, dt * 3);
       car.v = clamp((car.x - was) / dt, -500, 500);
       car.y += (0 - car.y) * Math.min(1, dt * 12);
+      car.goal = 0;
       car.airborne = false;
       return;
     }
@@ -299,13 +311,24 @@
     let gap = (t.u % 1) * ring - margin - car.x;
     if (gap > ring / 2) gap -= ring;
     if (gap < -ring / 2) gap += ring;
-    car.x += gap * Math.min(1, dt * 7);
+    car.x += gap * Math.min(1, dt * (car.lifted ? 16 : 7));
     if (car.x > world.W + 30) car.x -= ring;
     if (car.x < -margin) car.x += ring;
     const wasUp = car.y;
-    car.y += (t.y - car.y) * Math.min(1, dt * 16);
+    const y = heightOf(car, t);
+    car.goal = prefs.quiet ? 0 : y; // what the tall window goes by
+    if (car.goal > world.H - car.h) {
+      sky.prepare(listen);
+      sky.open();
+    }
+    car.y += (Math.min(y, (world.sky || world.H) - car.h) - car.y) * Math.min(1, dt * 16);
     car.airborne = car.y > 3;
-    if (wasUp > 3 && car.y <= 3) car.squash(300);
+    car.from = Math.max(car.from || 0, car.y);
+    if (wasUp > 3 && car.y <= 3) {
+      car.squash(300);
+      if (car.from > 450) car.thud();
+    }
+    if (!car.airborne) car.from = 0;
   }
 
   // Cruising cars drift toward the friend ahead, so convoys bunch up on their own.
@@ -669,7 +692,7 @@
     const dt = clamp((now - prev) / 1000, 0.001, 0.1); // never zero: driving divides by it
     prev = now;
     step(dt);
-    sky.paint(draw, mine, held);
+    sky.paint(draw, held || mine.lifted, [mine, ...[...friends.values()].filter((c) => c.target && !c.target.away && !(prefs.quiet && c.y <= world.H - c.h + 1))]);
 
     const faint = glass();
     if (faint !== cv.classList.contains('glass')) cv.classList.toggle('glass', faint);
@@ -726,7 +749,7 @@
   desk.onRunning(setRunning);
   desk.onSky((height) => sky.opened(height));
   // For the self-check: where the car is, and whether the tall window is up.
-  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height });
+  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height, friends: [...friends.values()].map((c) => c.y) });
   desk.onAction(({ act, id, item }) => {
     if (act === 'race') askRace();
     else if (act === 'honk') honk(mine, true);
