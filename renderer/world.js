@@ -568,9 +568,13 @@ class Car {
     if (this.look.trail === 'trail.echo' && Math.abs(this.v) > 90 && !pose) this.drawEchoes();
     if (this.look.horn === 'horn.giant' && !this.lifted) Moves.froglets(this);
     if (!pose) {
+      const glow = this.lifted || this.napping ? [] : Items.worn(this.look).map((id) => Moves.aura[id]).filter(Boolean);
+      for (const a of glow) if (a.under) a.under(this);
       if (this.habit.trail.draw && !this.lifted) this.habit.trail.draw(this);
       if (this.habit.exhaust.draw && !this.napping) this.habit.exhaust.draw(this);
-      return this.paint();
+      this.paint();
+      for (const a of glow) if (a.over) a.over(this);
+      return undefined;
     }
 
     // During a signature move the car is drawn as one picture, so it can turn, shrink and flash.

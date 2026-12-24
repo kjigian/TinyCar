@@ -33,6 +33,7 @@
       // Centred on sx, with its bottom at y.
       art(img, sx, y, k = 1, alpha = 1) {
         g.globalAlpha = alpha;
+        k /= img.k || 1; // smooth pictures have more pixels than art pixels
         g.drawImage(img, Math.round(sx - (img.width * k) / 2) * unit, cv.height - Math.round(y + img.height * k) * unit, img.width * k * unit, img.height * k * unit);
         g.globalAlpha = 1;
       },
@@ -505,6 +506,8 @@
     v.rect('#3f7d2c', sx + 2, y, 3, y > 2 ? 1 : 2);
     v.art(Sprites.driver(1, y > 4 && i % 3 === 0 ? 'scared' : 'ok'), sx, y + 1);
   };
+
+  Moves.big = { view, ease, between, hold, noise, froglet, FIRE }; // shared with big.js and big2.js
 
   // ---------- what each legendary does all the time ----------
   Moves.always = {

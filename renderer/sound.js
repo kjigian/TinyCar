@@ -375,6 +375,7 @@ const Sound = (() => {
       WORDS[id] = word;
       HORNS[id] = (o) => make(o, note);
     },
+    addMove: (id, notes) => (MOVES[id] = (o) => notes.forEach(([at, len, f0, f1, type, vol]) => note(at, len, f0, f1, { ...o, type, vol }))),
     word: (id) => WORDS[id] || 'BEEP!',
     horn: (id, volume) => play(HORNS[id] || HORNS['horn.beep'], volume),
     quack: (at = 0) => play((o) => note(at, 0.13, 760, 420, { ...o, type: 'sawtooth' })),

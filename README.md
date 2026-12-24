@@ -20,15 +20,15 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **See through:** right-click and pick "See through it for 10 seconds" when the car is in your way. Clicks go straight through it too
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
 - **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
-- **Garage:** 651 parts to find, 23 combos, 5 sets, and 3 spares trade for a part you don't have
+- **Garage:** 678 parts to find, 23 combos, 5 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 50% | 268 |
-| Uncommon | 30% | 206 |
-| Rare | 15% | 135 |
-| Epic | 4% | 21 |
-| Legendary | 1% | 16 |
+| Common | 54.7% | 268 |
+| Uncommon | 29.8% | 206 |
+| Rare | 11.9% | 135 |
+| Epic | 3% | 38 |
+| Legendary | 0.6% | 26 |
 | Souvenir | visits only | 5 |
 
 ### Seasons
@@ -49,7 +49,9 @@ garage's Backgrounds tab. It works behind any car, and friends see it too. "Show
 hides them all. To keep them from getting buried, 42% of commons and uncommons and
 half of rares are set parts, and nine out of ten trades go toward the set you're closest to finishing.
 
-After 24 crates in a row without an epic or better, the next one has one.
+After 60 crates in a row without an epic or better, the next one has one; the table counts those in. Trades
+stop at rare, so epics and legendaries only come from crates and achievement prizes. `RARITY` and `LUCKY_AFTER` in
+`shared/items.js` set all of this, and the chart in the garage follows them.
 
 It dozes off after 3 minutes without input and hides while a fullscreen app is running.
 
@@ -110,6 +112,7 @@ every friend's computer.
 | `renderer/more.js`, `renderer/more-*.js` | The other 427, one file per kind of part, and the tools they're drawn with |
 | `shared/emotes.js`, `renderer/emotes.js`, `talk/` | Emotes, and the little window for picking one or typing |
 | `shared/goals.js` | The achievements |
+| `renderer/big.js`, `big2.js`, `big3.js` | The second wave of legendaries and epics, with their shows |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |

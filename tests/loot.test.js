@@ -25,8 +25,8 @@ test('drops never include starters or souvenirs, and rarities roughly match thei
     seen[rarity] = (seen[rarity] || 0) + 1;
   }
   assert.deepEqual(Object.keys(seen).sort(), ['common', 'epic', 'legendary', 'rare', 'uncommon']);
-  assert.ok(Math.abs(seen.epic / 40000 - 0.04) < 0.006);
-  assert.ok(Math.abs(seen.legendary / 40000 - 0.01) < 0.002);
+  assert.ok(Math.abs(seen.epic / 40000 - Items.RARITY.epic.weight / 100) < 0.005);
+  assert.ok(Math.abs(seen.legendary / 40000 - Items.RARITY.legendary.weight / 100) < 0.002);
 });
 test('trading takes exactly 3 spares, keeps one of each, and gives something new', () => {
   const s = fresh({ owned: { 'body.mint': 3, 'topper.duck': 2, 'wheels.donut': 1 } });
@@ -64,15 +64,15 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('651 parts to find, and never more than 24 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 651);
+test('678 parts to find, and never more than 60 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 678);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;
   for (let i = 0; i < 3000; i++) {
     const [drop] = loot.drive(s, i ? 8 : 1.01);
     dry = Items.isBig(drop.item) ? 0 : dry + 1;
-    assert.ok(dry <= 24);
+    assert.ok(dry <= 60);
   }
 });
 test('every combo uses real parts from two different slots', () => {
@@ -162,7 +162,7 @@ test('each tier has more parts than the one above it, and set parts turn up more
     commons += 1;
     if (item.style) sets += 1;
   }
-  assert.ok(Math.abs(commons / 40000 - 0.5) < 0.015, 'a common is 50%');
+  assert.ok(Math.abs(commons / 40000 - Items.RARITY.common.weight / 100) < 0.015, 'commons match their weight');
   assert.ok(sets / commons > 0.39 && sets / commons < 0.45, `${sets / commons}`);
 });
 
@@ -191,7 +191,7 @@ test('holiday parts drop only in season, and never change the odds of a tier', (
     if (item.season) festive += 1;
     if (item.rarity === 'common') commons += 1;
   }
-  assert.ok(Math.abs(commons / 30000 - 0.5) < 0.015);
+  assert.ok(Math.abs(commons / 30000 - Items.RARITY.common.weight / 100) < 0.015);
   assert.ok(festive / 30000 > 0.28 && festive / 30000 < 0.36, `${festive / 30000}`);
 });
 test('one present a day in season, never a repeat until you have them all, and yours to keep', () => {
@@ -312,4 +312,37 @@ test('a day counts once', () => {
   const s = fresh();
   for (const d of [1, 1, 1, 2, 5]) loot.newDay(s, new Date(2026, 5, d));
   assert.equal(s.stats.days, 3);
+});
+
+test('every kind of part has at least 3 legendaries and 5 epics', () => {
+  for (const { id } of Items.SLOTS) {
+    const n = (r) => Object.values(Items.ITEMS).filter((i) => i.slot === id && i.rarity === r).length;
+    assert.ok(n('legendary') >= 3 && n('epic') >= 5, `${id}: ${n('legendary')} and ${n('epic')}`);
+  }
+});
+test('the chart shows what really comes out of crates', () => {
+  const odds = Items.odds();
+  assert.ok(Math.abs(Object.values(odds).reduce((a, b) => a + b, 0) - 100) < 1e-9);
+  const s = fresh();
+  const got = {};
+  const N = 150000;
+  for (let i = 0; i < N; i++) {
+    s.owned = {};
+    s.fresh = [];
+    const { rarity } = Items.ITEMS[loot.drive(s, i ? 8 : 1.01)[0].item];
+    got[rarity] = (got[rarity] || 0) + 1;
+  }
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) {
+    const share = (got[r] / N) * 100;
+    assert.ok(Math.abs(share - odds[r]) < Math.max(0.12, odds[r] * 0.05), `${r}: ${share} against ${odds[r]}`);
+  }
+  const readme = require('fs').readFileSync(require('path').join(__dirname, '../README.md'), 'utf8');
+  for (const r of ['common', 'uncommon', 'rare', 'epic', 'legendary']) {
+    const n = Object.values(Items.ITEMS).filter((i) => i.rarity === r).length;
+    assert.ok(readme.includes(`| ${Items.RARITY[r].name} | ${+odds[r].toFixed(1)}% | ${n} |`), r);
+  }
+});
+test('trades never hand out an epic or a legendary, even when nothing else is left', () => {
+  const s = fresh({ split: true, owned: Object.fromEntries(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter' && !Items.isBig(i.id)).map((i) => [i.id, 9])) });
+  for (let i = 0; i < 400; i++) assert.ok(!Items.isBig(loot.trade(s).item));
 });

@@ -549,5 +549,54 @@
     toysoldiers | Toy Soldiers | In step since 1903.
   `, 'winter');
 
+  // ---------- the second wave of legendaries and epics: pictures and shows in renderer/big*.js ----------
+  add('wheels', 'legendary', `
+    jackpot | Jackpot Wheels | Every spin is a winner. Some more than others.
+    iceage | Ice Age | The road froze to have a closer look.
+  `);
+  add('topper', 'legendary', `
+    sun | Pocket Sun | Gets the day over with in about seven seconds.
+    finale | Grand Finale | The part where everyone looks up.
+  `);
+  add('exhaust', 'legendary', `
+    hyperdrive | Hyperdrive | Crosses the galaxy. Comes back to the same desktop.
+    rift | Rift Engine | Runs on other dimensions. They would like some of it back.
+  `);
+  add('horn', 'legendary', `
+    concert | World Tour | One frog, forty speakers.
+    storm | Storm Caller | Honk responsibly.
+  `);
+  add('trail', 'legendary', `
+    serpent | Sky Serpent | It isn't chasing you. It's just also going that way.
+    seasons | Four Seasons | All the weather, wherever you've just been.
+  `);
+  add('wheels', 'epic', `
+    ferris | Fairground Wheels | Please keep your flippers inside the ride.
+    laser | Laser Rims | Not for cats.
+    clockwork | Clockwork | Wound up by somebody very patient.
+  `);
+  add('topper', 'epic', `
+    claw | The Claw | Nobody has ever won anything from it. Until now.
+    twister | Pet Twister | House-trained, mostly.
+    brain | Big Brain | Thinks about lunch at incredible speed.
+  `);
+  add('exhaust', 'epic', `
+    afterburner | Afterburner | The bang arrives a little after you do.
+    bubblegum | Bubblegum | Do not swallow the car.
+    frogcannon | Frog Launcher | Every one of them volunteered.
+    masterpiece | Masterpiece | Critics are calling it a car.
+  `);
+  add('horn', 'epic', `
+    highnote | High Note | Bad news for anything made of glass.
+    lighthouse | Harbor Light | Can be seen from eleven desktops away.
+    howl | Moon Howl | The others always answer.
+    gameshow | Game Show | You're our next contestant.
+  `);
+  add('trail', 'epic', `
+    glitch | Glitch | Have you tried turning it off and on again?
+    ribbons | Ribbon Dancer | Ten out of ten from every judge.
+    coaster | Roller Coaster | You must be this tall. You are not this tall.
+  `);
+
   return out;
 });

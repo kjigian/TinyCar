@@ -344,16 +344,19 @@
       $('seasonOption').hidden = false;
       $('seasonOption').textContent = 'Holiday parts';
     }
+    const chance = Items.odds();
     $('odds').replaceChildren(
       ...ORDER.filter((r) => r !== 'starter').map((r) => {
-        const { name, weight } = Items.RARITY[r];
+        const { name } = Items.RARITY[r];
         const these = all.filter((i) => i.rarity === r);
         return el('tr', {},
           el('td', {}, paint(el('span', { textContent: name }), r)),
-          el('td', { textContent: weight ? `${weight}%` : 'Visits' }),
+          el('td', { textContent: chance[r] ? `${+chance[r].toFixed(1)}%` : 'Visits' }),
           el('td', { textContent: `${these.filter((i) => has(i.id)).length} of ${these.length}` }));
       })
     );
+    const oneIn = (r) => `1 in ${Math.round(100 / chance[r])}`;
+    $('luck').textContent = `That's an epic about ${oneIn('epic')} crates and a legendary about ${oneIn('legendary')}. After ${Items.LUCKY_AFTER} in a row without either, the next one is sure to have one. They only come from crates and prizes, not trades.`;
     const sets = Items.STYLES.map((s) => ({ ...s, ...Items.setProgress(state.owned, s.id) }));
     $('setTitle').textContent = `Sets finished: ${sets.filter((s) => s.done).length} of ${sets.length}`;
     $('sets').replaceChildren(
@@ -392,8 +395,8 @@
     $('next').value = 1 - Math.min(1, left / state.dropEvery);
     $('trade').disabled = state.extras < state.tradeCost;
     $('trade').textContent = state.extras < state.tradeCost
-      ? `Trade ${state.tradeCost} spares for a new part (have ${state.extras})`
-      : `Trade ${state.tradeCost} spares for a new part`;
+      ? `Trade ${state.tradeCost} spares for a new part, up to rare (have ${state.extras})`
+      : `Trade ${state.tradeCost} spares for a new part, up to rare`;
   }
 
   // ---------- outfits ----------

@@ -13,14 +13,16 @@
     { id: 'trail', name: 'Trails' },
   ];
 
-  // weight is the chance per crate, in percent. Zero means it never comes in an ordinary crate.
+  // This many crates in a row without an epic or better, and the next one has one.
+  const LUCKY_AFTER = 60;
+  // weight is the chance per crate, in percent, before the lucky crates. Zero means it never comes in one.
   const RARITY = {
     starter: { name: 'Starter', weight: 0, color: '#646a80' },
-    common: { name: 'Common', weight: 50, color: '#3f6fd0' },
+    common: { name: 'Common', weight: 55, color: '#3f6fd0' },
     uncommon: { name: 'Uncommon', weight: 30, color: '#1f7f4c' },
-    rare: { name: 'Rare', weight: 15, color: '#b5600f' },
-    epic: { name: 'Epic', weight: 4, color: '#9a2fb0' },
-    legendary: { name: 'Legendary', weight: 1, color: '#ffd23f', darkText: true },
+    rare: { name: 'Rare', weight: 12, color: '#b5600f' },
+    epic: { name: 'Epic', weight: 2.5, color: '#9a2fb0' },
+    legendary: { name: 'Legendary', weight: 0.5, color: '#ffd23f', darkText: true },
     souvenir: { name: 'Souvenir', weight: 0, color: '#c22f3d' },
   };
 
@@ -398,5 +400,16 @@
       .slice(0, 6);
   }
 
-  return { SLOTS, DRIVERS, isDriver, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
+  // What really comes out of crates over time, in percent, with the lucky ones counted in.
+  function odds() {
+    const big = (RARITY.epic.weight + RARITY.legendary.weight) / 100;
+    // The average number of crates from one epic or better to the next.
+    const wait = (1 - (1 - big) ** (LUCKY_AFTER + 1)) / big;
+    return Object.fromEntries(Object.entries(RARITY).map(([id, { weight }]) => {
+      const isTop = id === 'epic' || id === 'legendary';
+      return [id, isTop ? (weight / big) / wait : (weight / (1 - big)) * (1 - 1 / wait)];
+    }));
+  }
+
+  return { LUCKY_AFTER, odds, SLOTS, DRIVERS, isDriver, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
 });

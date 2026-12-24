@@ -12,7 +12,7 @@ const SET_SHARE = { common: 0.42, uncommon: 0.42, rare: 0.5 };
 const EMOTE_CHANCE = 0.4; // that a crate has an emote in it too, until you have them all
 const STATS = ['taps', 'crates', 'trades', 'wins', 'honks', 'visits', 'days'];
 const MAX_OUTFITS = 12;
-const LUCKY_AFTER = 24; // this many crates without an epic or better, and the next one has one
+const { LUCKY_AFTER } = Items;
 const SOUVENIRS = Object.values(Items.ITEMS).filter((i) => i.rarity === 'souvenir');
 const SEASON_SHARE = 0.35; // of the parts in a tier while a season is on
 const DROPS = Object.values(Items.ITEMS).filter((i) => Items.RARITY[i.rarity].weight > 0);
@@ -129,17 +129,18 @@ function nextForSet(save) {
   const open = Items.STYLES.map(({ id }) => ({ id, ...Items.setProgress(save.owned, id) })).filter((s) => !s.done);
   if (!open.length) return [];
   const { id, have } = open.sort((a, b) => b.have.length - a.have.length)[0];
-  return DROPS.filter((i) => i.style === id && !have.includes(i.slot));
+  return DROPS.filter((i) => i.style === id && !have.includes(i.slot) && !Items.isBig(i.id));
 }
 
-// Swaps three spare parts for one you don't have yet (or a random one if you have them all).
+// Swaps three spare parts for a common, uncommon or rare one you don't have yet. Epics and legendaries
+// have to come out of a crate, or trading would hand them all over in the end.
 function trade(save, rand = Math.random) {
   if (totalExtras(save) < TRADE_COST) return null;
   for (let i = 0; i < TRADE_COST; i++) {
     const most = Object.keys(save.owned).sort((a, b) => extras(save, b) - extras(save, a))[0];
     save.owned[most] -= 1;
   }
-  const pool = droppable();
+  const pool = droppable().filter((i) => !Items.isBig(i.id));
   const missing = pool.filter((i) => !save.owned[i.id]);
   const needed = nextForSet(save);
   if (needed.length && rand() < SET_HELP) return grant(save, roll(rand, needed));
