@@ -16,6 +16,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
 - **Achievements:** 32 of them, each worth a crate. The harder ones guarantee a rare or better
+- **Pick it up:** drag the car anywhere on the monitor, throw it, or catch it on the way down
 - **Tap counter:** right-click the car and turn on "Show tap counter"
 - **See through:** right-click and pick "See through it for 10 seconds" when the car is in your way. Clicks go straight through it too
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
@@ -113,6 +114,7 @@ every friend's computer.
 | `shared/emotes.js`, `renderer/emotes.js`, `talk/` | Emotes, and the little window for picking one or typing |
 | `shared/goals.js` | The achievements |
 | `renderer/big.js`, `big2.js`, `big3.js` | The second wave of legendaries and epics, with their shows |
+| `renderer/sky.js` | The see-through window as tall as the monitor that opens while the car is held or falling |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |

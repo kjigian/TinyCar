@@ -34,15 +34,16 @@ const More = (() => {
     return c;
   };
 
-  // spots: f frog, t topper, n nose, p pipe, x axles, win a window for the frog, arch wheel arches.
+  // spots: f frog, t topper, n nose, p pipe, x axles, win a window for the frog, arch wheel arches, low how far it's dropped over its wheels.
   function body(id, w, h, base, detail, spots, habit) {
-    const { f, t = [f[0] + 3, f[1]], n = [w - 8, h >> 1], p = [2, h - 4], x = [9, w - 10], win, arch, color, over } = spots;
+    const { f, t = [f[0] + 3, f[1]], n = [w - 8, h >> 1], p = [2, h - 4], x = [9, w - 10], win, arch, low = 0, color, over } = spots;
     BODIES[`body.${id}`] = () => {
       const b = make(w, h, (px, c) => base(brushes(px, c)), (px, c) => {
         if (detail) detail(brushes(px, c));
-        if (arch) arches(px, x, h - 5);
+        if (arch) arches(px, x, h - 5 - low);
       }, { axles: x, frog: f, top: t, nose: n, pipe: p, base: tint(color) });
       if (over) b.over = over;
+      b.low = low;
       return win ? windowed(b, ...win.slice(0, 4), tint(win[4] || 'c')) : b;
     };
     if (habit) Parts.body[`body.${id}`] = habit;

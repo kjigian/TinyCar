@@ -9,6 +9,8 @@ contextBridge.exposeInMainWorld('desk', {
   onRunning: on('running'),
   onDrops: on('drops'),
   onAction: on('action'),
+  onSky: on('sky'),
+  sky: (open) => ipcRenderer.send('sky', !!open),
   setInteractive: (yes) => ipcRenderer.send('interactive', yes),
   openMenu: (friendId) => ipcRenderer.send('menu', friendId),
   did: (what) => ipcRenderer.send('did', what),

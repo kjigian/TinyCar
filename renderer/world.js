@@ -16,6 +16,7 @@ class World {
     this.time = 0;
     this.pointer = { x: -999, y: -999 };
     this.bits = [];
+    this.sky = 0; // how high the car can go while the tall window is open, in place of H
     this.sets = true; // art-style skins bring their own scenery
   }
 
@@ -205,7 +206,7 @@ class Car {
     return this.body.front.width * this.world.S;
   }
   get h() {
-    return (this.body.front.height + this.wheel.r) * this.world.S;
+    return (this.body.front.height + this.wheel.r - (this.body.low || 0)) * this.world.S;
   }
   get cx() {
     return this.x + this.w / 2;
@@ -242,7 +243,7 @@ class Car {
       this.x += this.v * dt;
       this.y += this.vy * dt;
       this.tilt += (clamp(this.vy * 0.008, -4, 4) - this.tilt) * Math.min(1, dt * 12);
-      const ceiling = world.H - this.h;
+      const ceiling = (world.sky || world.H) - this.h;
       if (this.y > ceiling) {
         this.y = ceiling;
         this.vy = Math.min(0, this.vy);
@@ -276,6 +277,12 @@ class Car {
     } else {
       this.vy = 0;
       this.airborne = false;
+    }
+    if (impact > 1150) { // from a long way up
+      world.burst(this.cx, 2, 22, (i) => ({
+        vx: (i % 2 ? 1 : -1) * (60 + i * 22), vy: 30 + Math.random() * 130, fall: 260, size: 2 + (i % 3), grow: 3, life: 0.8, color: '#eeedf5', under: '#a9a7b8',
+      }));
+      this.say(any(['OOF!', 'STUCK IT!', 'AGAIN!', 'OW.', 'WHEEE!']), 1.2, '#ffd23f');
     }
     if (impact > 260) {
       world.burst(this.cx, 2, 6, (i) => ({
@@ -698,7 +705,7 @@ class Car {
     const liftFront = wheel.lift(this.spin + Math.PI / 4);
     const bob = look.wheels === 'wheels.hover' ? Math.round(1 + Math.sin(time * 3.2)) : 0;
     const axleY = ground - (wheel.r + 1 + height + bob) * unit;
-    const bodyY = axleY - (front.height - 1 + Math.round((liftBack + liftFront) / 2) - Math.round(this.sag) + (body.float ? body.float + Math.round(Math.sin(time * 2.6)) : 0)) * unit;
+    const bodyY = axleY - (front.height - 1 + Math.round((liftBack + liftFront) / 2) - Math.min(Math.round(this.sag) + (body.low || 0), body.low ? wheel.r : 99) + (body.float ? body.float + Math.round(Math.sin(time * 2.6)) : 0)) * unit;
     const sway = this.habit.body.sway && !still ? this.habit.body.sway(this, time) : look.body === 'body.van' ? Math.sin(time * 5) * (0.4 + this.speed * 2.2) : 0;
     const tilt = this.tilt + sway + (liftFront - liftBack) * 1.2 + (look.body === 'body.cart' && this.speed > 0.05 ? Math.sin(time * 40) * this.speed * 1.6 : 0);
     const pose = body.hd && !still ? this.handled(tilt) : tilt;
@@ -801,7 +808,7 @@ class Car {
       world.stamp(hat, x + (tx - Math.floor(hat.width / 2)) * unit, bodyY + (ty - hat.height + shift(tx) - wobble) * unit, unit);
       roof = Math.max(0, hat.height - ty);
     }
-    if (!at) this.roof = (front.height + wheel.r + roof) * world.S; // where labels go
+    if (!at) this.roof = (front.height + wheel.r - (body.low || 0) + roof) * world.S; // where labels go
   }
 
   emote(id, seconds = 3) {

@@ -20,6 +20,8 @@ $null = $app.Handle # keeps the exit code readable afterwards
 
 Add-Type -Namespace Win -Name Input -MemberDefinition @'
 [DllImport("user32.dll")] public static extern void keybd_event(byte key, byte scan, uint flags, System.UIntPtr extra);
+[DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+[DllImport("user32.dll")] public static extern void mouse_event(uint what, int x, int y, uint data, System.UIntPtr extra);
 [StructLayout(LayoutKind.Sequential)] public struct Info { public uint Size; public uint Time; }
 [DllImport("user32.dll")] public static extern bool GetLastInputInfo(ref Info info);
 [StructLayout(LayoutKind.Sequential)] public struct Spot { public int X; public int Y; }
@@ -65,7 +67,31 @@ try {
 } catch { Write-Host "No desktop picture: $_" }
 
 Set-Content "$report.looked" 'yes'
-if (-not $app.WaitForExit(60000)) { $app.Kill(); throw 'The app did not finish its self-check' }
+
+# Drag the car to the top of the screen with the real mouse, and let go.
+function Car { $at = (Get-Content "$report.car" -Raw).Trim() -split ' '; if ($at.Count -eq 3) { ,([int[]]$at) } else { Start-Sleep -Milliseconds 20; Car } }
+$clock = [Diagnostics.Stopwatch]::StartNew()
+while (-not (Test-Path "$report.car") -and $clock.Elapsed.TotalSeconds -lt 40) { Start-Sleep -Milliseconds 100 }
+$screenWidth = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Width
+do { Start-Sleep -Milliseconds 100; $car = Car } while (($car[0] -lt 80 -or $car[0] -gt $screenWidth - 200) -and $clock.Elapsed.TotalSeconds -lt 60)
+1..12 | ForEach-Object { $car = Car; $null = [Win.Input]::SetCursorPos($car[0], $car[1]); Start-Sleep -Milliseconds 60 } # stay on it while it drives
+[Win.Input]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero) # left button down
+Start-Sleep -Milliseconds 80
+$goal = $car[2] + 60
+1..40 | ForEach-Object { $null = [Win.Input]::SetCursorPos($car[0], [int]($car[1] + ($goal - $car[1]) * $_ / 40)); Start-Sleep -Milliseconds 25 }
+Start-Sleep -Milliseconds 600
+try {
+  $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+  [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+  $picture.Save((Join-Path (Resolve-Path check) 'lifted.png'))
+} catch { Write-Host "No picture of the lift: $_" }
+Set-Content "$report.held" 'yes'
+$clock.Restart()
+while (-not (Test-Path "$report.seen") -and -not $app.HasExited -and $clock.Elapsed.TotalSeconds -lt 20) { Start-Sleep -Milliseconds 100 }
+[Win.Input]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero) # and up
+Set-Content "$report.dropped" 'yes'
+$null = [Win.Input]::SetCursorPos(5, 5)
+if (-not $app.WaitForExit(90000)) { $app.Kill(); throw 'The app did not finish its self-check' }
 if (-not (Test-Path $report)) { throw 'The app closed without writing a report' }
 Get-Content $report
 $found = Get-Content $report -Raw | ConvertFrom-Json

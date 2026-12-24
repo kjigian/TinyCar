@@ -1,4 +1,4 @@
-// Drift coupes: our own designs, in the spirit of late-night mountain roads. They slide when you floor it.
+// Drift coupes: our own designs, in the spirit of late-night mountain roads. They sit low and slide when you floor it.
 (() => {
   const { body, draw, remember, INK, tint } = More;
   const { sin, random } = Math;
@@ -11,6 +11,8 @@
     tick(car, dt, v) {
       const { world } = car;
       const { S, time } = world;
+      // Slammed means it scrapes.
+      if (v > 60 && !car.airborne && (car.sag > 0.9 || (sliding(car, time) && random() < dt * 5))) for (let i = 0; i < 2; i++) world.emit({ x: car.x + (10 + random() * 28) * S, y: 1, vx: -60 - random() * 130, vy: 40 + random() * 90, fall: 420, life: 0.35, color: tint(random() < 0.6 ? 'y' : 'o'), front: true });
       if (v < 90 || !sliding(car, time)) return;
       const [rear, front] = car.body.axles;
       const more = car.combos.has('sideways') ? 1.8 : 1;
@@ -28,7 +30,7 @@
   }, ({ r, d }) => {
     r('M', 1, 10, 46, 2); r('m', 1, 9, 46); r('c', 14, 3, 7, 4); r('C', 15, 3, 2, 2); r('s', 3, 6, 6); r('s', 38, 7, 6);
     r('#fffaf0', 17, 2, 13); r(INK, 24, 8, 3); r(INK, 22, 3, 1, 10); d('h', [[44, 7]], 2, 2); r('r', 1, 7, 1, 2); r('o', 43, 12, 3); r('d', 5, 13, 38);
-  }, { f: [24, 2], t: [22, 1], n: [40, 7], p: [1, 13], x: [10, 37], arch: 1, win: [24, 3, 9, 4], color: 'e' }, drift(['w', 's']));
+  }, { f: [24, 2], t: [22, 1], n: [40, 7], p: [1, 13], x: [10, 37], arch: 1, low: 3, win: [24, 3, 9, 4], color: 'e' }, drift(['w', 's']));
 
   body('nightslide', 50, 17, ({ s, r }) => {
     s('V', 3, [17, 31], [14, 35], [12, 37], [10, 39], [4, 46], [2, 48], [1, 49], [1, 49], [1, 49], [0, 49], [0, 49], [0, 49], [1, 48], [2, 48]);
@@ -36,7 +38,7 @@
   }, ({ r, d }) => {
     r('v', 5, 8, 40); r('#b79af0', 17, 4, 14); r('c', 15, 5, 7, 4); r('C', 16, 5, 2, 2); r('p', 1, 11, 48); r('P', 1, 12, 30); r(INK, 23, 5, 1, 9);
     r('S', 1, 0, 10); r('r', 1, 9, 2, 2); r('K', 45, 13, 4, 2); d('K', [[27, 9], [30, 9]], 2); r('h', 47, 9, 2);
-  }, { f: [25, 4], t: [23, 3], n: [42, 8], p: [0, 14], x: [11, 39], arch: 1, win: [25, 5, 9, 4], color: 'V',
+  }, { f: [25, 4], t: [23, 3], n: [42, 8], p: [0, 14], x: [11, 39], arch: 1, low: 3, win: [25, 5, 9, 4], color: 'V',
     over: (time, fast) => [
       { x: 4, y: 15, img: remember(`neon${Math.floor(time * 4) % 4}`, () => draw(42, 2, null, ({ r }) => { r(['i', 'p', 'i', 'v'][Math.floor(time * 4) % 4], 11, 0, 20, 1); r(['p', 'i', 'v', 'i'][Math.floor(time * 4) % 4], 14, 1, 14, 1); })) },
       // The headlights come up to have a look when it gets going.
@@ -49,5 +51,5 @@
   }, ({ r, d, e }) => {
     r('w', 1, 11, 48, 4); r('b', 1, 10, 48); r('u', 18, 3, 10); r('c', 16, 4, 6, 4); r('C', 17, 4, 2, 2); r('O', 5, 8, 34); r('K', 1, 14, 48, 2); r(INK, 23, 4, 1, 9);
     e('w', 29, 11, 3.4, 2.8); r(INK, 28, 9, 3); r(INK, 30, 10, 1, 2); r(INK, 29, 12, 1, 2); r('h', 46, 8, 3, 2); r('r', 0, 8, 1, 2); d('r', [[36, 9]], 5); d('K', [[47, 11], [47, 13]], 3);
-  }, { f: [25, 3], t: [23, 0], n: [43, 8], p: [0, 13], x: [10, 39], arch: 1, win: [25, 4, 9, 4], color: 'o' }, drift(['w', 'u']));
+  }, { f: [25, 3], t: [23, 0], n: [43, 8], p: [0, 13], x: [10, 39], arch: 1, low: 3, win: [25, 4, 9, 4], color: 'o' }, drift(['w', 'u']));
 })();

@@ -12,7 +12,7 @@ const report = flag && flag.slice('--smoke-test='.length);
 // Must run before anything reads the save folder.
 if (report) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'tiny-car-smoke-')));
 
-async function run({ strip, garage, talk, input }) {
+async function run({ strip, sky, garage, talk, input }) {
   const problems = [];
   const facts = { version: app.getVersion(), platform: `${process.platform} ${os.release()}` };
   const expect = (ok, what) => ok || problems.push(what);
@@ -49,6 +49,59 @@ async function run({ strip, garage, talk, input }) {
     expect(shown > 0, 'the garage is empty');
     const faces = await talk().webContents.executeJavaScript('document.querySelectorAll("#emotes canvas").length');
     expect(faces >= 6, 'the talk window is empty');
+    // Pick the car up, take it near the top of the monitor, let go, and see that it lands. On a real machine
+    // tests/windows.ps1 does it with the real mouse; otherwise the page gets made-up mouse events.
+    const where = () => win.webContents.executeJavaScript('tinyCar()');
+    const real = process.argv.includes('--smoke-hold');
+    const there = (name) => fs.existsSync(`${report}.${name}`);
+    const mouse = (w, type, x, y) => w && w.webContents.sendInputEvent({ type, x: Math.round(x), y: Math.round(y), button: 'left', clickCount: 1 });
+    let car = await where();
+    let last = null;
+    if (real) {
+      for (let i = 0; i < 400 && !there('held'); i++) {
+        car = await where();
+        fs.writeFileSync(`${report}.car`, `${Math.round(b.x + car.x)} ${Math.round(b.y + car.y)} ${workArea.y}`);
+        await wait(60);
+      }
+      expect(there('held'), 'the Windows check never picked the car up');
+    } else {
+      for (let i = 0; i < 60 && (car.x < 60 || car.x > b.width - 160); i++) {
+        await wait(500);
+        car = await where();
+      }
+      win.webContents.send('activity', { x: car.x, y: car.y, moved: true });
+      await wait(500);
+      car = await where();
+      mouse(win, 'mouseMove', car.x, car.y);
+      mouse(win, 'mouseDown', car.x, car.y);
+      mouse(win, 'mouseMove', car.x, car.y - 40);
+      await wait(400);
+      const extra = sky() ? sky().getBounds().height - b.height : 0; // it starts higher up
+      for (let i = 1; i <= 20; i++) {
+        last = [car.x, car.y + extra - 40 - (i / 20) * (workArea.height - 240)];
+        mouse(sky(), 'mouseMove', ...last);
+        await wait(40);
+      }
+      await wait(400);
+    }
+    const top = await where();
+    const tall = sky();
+    facts.lift = { up: Math.round(top.up), of: workArea.height, sky: tall ? tall.getBounds() : null };
+    expect(tall && tall.isVisible(), 'the tall window did not open');
+    expect(top.up > workArea.height * 0.6, 'the car could not be lifted up the screen');
+    if (tall) {
+      const high = await tall.webContents.capturePage();
+      fs.writeFileSync(report.replace(/\.json$/, '-lift.png'), high.toPNG());
+      expect(high.toBitmap().some((byte) => byte !== 0), 'the tall window drew nothing');
+    }
+    if (real) {
+      fs.writeFileSync(`${report}.seen`, 'yes');
+      for (let i = 0; i < 100 && !there('dropped'); i++) await wait(100);
+    } else mouse(sky(), 'mouseUp', ...last);
+    await wait(5000);
+    facts.landed = await where();
+    expect(facts.landed.up < 5 && !facts.landed.sky, 'the car did not come back down');
+    expect(!tall || !tall.isVisible(), 'the tall window stayed open');
     const shot = await win.webContents.capturePage();
     fs.writeFileSync(report.replace(/\.json$/, '.png'), shot.toPNG());
     expect(shot.toBitmap().some((byte) => byte !== 0), 'the strip drew nothing');

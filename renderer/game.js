@@ -11,7 +11,11 @@
 
   const cv = document.getElementById('road');
   const world = new World(cv);
-  window.addEventListener('resize', () => world.resize());
+  const sky = new Sky(world, desk);
+  window.addEventListener('resize', () => {
+    sky.close();
+    world.resize();
+  });
   world.resize();
 
   const mine = new Car(world);
@@ -461,47 +465,6 @@
     return null;
   }
 
-  cv.addEventListener('pointerdown', (e) => {
-    if (e.button === 1) {
-      const over = under(e.clientX, e.clientY);
-      if (over && over.kind === 'mine') desk.talk(mine.cx);
-      return;
-    }
-    if (e.button !== 0) return;
-    const over = under(e.clientX, e.clientY);
-    if (!over) return;
-    if (over.kind === 'race') return race.click();
-    if (over.kind === 'crate') return crates.open();
-    if (over.kind === 'prize') {
-      crates.show.worn = true;
-      crates.show.isNew = false;
-      crates.show.t = Math.max(crates.show.t, crates.show.length - 1.6);
-      return desk.equip(crates.show.item);
-    }
-    if (over.kind === 'sign') return comeHome(false);
-    if (over.kind === 'friend') return poke('bump', over.car.id);
-    cv.setPointerCapture(e.pointerId);
-    held = {
-      dx: e.clientX - mine.x, dy: world.H - e.clientY - mine.y, startX: e.clientX, startY: e.clientY, trail: [],
-    };
-  });
-
-  cv.addEventListener('pointermove', (e) => {
-    world.pointer.x = e.clientX;
-    world.pointer.y = e.clientY;
-    if (!held) return;
-    if (!mine.lifted && Math.hypot(e.clientX - held.startX, e.clientY - held.startY) > 6 && !(visit && visit.phase === 'leaving')) {
-      mine.lifted = true;
-      mine.move = mine.pose = null; // picking the car up ends its move
-    }
-    if (!mine.lifted) return;
-    mine.x = clamp(e.clientX - held.dx, -mine.w / 2, world.W - mine.w / 2);
-    mine.y = clamp(world.H - e.clientY - held.dy, 0, world.H - mine.h);
-    const now = performance.now();
-    held.trail.push({ t: now, x: mine.x, y: mine.y });
-    while (held.trail.length > 2 && now - held.trail[0].t > 100) held.trail.shift();
-  });
-
   function letGo() {
     if (!held) return;
     const { trail } = held;
@@ -523,18 +486,66 @@
     const dt = a && b ? (b.t - a.t) / 1000 : 0;
     const flung = dt > 0 && performance.now() - b.t < 80; // a pause before letting go is just a drop
     mine.v = flung ? clamp((b.x - a.x) / dt, -1400, 1400) : 0;
-    mine.vy = flung ? clamp((b.y - a.y) / dt, -900, 800) : 0;
+    mine.vy = flung ? clamp((b.y - a.y) / dt, -1200, 1500) : 0;
     mine.airborne = true;
   }
-  cv.addEventListener('pointerup', letGo);
-  cv.addEventListener('pointercancel', letGo);
-  cv.addEventListener('contextmenu', (e) => {
-    e.preventDefault();
-    const over = under(e.clientX, e.clientY);
-    if (!over) return;
-    if (over.kind === 'friend') desk.openMenu(over.car.id);
-    else desk.openMenu(null);
-  });
+  // The mouse is at x, y with the button down on the car.
+  function drag(x, y) {
+    world.pointer.x = x;
+    world.pointer.y = y;
+    if (!held) return;
+    if (!mine.lifted && Math.hypot(x - held.startX, y - held.startY) > 6 && !(visit && visit.phase === 'leaving')) {
+      mine.lifted = true;
+      mine.move = mine.pose = null; // picking the car up ends its move
+    }
+    if (!mine.lifted) return;
+    sky.open();
+    mine.x = clamp(x - held.dx, -mine.w / 2, world.W - mine.w / 2);
+    mine.y = clamp(world.H - y - held.dy, 0, (world.sky || world.H) - mine.h);
+    const now = performance.now();
+    held.trail.push({ t: now, x: mine.x, y: mine.y });
+    while (held.trail.length > 2 && now - held.trail[0].t > 100) held.trail.shift();
+  }
+
+  // The strip and the tall window both take the mouse. `extra` is how much higher that one starts.
+  function listen(on, extra) {
+    const at = (e) => [e.clientX, e.clientY - extra()];
+    on.addEventListener('pointerdown', (e) => {
+      const [x, y] = at(e);
+      if (e.button === 1) {
+        const over = under(x, y);
+        if (over && over.kind === 'mine') desk.talk(mine.cx);
+        return;
+      }
+      if (e.button !== 0) return;
+      const over = under(x, y);
+      if (!over) return;
+      if (over.kind === 'race') return race.click();
+      if (over.kind === 'crate') return crates.open();
+      if (over.kind === 'prize') {
+        crates.show.worn = true;
+        crates.show.isNew = false;
+        crates.show.t = Math.max(crates.show.t, crates.show.length - 1.6);
+        return desk.equip(crates.show.item);
+      }
+      if (over.kind === 'sign') return comeHome(false);
+      if (over.kind === 'friend') return poke('bump', over.car.id);
+      on.setPointerCapture(e.pointerId);
+      held = { dx: x - mine.x, dy: world.H - y - mine.y, startX: x, startY: y, trail: [] };
+    });
+
+    on.addEventListener('pointermove', (e) => drag(...at(e)));
+    on.addEventListener('pointerup', letGo);
+    on.addEventListener('pointercancel', letGo);
+    on.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const over = under(...at(e));
+      if (!over) return;
+      if (over.kind === 'friend') desk.openMenu(over.car.id);
+      else desk.openMenu(null);
+    });
+  }
+  listen(cv, () => 0);
 
   // ---------- simulation ----------
   function step(dt) {
@@ -596,7 +607,7 @@
   function draw() {
     world.clear();
     const { g, unit, S } = world;
-    const ground = cv.height;
+    const ground = world.cv.height;
     const racing = (id) => race && race.players.some((p) => p.id === id); // they're in the race panel
     const onRoad = (car) => car.target && !car.target.away && !car.hidden && !racing(car.id);
     for (const car of friends.values()) if (onRoad(car)) car.drawSet();
@@ -658,7 +669,7 @@
     const dt = clamp((now - prev) / 1000, 0.001, 0.1); // never zero: driving divides by it
     prev = now;
     step(dt);
-    draw();
+    sky.paint(draw, mine, held);
 
     const faint = glass();
     if (faint !== cv.classList.contains('glass')) cv.classList.toggle('glass', faint);
@@ -666,8 +677,10 @@
     if (!!over !== interactive) {
       interactive = !!over;
       desk.setInteractive(interactive);
+      if (interactive && over.kind === 'mine') sky.prepare(listen);
     }
-    cv.style.cursor = !over ? 'default' : over.kind === 'mine' ? (mine.lifted ? 'grabbing' : 'grab') : 'pointer';
+    const cursor = !over ? 'default' : over.kind === 'mine' ? (mine.lifted ? 'grabbing' : 'grab') : 'pointer';
+    for (const c of [cv, sky.cv]) if (c) c.style.cursor = cursor;
     if (unsaved > 0.05) {
       desk.drove(unsaved);
       prefs.miles += unsaved;
@@ -684,6 +697,7 @@
     running = on;
     sendIn = 0;
     clearTimeout(timer);
+    if (!running) sky.close();
     if (running) {
       prev = performance.now();
       frame();
@@ -710,6 +724,9 @@
   });
   desk.onDrops((drops) => crates.add(drops));
   desk.onRunning(setRunning);
+  desk.onSky((height) => sky.opened(height));
+  // For the self-check: where the car is, and whether the tall window is up.
+  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height });
   desk.onAction(({ act, id, item }) => {
     if (act === 'race') askRace();
     else if (act === 'honk') honk(mine, true);
@@ -744,10 +761,9 @@
   desk.onActivity((a) => {
     const wasNapping = mine.napping;
     sinceInput = 0;
-    if (!held) {
-      world.pointer.x = a.x;
-      world.pointer.y = a.y;
-    }
+    // Also while dragging, in case the mouse gets away from the window that was clicked.
+    if (!held) [world.pointer.x, world.pointer.y] = [a.x, a.y];
+    else if (a.moved && a.y < 0) drag(a.x, a.y);
     if (a.taps > taps) {
       taps = a.taps;
       tapBump = 1;

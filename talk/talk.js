@@ -14,7 +14,8 @@
     }
   }
 
-  talk.onState(({ emotes, log, friends }) => {
+  talk.onState(({ emotes, log, friends, pinned }) => {
+    $('pin').setAttribute('aria-pressed', !!pinned);
     const mine = Object.keys(EMOTES).filter((id) => has(emotes, id));
     if (mine.join() !== built) {
       built = mine.join();
@@ -57,6 +58,8 @@
     $('text').value = '';
     $('send').disabled = true;
   });
+  $('pin').addEventListener('click', () => talk.pin($('pin').getAttribute('aria-pressed') !== 'true'));
+  $('close').addEventListener('click', () => talk.close());
   window.addEventListener('keydown', (e) => e.key === 'Escape' && talk.close());
   setInterval(() => !document.hidden && pictures(), 100);
   $('text').focus();

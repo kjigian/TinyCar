@@ -16,6 +16,7 @@ const STRIP_HEIGHT = 300; // room above the car for hops, throws and the race pa
 const TICK_MS = 33;
 
 let win = null;
+let sky = null; // as tall as the monitor, only shown while the car is held or falling
 let garage = null;
 let tray = null;
 let hiddenByFullscreen = false;
@@ -31,6 +32,8 @@ const DEFAULTS = {
   counter: false, // taps, shown over the car
   sets: true, // show scenery that has been put on
   displayId: null,
+  talkAt: null, // where you last dragged the talk window
+  talkPinned: false, // whether it stays open when you click elsewhere
   miles: 0,
   name: '',
   convoyCode: null,
@@ -60,6 +63,7 @@ function load() {
   if (!/^[a-z0-9]{8,32}$/.test(save.playerId || '')) save.playerId = crypto.randomBytes(8).toString('hex');
   if (![2, 3, 4].includes(save.size)) save.size = DEFAULTS.size;
   save.name = Items.cleanName(save.name);
+  if (!save.talkAt || ![save.talkAt.x, save.talkAt.y].every(Number.isInteger)) save.talkAt = null;
   save.convoyCode = Items.cleanCode(save.convoyCode) || null;
 }
 
@@ -89,13 +93,19 @@ let chatLog = []; // the last few lines, gone when the app closes
 function openTalk(x) {
   if (talkWindow) return talkWindow.focus();
   const strip = stripBounds();
-  const [width, height] = [360, 400];
+  const [width, height] = [360, 440];
   const area = targetDisplay().workArea;
+  // Where you left it, as long as that's still on a screen. Otherwise over the car.
+  const left = save.talkAt;
+  const fits = left && screen.getAllDisplays().some(({ workArea: a }) => left.x >= a.x - 8 && left.y >= a.y - 8 && left.x + width <= a.x + a.width + 8 && left.y + height <= a.y + a.height + 8);
+  const spot = fits ? left : {
+    x: Math.round(Math.min(Math.max(strip.x + (Number.isFinite(x) ? x : strip.width / 2) - width / 2, area.x + 8), area.x + area.width - width - 8)),
+    y: Math.round(Math.max(area.y, strip.y + strip.height - 190 - height)),
+  };
   talkWindow = new BrowserWindow({
     width,
     height,
-    x: Math.round(Math.min(Math.max(strip.x + (Number.isFinite(x) ? x : strip.width / 2) - width / 2, area.x + 8), area.x + area.width - width - 8)),
-    y: Math.round(Math.max(area.y, strip.y + strip.height - 190 - height)),
+    ...spot,
     frame: false,
     resizable: false,
     minimizable: false,
@@ -113,13 +123,25 @@ function openTalk(x) {
   lockDown(w);
   w.loadFile(path.join(__dirname, 'talk', 'index.html'));
   w.once('ready-to-show', () => w.show());
-  w.on('blur', () => !smoke.on && !w.isDestroyed() && w.close());
+  w.on('blur', () => !smoke.on && !save.talkPinned && !w.isDestroyed() && w.close());
+  // Only the person moves it, so wherever it ends up is where they want it.
+  let settled = null;
+  w.on('move', () => {
+    clearTimeout(settled);
+    settled = setTimeout(() => {
+      if (w.isDestroyed()) return;
+      const [wx, wy] = w.getPosition();
+      if (wx === spot.x && wy === spot.y) return;
+      save.talkAt = { x: wx, y: wy };
+      store();
+    }, 250);
+  });
   w.on('closed', () => {
     talkWindow = null;
   });
 }
 function showTalkState() {
-  if (talkWindow) talkWindow.webContents.send('talk-state', { emotes: save.emotes, log: chatLog, friends: convoy.people.length });
+  if (talkWindow) talkWindow.webContents.send('talk-state', { emotes: save.emotes, log: chatLog, friends: convoy.people.length, pinned: save.talkPinned });
 }
 function heardLine(name, text) {
   const line = { name: Items.cleanName(name) || 'YOU', text: cleanText(text) };
@@ -157,25 +179,46 @@ function lockDown(window) {
   window.webContents.on('will-navigate', (e) => e.preventDefault());
 }
 
+// Everything from the road to the top of the monitor. A pixel short, so Windows never takes it for a fullscreen app.
+function skyBounds() {
+  const { x, y, width, height } = targetDisplay().workArea;
+  return { x, y: y + 1, width, height: height - 1 };
+}
+
+const OVERLAY = {
+  transparent: true,
+  frame: false,
+  hasShadow: false,
+  resizable: false,
+  movable: false,
+  minimizable: false,
+  maximizable: false,
+  fullscreenable: false,
+  skipTaskbar: true,
+  focusable: false, // never steals focus from what you're typing in
+  alwaysOnTop: true,
+  show: false,
+};
+
 function createStrip() {
   win = new BrowserWindow({
+    ...OVERLAY,
     ...stripBounds(),
-    transparent: true,
-    frame: false,
-    hasShadow: false,
-    resizable: false,
-    movable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    skipTaskbar: true,
-    focusable: false, // never steals focus from what you're typing in
-    alwaysOnTop: true,
-    show: false,
     title: 'Tiny Car',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, spellcheck: false },
   });
   lockDown(win);
+  // The one window the strip may open. It's empty, and the strip draws in it.
+  win.webContents.setWindowOpenHandler(({ url, frameName }) => (url === 'about:blank' && frameName === 'sky' && !sky
+    ? { action: 'allow', overrideBrowserWindowOptions: { ...OVERLAY, ...skyBounds(), title: 'Tiny Car sky', webPreferences: { backgroundThrottling: false, spellcheck: false } } }
+    : { action: 'deny' }));
+  win.webContents.on('did-create-window', (made) => {
+    sky = made;
+    lockDown(sky);
+    sky.setAlwaysOnTop(true, 'screen-saver');
+    sky.setIgnoreMouseEvents(true);
+    sky.on('closed', () => (sky = null));
+  });
   win.setAlwaysOnTop(true, 'screen-saver');
   win.setIgnoreMouseEvents(true);
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
@@ -194,6 +237,7 @@ function applyVisibility() {
   const show = !save.paused && !hiddenByFullscreen;
   if (show && !win.isVisible()) win.showInactive();
   if (!show && win.isVisible()) win.hide();
+  if (!show && sky) sky.hide();
   win.webContents.send('running', show);
 }
 
@@ -273,6 +317,7 @@ function tick() {
 }
 
 function checkFullscreen() {
+  if (sky && sky.isVisible()) return; // don't mistake our own window for one
   const hide = save.hideInFullscreen && input.fullscreenAppRunning();
   if (hide !== hiddenByFullscreen) {
     hiddenByFullscreen = hide;
@@ -384,7 +429,22 @@ function refreshMenu() {
 const isItem = (id) => typeof id === 'string' && Object.hasOwn(Items.ITEMS, id);
 
 function listen() {
-  ipcMain.on('interactive', (_e, yes) => win && win.setIgnoreMouseEvents(!yes));
+  ipcMain.on('interactive', (_e, yes) => {
+    if (win) win.setIgnoreMouseEvents(!yes);
+    if (sky) sky.setIgnoreMouseEvents(!(yes && sky.isVisible()));
+  });
+  ipcMain.on('sky', (_e, open) => {
+    if (!win || !sky) return;
+    if (!open || !win.isVisible()) {
+      sky.setIgnoreMouseEvents(true);
+      sky.hide();
+      return;
+    }
+    const bounds = skyBounds();
+    sky.setBounds(bounds);
+    sky.showInactive();
+    win.webContents.send('sky', bounds.height);
+  });
   ipcMain.on('menu', (_e, friendId) => {
     const friend = convoy.people.find((p) => p.id === friendId);
     if (tray) tray.popUpContextMenu(friend ? Menu.buildFromTemplate(friendItems(friend)) : buildMenu());
@@ -428,6 +488,11 @@ function listen() {
   });
   ipcMain.on('talk', (_e, x) => openTalk(x));
   ipcMain.on('talk-ready', showTalkState);
+  ipcMain.on('talk-pin', (_e, on) => {
+    save.talkPinned = !!on;
+    store();
+    showTalkState();
+  });
   ipcMain.on('talk-close', () => talkWindow && talkWindow.close());
   ipcMain.on('heard', (_e, name, text) => heardLine(name, text));
   ipcMain.on('emote', (_e, id) => hasEmote(save.emotes, id) && act('emote', id));
@@ -517,7 +582,7 @@ if (!app.requestSingleInstanceLock()) {
     createStrip();
     if (firstRun || smoke.on) openGarage();
     if (updated) win.webContents.once('did-finish-load', () => setTimeout(() => act('updated', app.getVersion()), 3000));
-    if (smoke.on) smoke.run({ strip: () => win, garage: () => garage, talk: () => talkWindow, input });
+    if (smoke.on) smoke.run({ strip: () => win, sky: () => sky, garage: () => garage, talk: () => talkWindow, input });
     else if (updates.available()) {
       updates.start({
         onChange: refreshMenu,

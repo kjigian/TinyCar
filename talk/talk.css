@@ -4,6 +4,13 @@
 html, body { height: 100%; margin: 0; }
 body { user-select: none; }
 main { height: 100%; display: flex; flex-direction: column; background: #2c6e6b; border: 3px solid var(--ink); }
+/* Drag the window by its top bar. */
+header { display: flex; align-items: center; gap: 6px; padding: 5px 5px 5px 12px; background: var(--ink); color: #fff; font-weight: 600; -webkit-app-region: drag; }
+header span { flex: 1; }
+header button { font: inherit; font-size: 13px; padding: 2px 8px; border: 1px solid #8a86a0; border-radius: 5px; background: transparent; color: #fff; cursor: pointer; -webkit-app-region: no-drag; }
+header button:hover { border-color: #fff; }
+#pin[aria-pressed="true"] { background: #ffd23f; border-color: #ffd23f; color: var(--ink); }
+#close { font-size: 17px; line-height: 1.1; }
 #log { flex: 1; min-height: 0; overflow-y: auto; margin: 0; padding: 9px 12px; list-style: none; background: #0b6b45; color: #fff; }
 #log li { overflow-wrap: anywhere; }
 #log b { font-weight: 600; color: #ffd23f; }

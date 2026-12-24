@@ -6,5 +6,6 @@ contextBridge.exposeInMainWorld('talk', {
   ready: () => ipcRenderer.send('talk-ready'),
   emote: (id) => ipcRenderer.send('emote', id),
   say: (text) => ipcRenderer.send('say', text),
+  pin: (on) => ipcRenderer.send('talk-pin', on),
   close: () => ipcRenderer.send('talk-close'),
 });
