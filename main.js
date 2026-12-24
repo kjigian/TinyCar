@@ -7,6 +7,7 @@ const path = require('path');
 const smoke = require('./smoke'); // first: a self-check uses its own save folder
 const input = require('./input');
 const loot = require('./loot');
+const panel = require('./panel');
 const Trips = require('./shared/trips');
 const Items = require('./shared/items');
 const { has: hasEmote, cleanText } = require('./shared/emotes');
@@ -34,6 +35,8 @@ const DEFAULTS = {
   counter: false, // taps, shown over the car
   sets: true, // show scenery that has been put on
   displayId: null,
+  hotkey: 'Control+Alt+C', // opens the menu from anywhere; null for none
+  toldMenu: false, // whether the car has mentioned it
   talkAt: null, // where you last dragged the talk window
   talkPinned: false, // whether it stays open when you click elsewhere
   miles: 0,
@@ -341,7 +344,6 @@ function showGarageState() {
     trip: loot.onTrip(save),
     tripsDone: Object.values(save.tripsDone),
     visible: save.visible,
-    canUninstall: uninstall.available(),
   });
 }
 
@@ -377,113 +379,86 @@ function checkFullscreen() {
   }
 }
 
-// ---------- menus ----------
-const toggle = (label, key, after) => ({
-  label,
-  type: 'checkbox',
-  checked: save[key],
-  click: () => {
-    changed({ [key]: !save[key] });
-    if (after) after();
-  },
-});
-
-function friendItems({ id, name, visiting, quiet, hat, robbed }) {
-  return [
-    { label: `Visit ${name} for 3 minutes`, enabled: !visiting, click: () => act('visit', id) },
-    ...[['Throw a banana peel', 'peel'], ['Throw a pie', 'pie'], ['Tow them', 'tow'], ['Shrink them', 'shrink'], ['Mud bomb their screen', 'mud']].map(([label, what]) => ({ label, enabled: !quiet && !visiting, click: () => act(what, id) })),
-    robbed
-      ? { label: 'Bump to get your hat back', enabled: !visiting, click: () => act('bump', id) }
-      : { label: 'Bump', enabled: !quiet && !visiting, click: () => act('bump', id) },
-    { label: hat ? `Steal the ${hat.replace(/&/g, '&&')}` : 'No hat to steal', enabled: !!hat && !quiet && !visiting, click: () => act('steal', id) },
-  ];
-}
-
-function buildMenu() {
-  const displays = screen.getAllDisplays();
+// ---------- the menu ----------
+function menuState() {
   const trip = loot.onTrip(save);
-  const items = [
-    { label: `${save.miles.toFixed(1)} miles driven`, enabled: false },
-    ...(trip && !Trips.done(trip) ? [{ label: `Road trip to ${Trips.place(trip)}: ${Math.floor(Trips.total(trip))} of ${Trips.length(trip)} miles`, click: openGarage }] : []),
-    { label: 'Garage and friends', click: openGarage },
-    { label: 'Emotes and chat', click: () => act('talk') },
-    ...(save.outfits.length ? [{ label: 'Outfits', submenu: save.outfits.map((o, i) => ({ label: o.name.replace(/&/g, '&&'), click: () => loot.wearOutfit(save, i) && changed() })) }] : []),
-    { label: 'Race', click: () => act('race') },
-    { label: 'Frog Hop', click: () => act('hop') },
-  ];
-  const around = pals.list.filter((p) => p.online && !convoy.people.some((c) => c.id === p.id));
-  if (around.length) items.push({ label: 'Join a friend', submenu: around.map((p) => ({ label: p.n > 1 ? `${p.name} (${p.n} cars)` : p.name, enabled: !(p.n >= 8), click: () => act('pal-join', p.id) })) });
-  if (convoy.state === 'on' && convoy.people.length) {
-    items.push({ label: 'In your convoy', submenu: convoy.people.map((p) => ({ label: p.name, submenu: friendItems(p) })) });
-  }
-  items.push(
-    { type: 'separator' },
-    toggle('Hide the car', 'paused', applyVisibility),
-    toggle('Mute', 'muted'),
-    toggle('Quiet mode (no pranks, invites, chat or friends\' moves)', 'quiet'),
-    toggle('Let friends see and join me', 'visible'),
-    {
-      label: 'Size',
-      submenu: [['Small', 2], ['Medium', 3], ['Large', 4]].map(([label, size]) => ({
-        label, type: 'radio', checked: save.size === size, click: () => changed({ size }),
-      })),
-    }
-  );
-  if (displays.length > 1) {
-    const current = targetDisplay().id;
-    items.push({
-      label: 'Screen',
-      submenu: displays.map((d, i) => ({
-        label: `${d.label || `Screen ${i + 1}`} (${d.size.width} x ${d.size.height})`,
-        type: 'radio',
-        checked: d.id === current,
-        click: () => {
-          changed({ displayId: d.id });
-          placeWindow();
-        },
-      })),
-    });
-  }
-  items.push({ label: 'See through it for 10 seconds', click: () => act('glass') });
-  items.push(toggle('Show tap counter', 'counter'));
-  items.push(toggle('Show backgrounds', 'sets'));
-  items.push(toggle('Hide during fullscreen apps', 'hideInFullscreen', checkFullscreen));
-  if (app.isPackaged) {
-    const { openAtLogin } = app.getLoginItemSettings();
-    items.push({
-      label: 'Start with Windows',
-      type: 'checkbox',
-      checked: openAtLogin,
-      click: () => {
-        app.setLoginItemSettings({ openAtLogin: !openAtLogin });
-        refreshMenu();
-      },
-    });
-  }
-  items.push({ type: 'separator' }, ...updateItems());
-  items.push({ type: 'separator' });
-  if (uninstall.available()) items.push({ label: 'Uninstall Tiny Car...', click: uninstall.ask });
-  items.push({ label: 'Quit', click: () => app.quit() });
-  return Menu.buildFromTemplate(items);
+  const people = convoy.state === 'on' ? convoy.people : [];
+  return {
+    miles: save.miles,
+    ...Object.fromEntries(SWITCHES.map((key) => [key, save[key]])),
+    size: save.size,
+    displays: screen.getAllDisplays().map((d, i) => ({ id: d.id, name: `${d.label || `Screen ${i + 1}`} (${d.size.width} x ${d.size.height})` })),
+    displayId: targetDisplay().id,
+    openAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : null,
+    outfits: save.outfits.map((o) => o.name),
+    trip: trip && !Trips.done(trip) ? { place: Trips.place(trip), done: Trips.total(trip), miles: Trips.length(trip) } : null,
+    convoy: { state: convoy.state, people },
+    code: save.convoyCode,
+    pals: pals.list.map(({ id, name, online, n }) => ({ id, name, online: !!online, n: n || 1 })),
+    version: app.getVersion(),
+    update: updates.status(),
+    canUpdate: updates.available(),
+    canUninstall: uninstall.available(),
+  };
+}
+const SWITCHES = ['muted', 'quiet', 'paused', 'hideInFullscreen', 'counter', 'sets', 'visible', 'autoUpdate'];
+
+function fromTray() {
+  const { x, y, width, height } = tray.getBounds();
+  const { workArea } = screen.getDisplayNearestPoint({ x, y });
+  const above = y > workArea.y + workArea.height / 2;
+  return { x: x + width / 2, y: above ? y - 6 : y + height + workArea.height };
+}
+function fromCar(x) {
+  const strip = stripBounds();
+  return { x: strip.x + (Number.isFinite(x) ? x : strip.width / 2), y: strip.y + strip.height - 190 };
 }
 
-function updateItems() {
-  const version = { label: `Version ${app.getVersion()}`, enabled: false };
-  if (!updates.available()) return [version];
-  const { state, version: next } = updates.status();
-  if (state === 'ready') return [{ label: `Restart to update to ${next}`, click: updates.install }, toggle('Update automatically', 'autoUpdate')];
-  const label = {
-    checking: 'Checking for updates', downloading: `Downloading ${next}`, failed: "Couldn't check for updates. Try again",
-  }[state];
-  return [
-    version,
-    { label: label || 'Check for updates', enabled: state === 'idle' || state === 'failed', click: () => updates.check(true) },
-    toggle('Update automatically', 'autoUpdate', updates.check),
-  ];
+function setSetting(key, value) {
+  if (SWITCHES.includes(key)) {
+    changed({ [key]: !!value });
+    if (key === 'paused') applyVisibility();
+    if (key === 'hideInFullscreen') checkFullscreen();
+    if (key === 'autoUpdate' && value) updates.check();
+  } else if (key === 'size' && [2, 3, 4].includes(value)) changed({ size: value });
+  else if (key === 'displayId' && screen.getAllDisplays().some((d) => d.id === value)) {
+    changed({ displayId: value });
+    placeWindow();
+  } else if (key === 'openAtLogin' && app.isPackaged) {
+    app.setLoginItemSettings({ openAtLogin: !!value });
+    refreshMenu();
+  } else if (key === 'hotkey') {
+    // One that doesn't work is dropped, and the one you had comes back.
+    if (value === null || (panel.allowed(value) && panel.listenFor(value))) changed({ hotkey: value });
+    panel.listenFor(save.hotkey);
+    refreshMenu();
+  }
 }
 
+const GO = {
+  close: () => panel.close(),
+  garage: () => (panel.close(), openGarage()),
+  talk: () => (panel.close(), act('talk')),
+  glass: () => (panel.close(), act('glass')),
+  update: updates.install,
+  check: () => updates.check(true),
+  'keys-on': panel.pause,
+  'keys-off': () => (panel.listenFor(save.hotkey), panel.show()),
+  uninstall: () => (panel.close(), uninstall.available() && uninstall.ask()),
+  quit: () => app.quit(),
+};
+
+// The icon by the clock: a click opens the menu. A right-click has the few things you'd want if that ever failed.
 function refreshMenu() {
-  if (tray) tray.setContextMenu(buildMenu());
+  panel.show();
+  if (!tray) return;
+  tray.setContextMenu(Menu.buildFromTemplate([
+    { label: 'Open the menu', click: () => panel.open(fromTray()) },
+    { label: 'Garage', click: openGarage },
+    { label: save.paused ? 'Show the car' : 'Hide the car', click: () => setSetting('paused', !save.paused) },
+    { type: 'separator' },
+    { label: 'Quit', click: () => app.quit() },
+  ]));
 }
 
 // ---------- requests from the strip and the garage ----------
@@ -506,10 +481,14 @@ function listen() {
     sky.showInactive();
     win.webContents.send('sky', bounds.height);
   });
-  ipcMain.on('menu', (_e, friendId) => {
+  ipcMain.on('menu', (_e, friendId, x) => {
     const friend = convoy.people.find((p) => p.id === friendId);
-    if (tray) tray.popUpContextMenu(friend ? Menu.buildFromTemplate(friendItems(friend)) : buildMenu());
+    panel.open(fromCar(x), friend ? { tab: 'friends', friend: friend.id } : {});
   });
+  ipcMain.on('panel-ready', () => panel.window() && panel.ready());
+  ipcMain.on('panel-set', (_e, key, value) => setSetting(key, value));
+  ipcMain.on('panel-go', (_e, what) => Object.hasOwn(GO, what) && GO[what]());
+  ipcMain.on('settings', () => panel.open({ ...screen.getCursorScreenPoint(), middle: true }, { tab: 'settings' }));
   ipcMain.on('drove', (_e, miles) => {
     if (Number.isFinite(miles) && miles > 0 && miles < 1) {
       loot.newDay(save);
@@ -526,6 +505,7 @@ function listen() {
     showTalkState();
     showGarageState();
     refreshMenu();
+    panel.showPhotos();
     if (moved) tripSettle();
   });
   ipcMain.on('trips', (_e, list) => {
@@ -688,7 +668,6 @@ function listen() {
     changed({ convoyCode: code });
   });
   ipcMain.on('copy-code', () => save.convoyCode && clipboard.writeText(save.convoyCode));
-  ipcMain.on('uninstall', () => uninstall.available() && uninstall.ask());
   ipcMain.on('leave', () => changed({ convoyCode: null }));
   ipcMain.on('act', (_e, what, id) => {
     if (['race', 'hop', 'honk', 'show-off', 'visit', 'bump', 'peel', 'steal', 'pie', 'tow', 'shrink', 'mud'].includes(what)) act(what, id);
@@ -729,13 +708,27 @@ if (!app.requestSingleInstanceLock()) {
     store();
     tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'assets', 'tray.png')));
     tray.setToolTip('Tiny Car');
-    tray.on('click', () => tray.popUpContextMenu());
+    tray.on('click', () => panel.toggle(fromTray()));
+    panel.start({
+      state: menuState,
+      lockDown,
+      keepOpen: () => smoke.on,
+      photos: () => win.webContents.executeJavaScript('tinyPhotos()'),
+    });
+    panel.listenFor(save.hotkey);
     refreshMenu();
     listen();
     createStrip();
     if (firstRun || smoke.on) openGarage();
     if (updated) win.webContents.once('did-finish-load', () => setTimeout(() => act('updated', app.getVersion()), 3000));
-    if (smoke.on) smoke.run({ strip: () => win, sky: () => sky, garage: () => garage, talk: () => talkWindow, input });
+    if (!save.toldMenu && panel.keys().works && !smoke.on) {
+      setTimeout(() => {
+        act('tip', `PRESS ${save.hotkey ? save.hotkey.replace('Control', 'CTRL').replace(/\+/g, ' + ').toUpperCase() : ''} FOR THE MENU`);
+        save.toldMenu = true;
+        store();
+      }, firstRun ? 25000 : 12000);
+    }
+    if (smoke.on) smoke.run({ strip: () => win, sky: () => sky, garage: () => garage, talk: () => talkWindow, menu: panel, input });
     else if (updates.available()) {
       updates.start({
         onChange: refreshMenu,

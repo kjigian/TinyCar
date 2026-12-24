@@ -12,16 +12,18 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Hover the car:** speed and miles. **Click it:** honk. **Drag it:** pick up, drop or throw
 - **Epic and legendary parts:** each has its own move when you honk. Wear several and they take turns.
   Legendary moves fill the whole screen, and the car stops for them; pick it up to cut one short
-- **Right-click the car or the tray icon:** garage, race, size, mute, quiet mode, quit
+- **The menu:** press Ctrl+Alt+C from any app, click the car icon by the clock, or right-click the car. Games, friends,
+  pranks, outfits and every setting are in there. You can change the shortcut under Settings. On Windows 11 the icon may be
+  behind the little arrow by the clock; drag it out to keep it in view
 - **Crates:** the first lands after 1 mile, then one every 8. Drive into it or click it.
   Click a new part while it's being shown off to put it on
 - **Achievements:** 41 of them, each worth a crate. The harder ones guarantee a rare or better
 - **Pick it up:** drag the car anywhere on the monitor, throw it, or catch it on the way down. As it falls,
   the hat floats up and then drops back onto the driver's head. Friends see all of it: a tall see-through window
   opens on their screen while the car is up high, unless they're in quiet mode
-- **Tap counter:** right-click the car and turn on "Show tap counter"
-- **See through:** right-click and pick "See through it for 10 seconds" when the car is in your way. Clicks go straight through it too
-- **Outfits:** save up to 12 whole looks by name and switch from the garage or the right-click menu
+- **Tap counter:** in the menu, under Settings
+- **See through:** pick "See through for 10 s" in the menu when the car is in your way. Clicks go straight through it too
+- **Outfits:** save up to 12 whole looks by name and switch from the garage or the menu
 - **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
 - **Every car has a history:** its own miles, race wins, best Frog Hop, stolen hats and road trips, and 8 badges to earn.
   Friends see its miles and badges when they point at it
@@ -65,13 +67,13 @@ It dozes off after 3 minutes without input and hides while a fullscreen app is r
 Open the garage and start a convoy, then send friends the 6-character code. Up to 8 cars.
 
 After that you won't need codes. While you're in a convoy together, press **Add friend** and have them accept.
-From then on the garage and the right-click menu show who's online, and **Join** takes you to them. If they're
+From then on the garage and the menu show who's online, and **Join** takes you to them. If they're
 driving alone, a convoy starts by itself. "Let friends see and join me" turns all of that off.
 
 - **Quiet mode:** no pranks, race invites, chat, emotes or friends' moves on your screen
-- **Emotes and chat:** middle-click your car, or right-click it. Six emotes come with it and 24 more turn up
+- **Emotes and chat:** middle-click your car, or open them from the menu. Six emotes come with it and 24 more turn up
   in crates. Lines are up to 40 letters, go only to your convoy, and aren't saved anywhere
-- **Click a friend's car:** bump it. **Right-click:** visit, and all the pranks
+- **Click a friend's car:** bump it. **Right-click it, or open the menu's Friends tab:** visit, and all the pranks
 - **Pranks:** a banana peel spins them out. A pie covers their car in cream until they pick it up and shake it off. The tow
   hook drags them behind you for 8 seconds, then slingshots them ahead, unless they pick the car up to break free.
   The shrink ray makes them tiny for a minute, squeaky horn included. The mud bomb covers their whole monitor until they
@@ -98,7 +100,8 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
 ## What it sees and sends
 
 It asks Windows when the last input happened and where the mouse is. It has no keyboard hook, so
-it never learns which key was pressed.
+it never learns which key was pressed. The one exception is the menu shortcut: Windows tells the app when that exact
+combination goes down, and nothing else. Turn the shortcut off in Settings and even that stops.
 
 It goes online for three things:
 
@@ -117,7 +120,7 @@ It goes online for three things:
 
 ## Removing it
 
-Right-click the car and choose "Uninstall Tiny Car", or use Windows Settings, Apps. Both remove the
+Choose "Uninstall Tiny Car" at the bottom of the menu's Settings, or use Windows Settings, Apps. Both remove the
 app, its shortcuts, "Start with Windows" and the update files. You choose whether your parts and miles
 go too. The only thing left is the Tiny-Car-Setup file you downloaded.
 
@@ -135,7 +138,8 @@ every friend's computer.
 | `shared/trips.js` | Group road trips: the places, and how everyone's miles are added up without a server |
 | `shared/history.js` | What each car has done, and its badges |
 | `loot.js` | Drops, trades, gifts, souvenirs |
-| `main.js` | Windows, tray menu, saving |
+| `main.js` | Windows, tray icon, saving |
+| `panel.js`, `panel/` | The menu window, and the shortcut that opens it |
 | `updates.js` | Finds, downloads and installs new versions |
 | `uninstall.js`, `build/installer.nsh` | Removes the app and everything it left on the computer |
 | `build/trim.js` | Leaves unused parts of Electron out of the installer |

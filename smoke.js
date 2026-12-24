@@ -12,7 +12,7 @@ const report = flag && flag.slice('--smoke-test='.length);
 // Must run before anything reads the save folder.
 if (report) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'tiny-car-smoke-')));
 
-async function run({ strip, sky, garage, talk, input }) {
+async function run({ strip, sky, garage, talk, menu, input }) {
   const problems = [];
   const facts = { version: app.getVersion(), platform: `${process.platform} ${os.release()}` };
   const expect = (ok, what) => ok || problems.push(what);
@@ -49,6 +49,22 @@ async function run({ strip, sky, garage, talk, input }) {
     expect(shown > 0, 'the garage is empty');
     const faces = await talk().webContents.executeJavaScript('document.querySelectorAll("#emotes canvas").length');
     expect(faces >= 6, 'the talk window is empty');
+    // The menu, one tab at a time.
+    menu.open({ x: b.x + b.width / 2, y: b.y + 100 });
+    await wait(2500);
+    const page2 = menu.window().webContents;
+    facts.menu = await page2.executeJavaScript(`({
+      tabs: [...document.querySelectorAll('[role=tab]')].map((t) => {
+        t.click();
+        const shown = document.querySelector('main > section:not([hidden])');
+        return [t.textContent, shown.querySelectorAll('button, input').length];
+      }),
+      wide: document.documentElement.scrollWidth <= innerWidth,
+      photo: document.getElementById('me').naturalWidth,
+    })`);
+    expect(facts.menu.tabs.every(([, n]) => n >= 3) && facts.menu.wide && facts.menu.photo > 10, 'the menu is not right');
+    menu.close();
+    expect(process.platform !== 'win32' || menu.keys().works, 'the menu shortcut could not be set up');
     // Pick the car up, take it near the top of the monitor, let go, and see that it lands. On a real machine
     // tests/windows.ps1 does it with the real mouse; otherwise the page gets made-up mouse events.
     const where = () => win.webContents.executeJavaScript('tinyCar()');

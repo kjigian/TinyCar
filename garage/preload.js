@@ -21,7 +21,7 @@ contextBridge.exposeInMainWorld('garage', {
   cancelMail: (id) => ipcRenderer.send('mail-cancel', id),
   setVisible: (on) => ipcRenderer.send('pal-visible', on),
   leave: () => ipcRenderer.send('leave'),
-  uninstall: () => ipcRenderer.send('uninstall'),
+  settings: () => ipcRenderer.send('settings'),
   act: (act, id) => ipcRenderer.send('act', act, id),
   emote: (id) => ipcRenderer.send('emote', id),
   honkTest: () => ipcRenderer.send('act', 'honk'),

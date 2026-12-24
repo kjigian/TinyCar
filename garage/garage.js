@@ -664,7 +664,6 @@
     renderScores();
     renderCars();
     renderRest();
-    $('uninstall').hidden = !state.canUninstall;
     if (JSON.stringify(Items.cleanLook(state.look)) !== JSON.stringify(car.look)) car.setLook(state.look);
   }
 
@@ -732,7 +731,26 @@
   });
   $('visible').addEventListener('change', () => garage.setVisible($('visible').checked));
   $('leave').addEventListener('click', () => garage.leave());
-  $('uninstall').addEventListener('click', () => garage.uninstall());
+  $('gear').addEventListener('click', () => garage.settings());
+  // The side panel shows one of these at a time.
+  const SIDES = ['crowd', 'found', 'best'];
+  function turnTo(side, focus = false) {
+    for (const s of SIDES) {
+      const on = s === side;
+      $(s).hidden = !on;
+      $(`side-${s}`).setAttribute('aria-selected', on);
+      $(`side-${s}`).tabIndex = on ? 0 : -1;
+      if (on && focus) $(`side-${s}`).focus();
+    }
+  }
+  for (const s of SIDES) {
+    $(`side-${s}`).addEventListener('click', () => turnTo(s));
+    $(`side-${s}`).addEventListener('keydown', (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (step) turnTo(SIDES[(SIDES.indexOf(s) + step + SIDES.length) % SIDES.length], true);
+    });
+  }
+  turnTo('crowd');
   $('copy').addEventListener('click', () => {
     garage.copyCode();
     $('copy').textContent = 'Copied';

@@ -66,6 +66,31 @@ try {
   $picture.Save((Join-Path (Resolve-Path check) 'desktop.png'))
 } catch { Write-Host "No desktop picture: $_" }
 
+# The menu opens from anywhere with Ctrl+Alt+C, and closes with it too.
+function Shortcut {
+  foreach ($key in 0x11, 0x12, 0x43) { [Win.Input]::keybd_event($key, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+  foreach ($key in 0x43, 0x12, 0x11) { [Win.Input]::keybd_event($key, 0, 2, [UIntPtr]::Zero); Start-Sleep -Milliseconds 40 }
+}
+function MenuIs($open) {
+  $clock = [Diagnostics.Stopwatch]::StartNew()
+  while ([Win.Input]::Exists('Tiny Car menu') -ne $open) {
+    if ($clock.Elapsed.TotalSeconds -gt 15) { return $false }
+    Start-Sleep -Milliseconds 100
+  }
+  $true
+}
+Shortcut
+$menuOpened = MenuIs $true
+Start-Sleep -Seconds 2
+try {
+  $picture = New-Object System.Drawing.Bitmap $area.Width, $area.Height
+  [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
+  $picture.Save((Join-Path (Resolve-Path check) 'menu.png'))
+} catch { Write-Host "No picture of the menu: $_" }
+Shortcut
+$menuClosed = MenuIs $false
+Write-Host "Ctrl+Alt+C opened the menu: $menuOpened, and closed it: $menuClosed"
+
 Set-Content "$report.looked" 'yes'
 
 # Drag the car to the top of the screen with the real mouse, and let go.
@@ -98,6 +123,7 @@ $found = Get-Content $report -Raw | ConvertFrom-Json
 if (-not $found.ok) { throw "Self-check failed: $($found.problems -join '; ')" }
 if ($found.activitySeen -eq 0) { throw 'The app did not notice the test key presses, so typing would not give gas' }
 if (-not $strip) { throw 'Could not find the strip window' }
+if (-not $menuOpened -or -not $menuClosed) { throw 'Ctrl+Alt+C does not open and close the menu' }
 if ($behind -eq 'Tiny Car') { throw 'The strip is swallowing clicks meant for the window behind it' }
 Write-Host 'The app runs. Now making sure it can leave.'
 

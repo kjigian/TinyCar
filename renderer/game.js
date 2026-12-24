@@ -815,8 +815,8 @@
       e.preventDefault();
       const over = under(...at(e));
       if (!over) return;
-      if (over.kind === 'friend') desk.openMenu(over.car.id);
-      else desk.openMenu(null);
+      if (over.kind === 'friend') desk.openMenu(over.car.id, over.car.cx);
+      else desk.openMenu(null, at(e)[0]);
     });
   }
   listen(cv, () => 0);
@@ -1036,6 +1036,23 @@
   desk.onRunning(setRunning);
   desk.onSky((height) => sky.opened(height));
   // For the self-check: where the car is, and whether the tall window is up.
+  // Small pictures of everyone's cars for the menu, cut to what's drawn.
+  window.tinyPhotos = () => Object.fromEntries([['me', mine], ...friends].filter(([, car]) => car === mine || car.target).map(([id, car]) => {
+    const c = car.picture();
+    const { data } = c.getContext('2d').getImageData(0, 0, c.width, c.height);
+    let [l, t, r, b] = [c.width, c.height, 0, 0];
+    for (let i = 3; i < data.length; i += 4) {
+      if (!data[i]) continue;
+      const n = (i - 3) / 4;
+      const x = n % c.width;
+      const y = Math.floor(n / c.width);
+      [l, t, r, b] = [Math.min(l, x), Math.min(t, y), Math.max(r, x), Math.max(b, y)];
+    }
+    if (r <= l || b <= t) return [id, ''];
+    const cut = Sprites.canvas(r - l + 1, b - t + 1);
+    cut.getContext('2d').drawImage(c, -l, -t);
+    return [id, cut.toDataURL()];
+  }));
   window.tinyMud = () => pranks.hit('mud', { id: '', name: 'TEST' }, true);
   window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height, mud: mud.phase, friends: [...friends.values()].map((c) => c.y) });
   desk.onAction(({ act, id, item }) => {
@@ -1068,6 +1085,7 @@
     } else if (act === 'mail-ack') pals.tell(id, { t: 'got', id: item });
     else if (act === 'mail-got') pals.list.some((f) => f.id === id) && mine.say(`${pals.list.find((f) => f.id === id).name} GOT YOUR MAIL`, 3, '#8df0a8');
     else if (act === 'beaten') dare = prefs.quiet ? null : { ...id, until: 0 };
+    else if (act === 'tip') mine.say(id, 9, '#ffd23f');
     else if (act === 'updated') mine.say(`UPDATED TO ${id}`, 6, '#8df0a8');
     else if (act === 'nothing-new') mine.say('ONE SOUVENIR A DAY', 3);
     else if (act === 'gift') {

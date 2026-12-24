@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
+<title>Tiny Car menu</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <img id="me" alt="">
+  <div id="odometer" role="img"></div>
+  <button id="close" aria-label="Close">&times;</button>
+</header>
+<nav role="tablist" aria-label="Menu">
+  <button role="tab" id="tab-play" aria-controls="play">Play</button>
+  <button role="tab" id="tab-friends" aria-controls="friends">Friends</button>
+  <button role="tab" id="tab-settings" aria-controls="settings">Settings</button>
+</nav>
+
+<main>
+  <section id="play" role="tabpanel" aria-labelledby="tab-play" hidden>
+    <div class="banner" id="updateBanner" hidden><span id="updateText"></span><button data-go="update">Restart</button></div>
+    <div class="banner" id="hiddenBanner" hidden><span>Your car is hidden.</span><button id="showCar">Show it</button></div>
+    <div class="pair">
+      <button class="big" data-go="garage">Garage<small>Parts, drivers and records</small></button>
+      <button class="big" data-go="talk" id="talk">Chat and emotes<small>Or middle-click your car</small></button>
+      <button class="big" data-act="race">Race<small>A quarter mile</small></button>
+      <button class="big" data-act="hop">Frog Hop<small>Jump the traffic</small></button>
+    </div>
+    <h2>Right now</h2>
+    <div class="switches" id="quick"></div>
+    <div id="outfitBox" hidden>
+      <h2>Outfits</h2>
+      <div class="chips" id="outfits"></div>
+    </div>
+    <button id="trip" class="trip" data-go="garage" hidden><span id="tripText"></span><progress id="tripBar" max="1" value="0"></progress></button>
+    <p class="hint" id="hotkeyHint"></p>
+  </section>
+
+  <section id="friends" role="tabpanel" aria-labelledby="tab-friends" hidden>
+    <div id="convoy"></div>
+    <ul id="people"></ul>
+    <div id="palBox" hidden>
+      <h2>Your friends</h2>
+      <ul id="pals"></ul>
+    </div>
+    <button class="link" data-go="garage">Add friends, send mail and give parts in the garage</button>
+  </section>
+
+  <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden></section>
+</main>
+<script src="panel.js"></script>
+</body>
+</html>

@@ -12,7 +12,7 @@ contextBridge.exposeInMainWorld('desk', {
   onSky: on('sky'),
   sky: (open) => ipcRenderer.send('sky', !!open),
   setInteractive: (yes) => ipcRenderer.send('interactive', yes),
-  openMenu: (friendId) => ipcRenderer.send('menu', friendId),
+  openMenu: (friendId, x) => ipcRenderer.send('menu', friendId, x),
   hopped: (score, won) => ipcRenderer.send('hopped', score, won),
   mailIn: (from, mail) => ipcRenderer.send('mail-in', from, mail),
   mailGot: (from, id) => ipcRenderer.send('mail-got', from, id),
