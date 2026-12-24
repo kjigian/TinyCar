@@ -126,7 +126,7 @@ if (-not $strip) { throw 'Could not find the strip window' }
 if (-not $menuOpened -or -not $menuClosed) { throw 'Ctrl+Alt+C does not open and close the menu' }
 if ($behind -eq 'Tiny Car') { throw 'The strip is swallowing clicks meant for the window behind it' }
 
-# Again at 150%, the way most laptops are set: right-click the car for the menu, then drag it up twice.
+# Again at 150%, the way most laptops are set: right-click the car for the menu, then drag it up three times.
 $report = Join-Path (Resolve-Path check) 'drag.json'
 $app = Start-Process -FilePath $exe.FullName -ArgumentList "--smoke-test=`"$report`"", '--smoke-drag', '--force-device-scale-factor=1.5' -PassThru
 $null = $app.Handle
@@ -142,8 +142,12 @@ function Hover {
 $null = Hover
 [Win.Input]::mouse_event(8, 0, 0, 0, [UIntPtr]::Zero); Start-Sleep -Milliseconds 60; [Win.Input]::mouse_event(16, 0, 0, 0, [UIntPtr]::Zero)
 Start-Sleep -Seconds 3
-1..2 | ForEach-Object {
+Shortcut # closes it again, or it would cover the car on a screen this small
+Start-Sleep -Seconds 1
+Write-Host "Menu closed: $(-not [Win.Input]::Exists('Tiny Car menu'))"
+1..3 | ForEach-Object {
   $car = Hover
+  Write-Host "Drag $_ from $($car[0]), $($car[1]). The click lands on: '$([Win.Input]::TitleAt($car[0], $car[1]))'"
   [Win.Input]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero)
   Start-Sleep -Milliseconds 80
   1..40 | ForEach-Object { $null = [Win.Input]::SetCursorPos($car[0], [int]($car[1] + (100 - $car[1]) * $_ / 40)); Start-Sleep -Milliseconds 25 }

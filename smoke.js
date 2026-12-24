@@ -181,7 +181,7 @@ async function drags({ strip, sky, menu }) {
     await wait(50);
   }
   const high = facts.lifts.filter((n) => n > 50).length;
-  const ok = high === 2 && facts.menu && facts.landed.up < 5 && !facts.landed.sky && !facts.landed.visible;
+  const ok = high === 3 && facts.menu && facts.landed.up < 5 && !facts.landed.sky && !facts.landed.visible;
   fs.writeFileSync(report, JSON.stringify({ ok, ...facts }, null, 2));
   app.exit(ok ? 0 : 1);
 }
