@@ -168,6 +168,11 @@ function souvenir(save, friendId, day, rand = Math.random) {
 }
 
 function equip(save, slot, id) {
+  if (slot === 'driver') {
+    if (!Items.isDriver(id)) return false;
+    save.look.driver = id;
+    return true;
+  }
   if (slot === 'scene') {
     if (id !== null && !Items.canUseScene(save.owned, id)) return false;
     save.look.scene = id;

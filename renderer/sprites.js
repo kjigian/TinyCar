@@ -35,6 +35,16 @@ const Sprites = (() => {
   }
 
   // Turns the outermost pixel of a shape into a dark outline.
+  // A dark edge outside the picture, where it touches nothing.
+  function outlineAround(c) {
+    const g = c.getContext('2d');
+    const { width: w, height: h } = c;
+    const a = g.getImageData(0, 0, w, h).data;
+    const solid = (x, y) => x >= 0 && y >= 0 && x < w && y < h && a[(y * w + x) * 4 + 3] > 0;
+    g.fillStyle = INK;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) g.fillRect(x, y, 1, 1);
+  }
+
   function outline(c) {
     const g = c.getContext('2d');
     const { width: w, height: h } = c;
@@ -1197,7 +1207,7 @@ const Sprites = (() => {
     exhaust, icon, ICON, hole, rays, ghost, crate, dunce: dunceArt, chute: chuteArt, peel: peelArt, post: postArt,
     foot: footArt, star: starArt, petal: petalArt,
     leaves: leafArts, bolt: boltArt, music: noteArt, toast: toastArt, pop: popArt, coin: coinArt, glow: glowArt,
-    tools: { PAL, painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
+    tools: { outlineAround, PAL, painter, outline, fill, hatch, disc, remember, BODIES, WHEELS, TOPPERS, EXHAUSTS, HORNS: hornShapes },
     giantFrog, phoenix, cow: cowArt, wing: wingArt, cloud: cloudArt,
   };
 })();

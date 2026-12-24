@@ -414,7 +414,7 @@ function listen() {
 
   ipcMain.on('garage-ready', showGarageState);
   ipcMain.on('equip', (_e, slot, id) => {
-    if ((slot === 'scene' || Items.SLOTS.some((s) => s.id === slot)) && loot.equip(save, slot, id)) changed();
+    if ((['scene', 'driver'].includes(slot) || Items.SLOTS.some((s) => s.id === slot)) && loot.equip(save, slot, id)) changed();
   });
   ipcMain.on('seen', (_e, id) => {
     if (!save.fresh.includes(id)) return;

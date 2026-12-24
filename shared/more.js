@@ -486,6 +486,15 @@
     transform | Transformation | The bad guys politely wait.
   `);
 
+  // ---------- drift coupes (renderer/more-coupes.js) ----------
+  add('body', 'uncommon', `
+    passcoupe | Mountain Pass Coupe | Delivers something every night. Nobody asks what.
+    nightslide | Midnight Slider | Mostly seen through the side window.
+  `);
+  add('body', 'rare', `
+    harborking | Harbor King | Number 7. There is no number 6.
+  `);
+
   // ---------- winter holidays (renderer/more-winter.js) ----------
   add('body', 'common', `
     firtree | Fir Tree | Needles in the carpet until June.

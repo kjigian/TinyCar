@@ -25,8 +25,8 @@ test('drops never include starters or souvenirs, and rarities roughly match thei
     seen[rarity] = (seen[rarity] || 0) + 1;
   }
   assert.deepEqual(Object.keys(seen).sort(), ['common', 'epic', 'legendary', 'rare', 'uncommon']);
-  assert.ok(Math.abs(seen.epic / 40000 - 0.05) < 0.006);
-  assert.ok(Math.abs(seen.legendary / 40000 - 0.02) < 0.003);
+  assert.ok(Math.abs(seen.epic / 40000 - 0.04) < 0.006);
+  assert.ok(Math.abs(seen.legendary / 40000 - 0.01) < 0.002);
 });
 test('trading takes exactly 3 spares, keeps one of each, and gives something new', () => {
   const s = fresh({ owned: { 'body.mint': 3, 'topper.duck': 2, 'wheels.donut': 1 } });
@@ -64,8 +64,8 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('648 parts to find, and never more than 24 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 648);
+test('651 parts to find, and never more than 24 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 651);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;
@@ -162,14 +162,14 @@ test('each tier has more parts than the one above it, and set parts turn up more
     commons += 1;
     if (item.style) sets += 1;
   }
-  assert.ok(Math.abs(commons / 40000 - 0.49) < 0.015, 'a common is still 49%');
+  assert.ok(Math.abs(commons / 40000 - 0.5) < 0.015, 'a common is 50%');
   assert.ok(sets / commons > 0.39 && sets / commons < 0.45, `${sets / commons}`);
 });
 
 test('every part has its own name in its slot, a note, and an id that is used once', () => {
   const all = Object.values(Items.ITEMS);
   assert.strictEqual(new Set(all.map((i) => `${i.slot} ${i.name}`)).size, all.length);
-  const listed = [...require('fs').readFileSync(require('path').join(__dirname, '../shared/items.js'), 'utf8').matchAll(/^    \['([^']+)'/gm)].map((m) => m[1]);
+  const listed = [...require('fs').readFileSync(require('path').join(__dirname, '../shared/items.js'), 'utf8').matchAll(/^    \['([a-z]+\.[^']+)'/gm)].map((m) => m[1]);
   const ids = [...listed, ...require('../shared/more').map(([id]) => id)];
   assert.strictEqual(new Set(ids).size, ids.length);
   assert.strictEqual(ids.length, all.length);
@@ -191,7 +191,7 @@ test('holiday parts drop only in season, and never change the odds of a tier', (
     if (item.season) festive += 1;
     if (item.rarity === 'common') commons += 1;
   }
-  assert.ok(Math.abs(commons / 30000 - 0.49) < 0.015);
+  assert.ok(Math.abs(commons / 30000 - 0.5) < 0.015);
   assert.ok(festive / 30000 > 0.28 && festive / 30000 < 0.36, `${festive / 30000}`);
 });
 test('one present a day in season, never a repeat until you have them all, and yours to keep', () => {
@@ -227,4 +227,16 @@ test('typed lines keep to letters the car can show', () => {
   for (const junk of [null, undefined, {}, '   ', '\u{1F438}']) assert.ok(!/[^A-Z ]/.test(cleanText(junk)));
   assert.equal(cleanText('\u{1F438}'), '');
   assert.ok(has({}, 'wave') && !has({}, 'cool') && has({ cool: 1 }, 'cool') && !has({ toString: 1 }, 'toString'));
+});
+
+test('anyone can drive, but only drivers can', () => {
+  const s = fresh();
+  assert.equal(Items.DRIVERS.length, 13);
+  assert.equal(s.look.driver, 'frog');
+  assert.ok(loot.equip(s, 'driver', 'raccoon'));
+  assert.equal(loot.repair(JSON.parse(JSON.stringify(s))).look.driver, 'raccoon');
+  assert.ok(!loot.equip(s, 'driver', 'body.mint'));
+  assert.ok(!loot.equip(s, 'driver', null));
+  for (const driver of ['__proto__', 'constructor', 7, {}, undefined]) assert.equal(Items.cleanLook({ driver }).driver, 'frog');
+  assert.ok(!Items.worn(s.look).includes('raccoon'));
 });

@@ -16,11 +16,11 @@
   // weight is the chance per crate, in percent. Zero means it never comes in an ordinary crate.
   const RARITY = {
     starter: { name: 'Starter', weight: 0, color: '#646a80' },
-    common: { name: 'Common', weight: 49, color: '#3f6fd0' },
-    uncommon: { name: 'Uncommon', weight: 29, color: '#1f7f4c' },
+    common: { name: 'Common', weight: 50, color: '#3f6fd0' },
+    uncommon: { name: 'Uncommon', weight: 30, color: '#1f7f4c' },
     rare: { name: 'Rare', weight: 15, color: '#b5600f' },
-    epic: { name: 'Epic', weight: 5, color: '#9a2fb0' },
-    legendary: { name: 'Legendary', weight: 2, color: '#ffd23f', darkText: true },
+    epic: { name: 'Epic', weight: 4, color: '#9a2fb0' },
+    legendary: { name: 'Legendary', weight: 1, color: '#ffd23f', darkText: true },
     souvenir: { name: 'Souvenir', weight: 0, color: '#c22f3d' },
   };
 
@@ -33,6 +33,24 @@
     const day = `${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
     return SEASONS.find(({ from, to }) => (from <= to ? day >= from && day <= to : day >= from || day <= to)) || null;
   }
+
+  // Who drives. Everyone can pick any of them, any time.
+  const DRIVERS = [
+    ['frog', 'Frog', 'The original. Has never once used a turn signal.'],
+    ['cat', 'Cat', 'Pushes things off the dashboard on purpose.'],
+    ['dog', 'Dog', 'Head out the window at every opportunity.'],
+    ['bunny', 'Bunny', 'Needs the sunroof open.'],
+    ['bear', 'Bear', 'Parks from November to March.'],
+    ['panda', 'Panda', 'Stops for snacks. Is always stopping for snacks.'],
+    ['fox', 'Fox', 'Knows a shortcut. It is not a shortcut.'],
+    ['duck', 'Duck', 'Quacks at other drivers. They understand.'],
+    ['penguin', 'Penguin', 'Dressed for a much nicer car.'],
+    ['pig', 'Pig', 'Drives like it is wallowing.'],
+    ['koala', 'Koala', 'Awake for this part only.'],
+    ['raccoon', 'Raccoon', 'This may not be his car.'],
+    ['axolotl', 'Axolotl', 'Smiling. Has always been smiling.'],
+  ].map(([id, name, note]) => ({ id, name, note }));
+  const isDriver = (id) => DRIVERS.some((d) => d.id === id);
 
   // Art styles. One part for every slot makes a set: any body in the style, plus its own wheels,
   // topper, exhaust, horn and trail. A full set unlocks the scenery behind the bodies you own.
@@ -299,6 +317,7 @@
     exhaust: 'exhaust.stock',
     horn: 'horn.beep',
     trail: 'trail.none',
+    driver: 'frog', // not a part either: anyone can pick any of them
     scene: null, // not a part: the body whose scenery is behind the car
   };
 
@@ -332,6 +351,7 @@
     { id: 'winter', name: 'Snow Day', parts: ['body.igloo', 'exhaust.snow'], note: 'A blizzard for one.' },
     { id: 'farm', name: 'Up With the Sun', parts: ['body.tractor', 'horn.rooster'], note: 'Hay goes everywhere.' },
     { id: 'recital', name: 'Opening Night', parts: ['body.piano', 'horn.opera'], note: 'The music gets out of hand.' },
+    { id: 'sideways', name: 'Sideways Season', parts: ['body.nightslide', 'trail.skid'], note: 'Barely ever points forward.' },
     { id: 'sleighride', name: 'Sleigh Ride', parts: ['body.sleigh', 'horn.jingle'], note: 'Honk for takeoff. Briefly.' },
     { id: 'finale', name: 'Season Finale', parts: ['topper.finalform', 'exhaust.aura'], note: 'Twice the aura. Honk to use all of it.' },
     { id: 'festival', name: 'Summer Festival', parts: ['topper.foxmask', 'exhaust.fireworks'], note: 'Honk for the whole display.' },
@@ -353,6 +373,7 @@
       if (item && item.slot === slot) out[slot] = item.id;
     }
     if (look && hasScene(look.scene)) out.scene = look.scene;
+    if (look && isDriver(look.driver)) out.driver = look.driver;
     return out;
   }
 
@@ -377,5 +398,5 @@
       .slice(0, 6);
   }
 
-  return { SLOTS, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
+  return { SLOTS, DRIVERS, isDriver, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
 });

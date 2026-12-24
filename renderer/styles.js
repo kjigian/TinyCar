@@ -990,7 +990,7 @@ const Styles = (() => {
     ink(g, card, 1.5);
     const turn = Math.floor(s.time / 7);
     if (s.time % 7 < 3.6 && s.speed <= 0.3) {
-      const str = captions[turn % captions.length];
+      const str = captions[turn % captions.length].replace(/\bFROG\b/g, wheelhouse.who.toUpperCase());
       g.font = 'bold 3px "Comic Sans MS", "Segoe UI", sans-serif';
       const w = Math.min(68, g.measureText(str).width + 4);
       const p = P(`M-37.6 -46.4h${w}v6.2h${-w}Z`);
@@ -1550,7 +1550,7 @@ const Styles = (() => {
         g.fill(P('M4 18.6C12 16.6 20 19 28 17.6C34 16.8 38 18 42 18.8V21H4Z'));
       });
     },
-    live(g, s) {
+    live(g, s, k) {
       const { time } = s;
       inside(g, BOWL, () => {
         // Weed sways, fish loop, the driver snorkels.
@@ -1563,7 +1563,8 @@ const Styles = (() => {
           fish(g, 22 + Math.cos(a) * (11 - i * 1.6), 12.4 + Math.sin(a * 1.6) * 3 + i, size, Math.sin(a) > 0 ? -1 : 1, color, dark, time + i);
         }
       });
-      aero.frog(g, 22, 9.4 + Math.sin(time * 1.7) * 0.8, s.look, s.mood);
+      if (wheelhouse.who === 'frog') aero.frog(g, 22, 9.4 + Math.sin(time * 1.7) * 0.8, s.look, s.mood);
+      else driverAt(g, 'aero', 22, 9.4 + Math.sin(time * 1.7) * 0.8, s, 0, k);
       ink(g, oval(22, 7 + Math.sin(time * 1.7) * 0.8, 4.8, 2.3), 0.8, '#1a4a78'); // goggles
       ink(g, P(`M27 ${7.4 + Math.sin(time * 1.7) * 0.8}Q29.4 6 28.6 -2.4`), 1.1, '#ff6a2a');
       inside(g, BOWL, () => {
@@ -1589,6 +1590,19 @@ const Styles = (() => {
   const add = (id, b) => (BODIES[id] = Object.assign(b, { id, hd: true, front: { width: b.size[0], height: b.size[1] }, back: null, frog: [20, 0] }));
   for (const [id, b] of Object.entries(BODIES)) add(id, b);
 
+  // Whoever is driving the car being drawn right now. world.js sets it before each one.
+  const wheelhouse = { who: 'frog' };
+  function driverAt(g, name, x, y, s, take, k) {
+    const { who } = wheelhouse;
+    const head = (c, hx, hy) => (who === 'frog' ? STYLES[name].frog(c, hx, hy, s.look, s.mood, take) : api.critters(name, c, who, hx, hy, s.look, s.mood, take));
+    if (!STYLES[name].sculpted) return void head(g, x, y);
+    const img = baked(`${name}.${who}.${s.look}${s.mood}.${take}`, 12, 12, k, (c) => head(c, 6, 6.4));
+    g.save();
+    g.translate(x - 6, y - 6.4);
+    lay(g, img);
+    g.restore();
+  }
+
   // ---------- putting a car together ----------
   // Draws body, driver and (unless other wheels are fitted) wheels. The canvas is already moved so
   // that 0,0 is the body's top left corner and one unit is one art pixel.
@@ -1599,12 +1613,7 @@ const Styles = (() => {
     const shape = baked(`${body.id}.${take}`, w, h, k, (c) => body.draw(c, take));
     const driver = () => {
       if (!body.seat) return;
-      if (!style.sculpted) return void style.frog(g, body.seat[0], body.seat[1], s.look, s.mood, take);
-      const head = baked(`${body.style}.frog.${s.look}${s.mood}.${take}`, 12, 12, k, (c) => style.frog(c, 6, 6.4, s.look, s.mood, take));
-      g.save();
-      g.translate(body.seat[0] - 6, body.seat[1] - 6.4);
-      lay(g, head);
-      g.restore();
+      driverAt(g, body.style, body.seat[0], body.seat[1], s, take, k);
     };
     if (body.behind) body.behind(g, s, body.size, k);
     if (body.open) driver();
@@ -1654,6 +1663,7 @@ const Styles = (() => {
     const fit = Math.min(1.12, (size.w - 3) / w, (size.h - 2) / (h + 4.5));
     g.setTransform(k * fit, 0, 0, k * fit, ((size.w - w * fit) / 2) * k, ((size.h - (h + 4.5) * fit) / 2) * k);
     const s = { time: 0.6, speed: 0, look: 1, mood: 'ok' };
+    wheelhouse.who = 'frog';
     paint(g, body, s, k * 2);
     c.k = k;
     return c;
@@ -1684,5 +1694,6 @@ const Styles = (() => {
     return false;
   }
 
-  return { BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
+  const api = { wheelhouse, BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
+  return api;
 })();

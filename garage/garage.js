@@ -33,10 +33,12 @@
   };
   let open = 'body';
   const SCENES = 'scene'; // the last tab: scenery, unlocked by finished sets
+  const DRIVER = 'driver'; // who's at the wheel, free to pick
   const allScenes = Items.STYLES.flatMap((s) => s.bodies.map((b) => Items.ITEMS[`body.${b}`]));
   const tiles = {};
   const buttons = {};
   const tabs = {};
+  const drivers = {};
 
   function wireTab(tab, id) {
     tab.addEventListener('click', () => {
@@ -70,6 +72,14 @@
         buttons[item.id] = b;
       }
     }
+    const seat = el('button', {}, 'Drivers', el('small'));
+    seat.setAttribute('role', 'tab');
+    wireTab(seat, DRIVER);
+    for (const d of Items.DRIVERS) {
+      const b = el('button', { className: 'part scene' }, copyOf(Drivers.icon(d.id)), el('b', { textContent: d.name }));
+      b.addEventListener('click', () => garage.equip(DRIVER, d.id));
+      drivers[d.id] = b;
+    }
     const tab = el('button', {}, 'Backgrounds', el('small'));
     tab.setAttribute('role', 'tab');
     wireTab(tab, SCENES);
@@ -96,7 +106,7 @@
   const unpainted = [];
   function paintTiles() {
     if (!state) return;
-    if (unpainted.length && open !== SCENES) {
+    if (unpainted.length && open !== SCENES && open !== DRIVER) {
       const until = performance.now() + 12;
       do {
         const here = unpainted.findIndex((i) => i.slot === open);
@@ -115,6 +125,11 @@
   }
 
   function showSlot() {
+    if (open === DRIVER) {
+      $('parts').replaceChildren(...Object.values(drivers));
+      $('parts').scrollTop = 0;
+      return;
+    }
     if (open === SCENES) {
       const groups = Items.STYLES.map((s) => el('section', { className: 'group' }, el('h3', { id: `set-${s.id}` }), el('div', {}, ...s.bodies.map((b) => tiles[`body.${b}`]))));
       $('parts').replaceChildren(el('section', { className: 'group' }, el('div', {}, tiles.none)), ...groups);
@@ -154,7 +169,7 @@
 
   function renderWall() {
     for (const [slot, tab] of Object.entries(tabs)) {
-      if (slot === SCENES) continue;
+      if (slot === SCENES || slot === DRIVER) continue;
       const all = inSlot(slot).filter((i) => i.rarity !== 'starter');
       const fresh = all.some((i) => state.fresh.includes(i.id));
       tab.setAttribute('aria-selected', slot === open);
@@ -165,7 +180,17 @@
     tabs[SCENES].setAttribute('aria-selected', open === SCENES);
     tabs[SCENES].tabIndex = open === SCENES ? 0 : -1;
     tabs[SCENES].querySelector('small').textContent = `${usable.length} of ${allScenes.length}`;
-    $('filter').hidden = open === SCENES;
+    tabs[DRIVER].setAttribute('aria-selected', open === DRIVER);
+    tabs[DRIVER].tabIndex = open === DRIVER ? 0 : -1;
+    tabs[DRIVER].querySelector('small').textContent = Items.DRIVERS.find((d) => d.id === state.look.driver).name;
+    $('filter').hidden = open === SCENES || open === DRIVER;
+    if (open === DRIVER) {
+      for (const [id, b] of Object.entries(drivers)) {
+        b.classList.toggle('on', state.look.driver === id);
+        b.setAttribute('aria-pressed', state.look.driver === id);
+      }
+      return;
+    }
     if (open === SCENES) return renderScenes();
     listParts();
     for (const item of inSlot(open)) {
@@ -223,6 +248,13 @@
 
   function renderInfo() {
     if (open === SCENES) return renderSceneInfo();
+    if (open === DRIVER) {
+      const who = Items.DRIVERS.find((d) => d.id === state.look.driver);
+      $('itemName').textContent = who.name;
+      $('itemNote').textContent = who.note;
+      $('itemActs').replaceChildren('Pick anyone, any time. They fit in every car.');
+      return;
+    }
     const item = Items.ITEMS[picked || state.look[open] || state.look.body];
     $('itemName').textContent = item.name;
     const tag = paint(el('em', { textContent: Items.RARITY[item.rarity].name }), item.rarity);

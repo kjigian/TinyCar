@@ -560,6 +560,7 @@ class Car {
   // ---------- drawing ----------
   // `at` overrides position and scale, for the race panel and the garage.
   draw(at) {
+    Styles.wheelhouse.who = this.look.driver;
     if (at) return this.paint(at);
     const { world, pose, move } = this;
     const { g, unit } = world;
@@ -624,6 +625,7 @@ class Car {
   drawSet() {
     const { world, body, scene } = this;
     if (!scene || !world.sets || this.pose) return;
+    Styles.wheelhouse.who = this.look.driver;
     const { g, unit, S } = world;
     g.save();
     g.imageSmoothingEnabled = true;
@@ -734,7 +736,8 @@ class Car {
       g.imageSmoothingEnabled = false;
     } else {
       const [fx, fy] = body.frog;
-      world.stamp(Sprites.driver(lookX, mood), x + fx * unit, bodyY + (fy + shift(fx + 4)) * unit, unit);
+      const seat = Drivers.pixel(look.driver, lookX, mood);
+      world.stamp(seat.img, x + (fx + seat.dx) * unit, bodyY + (fy + seat.dy + shift(fx + 4)) * unit, unit);
       lean(front);
     }
 
