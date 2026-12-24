@@ -301,16 +301,61 @@
     full: 'That convoy is full. It holds 8 cars.',
   };
 
+  let leaving = null; // the friend whose Remove was pressed once
+  function renderPals() {
+    const { pals, convoy } = state;
+    $('visibleRow').hidden = !pals.list.length;
+    $('visible').checked = state.visible;
+    const key = JSON.stringify([pals, convoy.people.map((p) => p.id), leaving, state.visible]);
+    if (key === palsShown) return;
+    palsShown = key;
+    const rows = [...pals.list].sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)).map((p) => {
+      const here = convoy.people.some((c) => c.id === p.id);
+      const what = here ? 'Here with you' : !p.online ? 'Offline' : p.n > 1 ? `In a convoy of ${p.n}` : 'Out driving';
+      const li = el('li', {}, el('span', {}, el('b', { textContent: p.name, className: p.online || here ? 'on' : '' }), what));
+      if (p.online && !here) {
+        const join = el('button', { textContent: p.n >= 8 ? 'Full' : 'Join', disabled: p.n >= 8 });
+        join.setAttribute('aria-label', `Join ${p.name}`);
+        join.addEventListener('click', () => {
+          join.disabled = true;
+          join.textContent = 'Joining';
+          garage.joinPal(p.id);
+        });
+        li.append(join);
+      }
+      const drop = el('button', { className: 'remove', textContent: leaving === p.id ? 'Really remove' : 'Remove' });
+      drop.setAttribute('aria-label', `${leaving === p.id ? 'Really remove' : 'Remove'} ${p.name}`);
+      drop.addEventListener('click', () => {
+        if (leaving === p.id) garage.removePal(p.id);
+        leaving = leaving === p.id ? null : p.id;
+        renderPals();
+      });
+      li.append(drop);
+      return li;
+    });
+    if (!rows.length) rows.push(el('li', { className: 'hint', textContent: 'Drive in a convoy together once and press Add friend. After that you can join each other from here, with no code.' }));
+    $('pals').replaceChildren(...rows);
+  }
+
+  let palsShown = '';
   function renderFriends() {
-    const { convoy, convoyCode } = state;
+    const { convoy, convoyCode, pals } = state;
+    renderPals();
     $('solo').hidden = !!convoyCode;
     $('together').hidden = !convoyCode;
+    // On your own, the friends you could join come first.
+    const first = !convoyCode && pals.list.length > 0;
+    if (first !== ($('palBox').nextElementSibling === $('solo'))) {
+      if (first) $('solo').before($('palBox'));
+      else $('together').after($('palBox'));
+    }
+    $('soloTitle').textContent = first ? 'Drive with someone new' : 'Drive with friends';
     if (document.activeElement !== $('name')) $('name').value = state.name;
     if (!convoyCode) return;
     const n = convoy.people.length;
     $('status').textContent = convoy.state === 'on' ? (n ? `${n + 1} cars on the road` : 'Waiting for friends') : STATUS[convoy.state] || 'Connecting';
     $('shownCode').textContent = convoyCode;
-    const list = JSON.stringify([convoy.state, convoy.people]);
+    const list = JSON.stringify([convoy.state, convoy.people, pals.asked, pals.offers, pals.list.map((p) => p.id)]);
     if (list === builtFor) return;
     builtFor = list;
     $('friends').replaceChildren(
@@ -323,6 +368,12 @@
             b.addEventListener('click', () => garage.act(act, p.id));
             li.append(b);
           }
+        }
+        if (!pals.list.some((f) => f.id === p.id)) {
+          const asked = pals.asked.includes(p.id);
+          const add = el('button', { className: 'add', textContent: asked ? `Waiting for ${p.name}` : pals.offers.includes(p.id) ? 'Accept friend request' : 'Add friend', disabled: asked });
+          add.addEventListener('click', () => garage.addPal(p.id));
+          li.append(add);
         }
         if (p.quiet) li.append(el('div', { textContent: 'In quiet mode' }));
         return li;
@@ -531,6 +582,7 @@
     $('code').value = '';
     $('join').disabled = true;
   });
+  $('visible').addEventListener('change', () => garage.setVisible($('visible').checked));
   $('leave').addEventListener('click', () => garage.leave());
   $('uninstall').addEventListener('click', () => garage.uninstall());
   $('copy').addEventListener('click', () => {

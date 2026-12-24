@@ -21,6 +21,7 @@ let garage = null;
 let tray = null;
 let hiddenByFullscreen = false;
 let convoy = { state: 'off', code: null, people: [] };
+let pals = { list: [], asked: [], offers: [] }; // friends, and who's online
 
 // ---------- saving ----------
 const DEFAULTS = {
@@ -37,6 +38,8 @@ const DEFAULTS = {
   miles: 0,
   name: '',
   convoyCode: null,
+  friends: [], // people you've added: { id, name, address, theirs, mine }
+  visible: true, // friends see when you're online and can join you
   autoUpdate: true,
   lastVersion: null,
   resuming: false, // set while restarting for an update, so a hidden car stays hidden
@@ -62,9 +65,24 @@ function load() {
   save = loot.repair({ ...DEFAULTS, ...stored });
   if (!/^[a-z0-9]{8,32}$/.test(save.playerId || '')) save.playerId = crypto.randomBytes(8).toString('hex');
   if (![2, 3, 4].includes(save.size)) save.size = DEFAULTS.size;
+  // Where friends find this copy. Only they ever get it.
+  if (!isSecret(save.address)) save.address = crypto.randomBytes(12).toString('hex');
+  save.friends = (Array.isArray(save.friends) ? save.friends : []).map(cleanFriend).filter(Boolean).slice(0, MAX_FRIENDS);
   save.name = Items.cleanName(save.name);
   if (!save.talkAt || ![save.talkAt.x, save.talkAt.y].every(Number.isInteger)) save.talkAt = null;
   save.convoyCode = Items.cleanCode(save.convoyCode) || null;
+}
+
+const MAX_FRIENDS = 40;
+const isSecret = (s) => typeof s === 'string' && /^[a-z0-9]{16,40}$/.test(s);
+function cleanFriend(f) {
+  if (!f || !/^[a-z0-9]{8,32}$/.test(f.id || '') || ![f.address, f.theirs, f.mine].every(isSecret)) return null;
+  return { id: f.id, name: Items.cleanName(f.name) || 'FROG', address: f.address, theirs: f.theirs, mine: f.mine };
+}
+
+function newCode() {
+  const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // nothing that looks like something else
+  return Array.from({ length: 6 }, () => letters[crypto.randomInt(letters.length)]).join('');
 }
 
 function store() {
@@ -288,6 +306,8 @@ function showGarageState() {
     name: save.name,
     convoy,
     convoyCode: save.convoyCode,
+    pals,
+    visible: save.visible,
     canUninstall: uninstall.available(),
   });
 }
@@ -352,14 +372,17 @@ function buildMenu() {
     ...(save.outfits.length ? [{ label: 'Outfits', submenu: save.outfits.map((o, i) => ({ label: o.name.replace(/&/g, '&&'), click: () => loot.wearOutfit(save, i) && changed() })) }] : []),
     { label: 'Race', click: () => act('race') },
   ];
+  const around = pals.list.filter((p) => p.online && !convoy.people.some((c) => c.id === p.id));
+  if (around.length) items.push({ label: 'Join a friend', submenu: around.map((p) => ({ label: p.n > 1 ? `${p.name} (${p.n} cars)` : p.name, enabled: !(p.n >= 8), click: () => act('pal-join', p.id) })) });
   if (convoy.state === 'on' && convoy.people.length) {
-    items.push({ label: 'Friends', submenu: convoy.people.map((p) => ({ label: p.name, submenu: friendItems(p) })) });
+    items.push({ label: 'In your convoy', submenu: convoy.people.map((p) => ({ label: p.name, submenu: friendItems(p) })) });
   }
   items.push(
     { type: 'separator' },
     toggle('Hide the car', 'paused', applyVisibility),
     toggle('Mute', 'muted'),
     toggle('Quiet mode (no pranks, invites, chat or friends\' moves)', 'quiet'),
+    toggle('Let friends see and join me', 'visible'),
     {
       label: 'Size',
       submenu: [['Small', 2], ['Medium', 3], ['Large', 4]].map(([label, size]) => ({
@@ -461,6 +484,40 @@ function listen() {
     showGarageState();
     refreshMenu();
   });
+  // ---------- the friends list ----------
+  ipcMain.on('pals', (_e, report) => {
+    if (JSON.stringify(report) === JSON.stringify(pals)) return;
+    const before = pals.list.map((p) => [p.id, p.online, p.name, p.n]).join();
+    pals = report;
+    // Friends can change their names.
+    let renamed = false;
+    for (const f of save.friends) {
+      const now = pals.list.find((p) => p.id === f.id);
+      if (now && now.online && now.name && now.name !== f.name) {
+        f.name = Items.cleanName(now.name) || f.name;
+        renamed = true;
+      }
+    }
+    if (renamed) store();
+    showGarageState();
+    if (before !== pals.list.map((p) => [p.id, p.online, p.name, p.n]).join()) refreshMenu();
+  });
+  ipcMain.on('pal-host', () => !save.convoyCode && changed({ convoyCode: newCode() }));
+  ipcMain.on('pal-go', (_e, code) => {
+    if (Items.cleanCode(code).length === 6 && code !== save.convoyCode) changed({ convoyCode: Items.cleanCode(code) });
+  });
+  ipcMain.on('befriended', (_e, friend) => {
+    const f = cleanFriend(friend);
+    if (!f || f.id === save.playerId) return;
+    const others = save.friends.filter((x) => x.id !== f.id);
+    if (others.length >= MAX_FRIENDS) return;
+    changed({ friends: [...others, f] });
+  });
+  ipcMain.on('pal-add', (_e, id) => act('befriend', id));
+  ipcMain.on('pal-join', (_e, id) => act('pal-join', id));
+  ipcMain.on('pal-remove', (_e, id) => changed({ friends: save.friends.filter((f) => f.id !== id) }));
+  ipcMain.on('pal-visible', (_e, on) => changed({ visible: !!on }));
+
   ipcMain.on('souvenir', (_e, friendId) => {
     const drop = loot.souvenir(save, String(friendId), new Date().toDateString());
     loot.tally(save, 'visits');
@@ -527,8 +584,7 @@ function listen() {
   });
   ipcMain.on('rename', (_e, name) => changed({ name: Items.cleanName(name) }));
   ipcMain.on('join', (_e, typed) => {
-    const letters = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // nothing that looks like something else
-    const code = typed === null ? Array.from({ length: 6 }, () => letters[crypto.randomInt(letters.length)]).join('') : Items.cleanCode(typed);
+    const code = typed === null ? newCode() : Items.cleanCode(typed);
     if (code.length !== 6) return;
     if (typed === null) clipboard.writeText(code);
     changed({ convoyCode: code });
@@ -544,7 +600,7 @@ function listen() {
 // ---------- start ----------
 app.setAppUserModelId('com.tinycar.app');
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required'); // lets the horn sound
-// Nothing should go online outside a convoy, so Chromium's own background downloads are off.
+// Nothing should go online outside convoys and the friends list, so Chromium's own background downloads are off.
 app.commandLine.appendSwitch('disable-component-update');
 app.commandLine.appendSwitch('disable-background-networking');
 // That includes the spell checker, which fetches a dictionary for every session it sees.

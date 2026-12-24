@@ -188,7 +188,18 @@ aside { padding: 14px 16px 12px 6px; overflow-y: auto; display: flex; flex-direc
 #friends li { padding: 7px 0; border-top: 2px solid rgba(255, 255, 255, 0.35); }
 #friends b { display: block; font-size: 17px; margin-bottom: 4px; }
 #friends button { padding: 3px 9px; margin-right: 4px; }
+#friends .add { display: block; margin-top: 6px; }
 #friends p { padding: 7px 0; }
+#together + #palBox { margin-top: 18px; }
+#pals li { display: flex; align-items: center; gap: 6px; padding: 7px 0; border-top: 2px solid rgba(255, 255, 255, 0.35); }
+#pals li > span { flex: 1; min-width: 0; }
+#pals b { display: block; font-size: 17px; }
+#pals b.on::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: #ffd23f; }
+#pals button { padding: 3px 9px; }
+#pals button.remove { background: none; border-color: transparent; color: #fff; text-decoration: underline; padding: 3px 2px; font-size: 13px; }
+#pals .hint { display: block; }
+.tick { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
+.tick input { width: 17px; height: 17px; accent-color: #ffd23f; }
 .sign .plain { background: none; border-color: #fff; color: #fff; }
 .sign .plain:hover { background: rgba(255, 255, 255, 0.16); }
 

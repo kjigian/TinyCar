@@ -279,6 +279,8 @@ class Convoy {
           ? { t: 'gift', item: m.item, gift: m.gift, ...to } : null;
       case 'thanks':
         return to.to && Convoy.isId(m.gift) ? { t: 'thanks', gift: m.gift, ...to } : null;
+      case 'friend':
+        return to.to && Pals.isSecret(m.address) && Pals.isSecret(m.key) ? { t: 'friend', address: m.address, key: m.key, back: !!m.back, ...to } : null;
       case 'race-ask':
       case 'race-in':
         return Convoy.isId(m.race) ? { t: m.t, race: m.race } : null;

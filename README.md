@@ -61,6 +61,10 @@ It dozes off after 3 minutes without input and hides while a fullscreen app is r
 
 Open the garage and start a convoy, then send friends the 6-character code. Up to 8 cars.
 
+After that you won't need codes. While you're in a convoy together, press **Add friend** and have them accept.
+From then on the garage and the right-click menu show who's online, and **Join** takes you to them. If they're
+driving alone, a convoy starts by itself. "Let friends see and join me" turns all of that off.
+
 - **Quiet mode:** no pranks, race invites, chat, emotes or friends' moves on your screen
 - **Emotes and chat:** middle-click your car, or right-click it. Six emotes come with it and 24 more turn up
   in crates. Lines are up to 40 letters, go only to your convoy, and aren't saved anywhere
@@ -75,7 +79,7 @@ Open the garage and start a convoy, then send friends the 6-character code. Up t
 It asks Windows when the last input happened and where the mouse is. It has no keyboard hook, so
 it never learns which key was pressed.
 
-It goes online for two things:
+It goes online for three things:
 
 - **Updates.** The installed app asks GitHub for a new version when it starts and every 3 hours. Turn
   this off with "Update automatically" in the menu.
@@ -84,6 +88,10 @@ It goes online for two things:
   Friends receive your car's position, parts and name, and could look up your IP address, so share
   codes only with people you know. The convoy is rejoined next time you open the app unless you
   leave it.
+- **The friends list.** Once you've added someone, the app also stays connected to the same introduction server
+  so friends can find you, and tells friends who are online your name, whether you're in a convoy, and its code.
+  Each pair of friends has its own address and password, swapped when you added each other. With nobody added, or
+  with "Let friends see and join me" off, none of this runs.
 
 ## Removing it
 
@@ -116,6 +124,7 @@ every friend's computer.
 | `shared/goals.js` | The achievements |
 | `renderer/big.js`, `big2.js`, `big3.js` | The second wave of legendaries and epics, with their shows |
 | `renderer/sky.js` | The see-through window as tall as the monitor that opens while the car is held or falling |
+| `renderer/pals.js` | The friends list: who's online, and joining them |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |

@@ -22,5 +22,9 @@ contextBridge.exposeInMainWorld('desk', {
   scene: (body) => ipcRenderer.send('equip', 'scene', body),
   souvenir: (friendId) => ipcRenderer.send('souvenir', friendId),
   receive: (item, from) => ipcRenderer.send('receive', item, from),
+  pals: (report) => ipcRenderer.send('pals', report),
+  palHost: () => ipcRenderer.send('pal-host'),
+  palGo: (code) => ipcRenderer.send('pal-go', code),
+  befriend: (friend) => ipcRenderer.send('befriended', friend),
   gave: (item, arrived) => ipcRenderer.send('gave', item, arrived),
 });

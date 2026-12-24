@@ -135,6 +135,35 @@
     return convoy ? convoy.send(msg) : false;
   }
 
+  // ---------- the friends list ----------
+  const pals = new Pals({
+    onChange: () => palsChanged(),
+    onArrive: (f) => !prefs.quiet && !(convoy && convoy.people.has(f.id)) && mine.say(`${f.name} IS ONLINE`, 4, '#8df0a8'),
+    onHost: () => desk.palHost(),
+    onGo: (code) => desk.palGo(code),
+  });
+  let account = null; // the parts of the save it goes by
+  function palsUpdate() {
+    if (!account || !convoy) return;
+    const { playerId: id, name, address, convoyCode: code, visible, signalServer: server } = account;
+    pals.update({ id, name: name || 'FROG', address, code: code || null, n: convoy.people.size + 1, visible, server }, account.friends);
+    palsChanged();
+  }
+  const palsChanged = () => desk.pals(pals.report());
+  function befriend(id) {
+    const who = convoy && convoy.people.get(id);
+    if (!who) return;
+    send(pals.offer(id, pals.offers.has(id)));
+    const friend = pals.settle(id, who.name);
+    if (friend) madeFriends(friend);
+    palsChanged();
+  }
+  function madeFriends(friend) {
+    desk.befriend(friend);
+    mine.say(`YOU AND ${friend.name} ARE FRIENDS`, 5, '#8df0a8');
+    sound(() => Sound.prize());
+  }
+
   // ---------- convoy ----------
   function convoyChanged() {
     for (const [id, who] of convoy.people) {
@@ -155,6 +184,8 @@
       if (visit && visit.id === id) comeHome(false);
       if (race && race.phase !== 'done') race.players = race.players.filter((p) => p.id !== id || p.ms);
     }
+    for (const m of [pals.asked, pals.offers]) for (const id of m.keys()) if (!convoy.people.has(id)) m.delete(id);
+    palsUpdate();
     desk.convoy({
       state: convoy.state,
       code: convoy.code,
@@ -246,6 +277,16 @@
           invite = null; // started without us
         }
         break;
+      case 'friend': {
+        const answer = pals.offered(who.id, msg);
+        if (answer) send(answer);
+        const friend = pals.settle(who.id, who.name);
+        if (!friend) car.say(`${who.name} WANTS TO BE FRIENDS`, 6, '#8df0a8');
+        else if (answer) desk.befriend(friend);
+        else madeFriends(friend);
+        palsChanged();
+        break;
+      }
       case 'race-at':
         if (race && race.id === msg.race) race.heard(who.id, msg.p, msg.ms);
         break;
@@ -744,6 +785,8 @@
       if (s.convoyCode) convoy.join(s.convoyCode);
       else convoy.leave();
     }
+    account = { playerId: s.playerId, name: s.name, address: s.address, convoyCode: s.convoyCode, visible: s.visible !== false, friends: s.friends, signalServer: s.signalServer };
+    palsUpdate();
   });
   desk.onDrops((drops) => crates.add(drops));
   desk.onRunning(setRunning);
@@ -762,6 +805,8 @@
     } else if (act === 'talk') desk.talk(mine.cx);
     else if (act === 'emote') emote(id);
     else if (act === 'say') speak(id);
+    else if (act === 'befriend') befriend(id);
+    else if (act === 'pal-join') pals.join(id);
     else if (act === 'visit') goVisit(id);
     else if (act === 'home') comeHome(false);
     else if (act === 'glass') glassUntil = performance.now() + 10000;
