@@ -1,0 +1,30 @@
+name: Drag check
+on:
+  push:
+    branches: [dragcheck]
+permissions:
+  contents: read
+jobs:
+  drag:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        code: [new, old]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: node node_modules/electron/install.js
+      - if: matrix.code == 'old'
+        shell: pwsh
+        run: git checkout f9c949a -- main.js input.js smoke.js renderer panel
+      - name: Drag
+        shell: pwsh
+        run: ./tests/drag.ps1
