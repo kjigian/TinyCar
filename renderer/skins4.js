@@ -130,8 +130,9 @@
       ink(g, P('M-1.2 17.4H6M-1.2 20.8H6'), 0.5);
     },
     live(g, s) {
-      const sway = Math.sin(Sprites.pace(s, 4, 8)) * 0.24;
-      at(g, 33.4, 3.4, () => {
+      // Hangs clear of the driver, and trails behind when the wagon gets going.
+      const sway = 0.06 + s.speed * 0.3 + Math.sin(Sprites.pace(s, 4, 8)) * 0.13;
+      at(g, 31.2, 3.4, () => {
         g.rotate(sway);
         ink(g, P('M0 0V2.4'), 0.5);
         print(g, 'M-1.6 2.4H1.6L2 7H-2Z', '#ffe23a', '#ff9a1a', [-2, 5, 2, 7], 0.6);
@@ -342,7 +343,7 @@
       print(g, 'M42.6 7.4H47.8V9.6H42.6Z', '#f2b01a', null, null, 0.6);
     },
     live(g, s) {
-      const pull = -0.5 + s.speed * 0.9 + Math.sin(s.time * 2) * 0.05;
+      const pull = -0.02 + s.speed * 0.5 + Math.sin(s.time * 2) * 0.05;
       at(g, 32.4, 14.4, () => {
         g.rotate(pull);
         ink(g, P('M0 0V-8'), 1.7, '#ffffff');
@@ -629,7 +630,7 @@
   const tilt = (s, i) => [[14, 4.4, 0.42 + Math.sin(s.time * 0.5) * 0.1], [15.6, 6, -0.5 + s.time * 0.12 + s.speed * Math.sin(s.time * 3) * 0.2], [13, 3, Math.PI / 2 + Math.sin(s.time * 0.7) * 0.3]][i];
 
   add('body.orrery', {
-    style: 'marble', size: [46, 31], axles: [11, 35], seat: [23, 1], open: true, top: [23, -4], nose: [40, 26], pipe: [2, 28],
+    style: 'marble', size: [46, 31], axles: [11, 35], seat: [23, -0.6], open: true, foremost: true, top: [23, -5.6], nose: [40, 26], pipe: [2, 28],
     behind(g, s) {
       for (let i = 0; i < 3; i++) hoop(g, 23, 13.4, ...tilt(s, i), 0);
     },

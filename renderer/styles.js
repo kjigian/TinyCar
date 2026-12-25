@@ -1617,10 +1617,11 @@ const Styles = (() => {
       driverAt(g, body.style, body.seat[0], body.seat[1], s, take, k);
     };
     if (body.behind) body.behind(g, s, body.size, k);
-    if (body.open) driver();
+    if (body.open && !body.foremost) driver();
     lay(g, shape);
     if (body.window) inside(g, body.window, driver);
     if (body.live) body.live(g, s, k);
+    if (body.foremost) driver();
   }
 
   function wheel(g, name, angle, s, k) {
@@ -1662,11 +1663,27 @@ const Styles = (() => {
     const c = Sprites.canvas(size.w * k, size.h * k);
     const g = c.getContext('2d');
     const [w, h] = body.size;
-    const { rise = 0, jut = 0 } = body; // how far it sticks out of the top, and past both ends
-    const fit = Math.min(1.12, (size.w - 3) / (w + jut), (size.h - 2) / (h + rise + 4.5));
-    g.setTransform(k * fit, 0, 0, k * fit, ((size.w - w * fit) / 2) * k, ((size.h - (h + rise + 4.5) * fit) / 2 + rise * fit) * k);
     const s = { time: 0.6, speed: 0, look: 1, mood: 'ok' };
     wheelhouse.who = 'frog';
+    // Measured from a rough copy first, so masts, tails and wings always end up in the frame.
+    const pad = 40;
+    const rough = Sprites.canvas(Math.ceil(w) + pad * 2, Math.ceil(h) + pad * 2);
+    const m = rough.getContext('2d', { willReadFrequently: true });
+    m.translate(pad, pad);
+    paint(m, body, s, 1);
+    const { data } = m.getImageData(0, 0, rough.width, rough.height);
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (let i = 3, p = 0; i < data.length; i += 4, p++) {
+      if (data[i] < 150) continue; // glows and light beams may run off the edge
+      const x = p % rough.width;
+      const y = Math.floor(p / rough.width);
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x + 1);
+      y0 = Math.min(y0, y);
+      y1 = Math.max(y1, y + 1);
+    }
+    const fit = Math.min(1.12, (size.w - 2) / (x1 - x0), (size.h - 2) / (y1 - y0));
+    g.setTransform(k * fit, 0, 0, k * fit, (size.w / 2 - ((x0 + x1) / 2 - pad) * fit) * k, (size.h / 2 - ((y0 + y1) / 2 - pad) * fit) * k);
     paint(g, body, s, k * 2);
     c.k = k;
     return c;

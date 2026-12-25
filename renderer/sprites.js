@@ -1021,13 +1021,30 @@ const Sprites = (() => {
       };
       const slot = id.split('.')[0];
       if (slot === 'body') {
+        // Drawn with room to spare, then trimmed, so wings, flags and noses are never cut off.
         const b = body(id);
-        const x = Math.round((ICON.w - b.front.width) / 2);
-        const y = Math.round((ICON.h - b.front.height) / 2) + (b.over ? 1 : 0);
-        if (b.back) g.drawImage(b.back, x, y);
-        if (b.behind) for (const o of b.behind(0)) g.drawImage(o.img, x + o.x, y + o.y);
-        g.drawImage(b.front, x, y);
-        if (b.over) for (const o of b.over(0, false)) g.drawImage(o.img, x + o.x, y + o.y);
+        const pad = 40;
+        const all = canvas(b.front.width + pad * 2, b.front.height + pad * 2);
+        const to = all.getContext('2d');
+        const put = (img, x = 0, y = 0) => to.drawImage(img, pad + x, pad + y);
+        if (b.back) put(b.back);
+        if (b.behind) for (const o of b.behind(0)) put(o.img, o.x, o.y);
+        put(b.front);
+        if (b.over) for (const o of b.over(0, false)) put(o.img, o.x, o.y);
+        const art = trimmed(all);
+        const fit = Math.min(ICON.w / art.width, ICON.h / art.height);
+        if (fit >= 1) place(art);
+        else {
+          // Too big for the frame: shrunk, on a finer canvas so the pixels stay even.
+          const k = 4;
+          const fine = canvas(ICON.w * k, ICON.h * k);
+          const [w, h] = [art.width * fit * k, art.height * fit * k];
+          const small = fine.getContext('2d');
+          small.imageSmoothingEnabled = false;
+          small.drawImage(art, (fine.width - w) / 2, (fine.height - h) / 2, w, h);
+          fine.k = k;
+          return fine;
+        }
       } else if (slot === 'wheels') {
         const { frames, whole } = wheel(id);
         const img = frames[whole || id === 'wheels.legs' ? 0 : 1]; // faces the right way up

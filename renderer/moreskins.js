@@ -394,24 +394,37 @@
   add('body.shark', {
     style: 'comic', size: [48, 18], axles: [9, 29], seat: [21, 6.6], top: [14, 0.4], nose: [39, 6], pipe: [1, 14],
     window: P('M15.4 8.8L17.4 3.9C20 3.3 24 3.5 26.4 4.6L29 8.8Z'),
-    // Lower jaw, snapping faster the faster it goes.
+    // Lower jaw, snapping faster the faster it goes. The mouth is whatever is between the two jaws right now, so it's
+    // worked out from where the lower one is, and the jaw goes on top of it.
     behind(g, s) {
       const open = 0.1 + Math.abs(Math.sin(Sprites.pace(s, 2, 9))) * 0.3;
-      at(g, 31, 13.2, () => {
+      const [hx, hy] = [31, 13.2];
+      const spot = (x, y) => `${hx + x * Math.cos(open) - y * Math.sin(open)} ${hy + x * Math.sin(open) + y * Math.cos(open)}`;
+      const mouth = P(`M31 10.6L45.4 11.4Q42.6 ${12.4 + open * 5} ${spot(13.4, 0.4)}L${spot(12, 1.6)}L${spot(0, 2.4)}Z`);
+      const jaw = P('M-2 -0.6L15.6 -0.8C15 2.6 11 4.8 5 4.8L-2 4.6Z');
+      const swung = (draw) => at(g, hx, hy, () => {
         g.rotate(open);
-        const jaw = P('M-2 -0.6L15.6 -0.8C15 2.6 11 4.8 5 4.8L-2 4.6Z');
-        sheet(g, jaw);
-        comic.color(g, jaw, '#bfe6f5');
-        comic.tint(g, jaw, [-2, 1, 16, 5], '#2a8fd0', 0.32);
+        draw();
+      });
+      sheet(g, mouth); // the white edge goes round both, so it comes first
+      swung(() => sheet(g, jaw));
+      comic.color(g, mouth, '#a8142c');
+      const tongue = P(`M${spot(1, 1.4)}L${spot(1.6, -1.6 - open * 2)}Q${spot(8, -2.6 - open * 3)} ${spot(10.4, 0.6)}Z`);
+      inside(g, mouth, () => {
+        comic.color(g, tongue, '#ff7a8a');
+        ink(g, tongue, 0.5);
+      });
+      ink(g, mouth, 0.8);
+      swung(() => {
         for (let i = 0; i < 5; i++) {
           const tooth = P(`M${3.2 + i * 2.4} -0.4h2.4l-1.2 -2.6Z`);
           fill(g, tooth, '#ffffff');
           ink(g, tooth, 0.45);
         }
+        comic.color(g, jaw, '#bfe6f5');
+        comic.tint(g, jaw, [-2, 1, 16, 5], '#2a8fd0', 0.32);
         ink(g, jaw, 1);
       });
-      const gum = P('M31 8L45 10L44 14.6L31 17Z');
-      comic.color(g, gum, '#d3203a');
     },
     draw(g) {
       const fin = P('M12.6 3.4L10 -7.4C15 -5.6 19.6 -2 22 2.6Z');
@@ -688,10 +701,10 @@
       }
       for (const [x0, x1] of [[9.4, 5.4], [32, 36], [14, 12.4], [27.4, 29]]) stream(g, x0, 6.2, x1, 15, 6, 0.95, s.time, lean * 0.4);
       // The one proper job a stone frog has.
-      stream(g, 23.6, 4, 36.6, 15, -7.5, 1.15, s.time, lean);
+      stream(g, 24.6, 4, 36.6, 15, -7.5, 1.15, s.time, lean * 0.3); // or it blows back in its face
       for (let i = 0; i < 6; i++) {
         const q = (s.time * 1.7 + i / 6) % 1;
-        const x = i % 2 ? 36.6 + lean : [5.2, 12.2, 29.4][i >> 1] + lean * 0.4;
+        const x = i % 2 ? 36.6 + lean * 0.3 : [5.2, 12.2, 29.4][i >> 1] + lean * 0.4;
         g.globalAlpha = 1 - q;
         aero.bubble(g, x + (hash(i, 5) - 0.5) * 5 * q, 14.6 - Math.sin(q * Math.PI) * 2.4, 0.4);
         g.globalAlpha = 1;
@@ -765,7 +778,7 @@
     marble.gilt(c, oval(27.4, 23.6, 1.8), 21, 26, [25.6, 21.8, 3.6, 3.6]);
   });
   // Folded along its side on the road, open in the air.
-  const beat = (s) => (s.fly ? [0.5 + Math.sin(s.time * 9) * 0.7, 1] : [-0.2 + s.speed * 0.12 + Math.sin(s.time * 1.6) * 0.02, 0.36 + s.speed * 0.2]);
+  const beat = (s) => (s.fly ? [0.5 + Math.sin(s.time * 9) * 0.7, 1] : [-0.22 + Math.sin(Sprites.pace(s, 1.6, 12)) * (0.02 + s.speed * 0.03), 0.36 + s.speed * 0.03]); // any higher and it covers the rider
 
   add('body.pegasus', {
     style: 'marble', size: [48, 33], axles: [11, 37], seat: [20, 8.4], open: true, top: [20, 4], nose: [42, 6], pipe: [2, 30],

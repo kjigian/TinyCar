@@ -1,7 +1,7 @@
 {
   "name": "tiny-car",
   "productName": "Tiny Car",
-  "version": "1.37.0",
+  "version": "1.37.1",
   "description": "A little car that drives along the bottom of your screen",
   "author": "Tiny Car",
   "main": "main.js",

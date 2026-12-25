@@ -21,8 +21,16 @@
     style: 'clay', size: [43, 21], axles: [11, 31], seat: [18, 3.4], open: true, top: [18, -1], nose: [40, 9], pipe: [1, 16],
     draw(g, take) {
       const rand = rng(take + 71);
-      // The tail is one thin sausage, twisted.
-      for (let i = 0; i < 11; i++) clay.ball(g, -0.6 - i * 0.28 + Math.cos(i * 1.05) * 1.5, 9 + Math.sin(i * 1.05) * 1.7 - i * 0.18, 0.72, '#e4809a', '', '', rand);
+      // The tail is one thin sausage, rolled into a curl.
+      const curl = (side) => Array.from({ length: 30 }, (_, i) => {
+        const a = -0.3 + (i / 29) * TAU * 1.35;
+        const r = 2.9 - (i / 29) * 1.7 + side * (0.62 - (i / 29) * 0.2);
+        return [-1.2 + Math.cos(a) * r, 8.6 + Math.sin(a) * r * 0.95];
+      });
+      const tail = new Path2D();
+      [...curl(1), ...curl(-1).reverse()].forEach(([x, y], i) => (i ? tail.lineTo(x, y) : tail.moveTo(x, y)));
+      tail.closePath();
+      clay.piece(g, tail, '#e4809a', '', '', rand, [-5, 4.6, 8, 8]);
       press(g, [[27, 6], [26, 0.4], [30.6, 2.6], [32, 5.6]], '#e4809a', rand, 0.3);
       press(g, [[1, 12.4], [3, 7], [10, 4.2], [20, 4.4], [28, 3.4], [35, 4.4], [39.6, 8.4], [39.8, 14], [36, 19], [28, 21], [12, 21], [4, 18.6]], '#f3a0b4', rand, 0.5);
       press(g, [[31.4, 6.4], [32.6, 0.6], [36.6, 3.4], [37, 6.8]], '#e4809a', rand, 0.3);

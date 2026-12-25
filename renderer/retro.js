@@ -483,7 +483,7 @@
   });
   model('mimic', { size: [45, 24], axles: [10, 34], rise: 7, head: [22.4, 6], top: [22.4, 2], nose: [40, 18], pipe: [2, 20] }, (s, bob) => {
     const chew = Math.sin(Sprites.pace(s, 2.6, 13));
-    const a = 1.22 + chew * (0.12 + s.speed * 0.32);
+    const a = 1.06 + chew * (0.12 + s.speed * 0.2); // never past upright, or the teeth end up on the far side
     const [sn, cs] = [Math.sin(a), Math.cos(a)];
     const open = map(lid(), ([x, y, z]) => { const [dy, dz] = [y - 13, z + 8]; return [x, 13 + dy * cs - dz * sn, -8 + dz * cs + dy * sn]; });
     const lick = Array.from({ length: 5 }, (_, i) => [[8.4 + Math.sin(s.time * 3 + i * 0.7) * i * 0.5, 13 + Math.max(0, i - 1) * 2.8, 4 + Math.min(i, 1) * 5 + Math.sin(s.time * 4 - i) * i * 0.35]]).map(([[x, y, z]]) => [x + 3, y, z]);

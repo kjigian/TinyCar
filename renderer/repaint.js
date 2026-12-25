@@ -71,8 +71,7 @@
     p('#ffe9b0', [41, 6], [36, 4], [31, 0], [36, 0], [44, 4]); // horns sweep back
     p('#ff8c2e', [35, 8], [31, 8], [33, 12]);
     p('#ff8c2e', [31, 12], [27, 13], [30, 16]);
-    p('#ff8c2e', [14, 15], [12, 11], [18, 15]);
-    p('#ff8c2e', [8, 13], [6, 9], [11, 14]);
+    // No spikes behind the wing: they showed as scraps every time it lifted.
   }, ({ r, p, d, e }) => {
     // Belly plates from throat to tail.
     p('#ffd23f', [45, 15], [41, 15], [38, 21], [32, 25], [20, 26], [12, 23], [18, 27], [32, 27], [40, 23]);
