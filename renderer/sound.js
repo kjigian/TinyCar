@@ -1,6 +1,8 @@
 // Every sound is made on the spot with oscillators, so there are no audio files.
 const Sound = (() => {
   let ctx = null;
+  let master = null; // everything goes through here
+  let volume = 1;
 
   // One note: start and length in seconds, frequency gliding from f0 to f1.
   function note(at, len, f0, f1, { type = 'square', vol = 0.035, out }) {
@@ -374,12 +376,18 @@ const Sound = (() => {
     'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA', 'horn.leaded': 'BONG BONG', 'horn.paper': 'POP!', 'horn.retro': 'BIP BIP BWEE!',
   };
 
-  function play(make, volume = 1) {
-    ctx = ctx || new AudioContext();
+  const gain = () => volume ** 2; // ears hear this as even steps
+  function play(make, loud = 1) {
+    if (!ctx) {
+      ctx = new AudioContext();
+      master = ctx.createGain();
+      master.gain.value = gain();
+      master.connect(ctx.destination);
+    }
     ctx.resume();
     const out = ctx.createGain();
-    out.gain.value = volume;
-    out.connect(ctx.destination);
+    out.gain.value = loud;
+    out.connect(master);
     make({ out });
   }
 
@@ -390,6 +398,11 @@ const Sound = (() => {
       HORNS[id] = (o) => make(o, note);
     },
     addMove: (id, notes) => (MOVES[id] = (o) => notes.forEach(([at, len, f0, f1, type, vol]) => note(at, len, f0, f1, { ...o, type, vol }))),
+    // 0 to 1. Sounds that are already playing follow it.
+    setVolume(to) {
+      volume = to;
+      if (master) master.gain.setTargetAtTime(gain(), ctx.currentTime, 0.02);
+    },
     word: (id) => WORDS[id] || 'BEEP!',
     horn: (id, volume) => play(HORNS[id] || HORNS['horn.beep'], volume),
     quack: (at = 0) => play((o) => note(at, 0.13, 760, 420, { ...o, type: 'sawtooth' })),

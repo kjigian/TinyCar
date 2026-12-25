@@ -32,6 +32,7 @@ const DEFAULTS = {
   size: 3, // screen pixels per art pixel, anything within SIZES
   sizeSnapped: false, // sizes from before the slider have been moved to exactly what they looked like
   muted: false,
+  volume: 1, // 0 to 1
   quiet: false,
   paused: false,
   hideInFullscreen: true,
@@ -72,6 +73,7 @@ function load() {
   save = loot.repair({ ...DEFAULTS, ...stored });
   if (!/^[a-z0-9]{8,32}$/.test(save.playerId || '')) save.playerId = crypto.randomBytes(8).toString('hex');
   if (!goodSize(save.size)) save.size = DEFAULTS.size;
+  if (!goodVolume(save.volume)) save.volume = DEFAULTS.volume;
   // Where friends find this copy. Only they ever get it.
   if (!isSecret(save.address)) save.address = crypto.randomBytes(12).toString('hex');
   save.friends = (Array.isArray(save.friends) ? save.friends : []).map(cleanFriend).filter(Boolean).slice(0, MAX_FRIENDS);
@@ -80,6 +82,7 @@ function load() {
   save.convoyCode = Items.cleanCode(save.convoyCode) || null;
 }
 
+const goodVolume = (n) => Number.isFinite(n) && n >= 0 && n <= 1;
 const goodSize = (n) => Number.isFinite(n) && n >= SIZES[0] && n <= SIZES[1];
 // The three old sizes were rounded to whole screen pixels when drawn. This keeps your car the size it was.
 function snapSize() {
@@ -417,6 +420,7 @@ function menuState() {
     miles: save.miles,
     ...Object.fromEntries(SWITCHES.map((key) => [key, save[key]])),
     mud: loot.mudReady(save),
+    volume: save.volume,
     size: save.size,
     sizes: SIZES,
     scale: targetDisplay().scaleFactor,
@@ -457,8 +461,9 @@ function setSetting(key, value) {
   } else if (key === 'size' && goodSize(value)) {
     changed({ size: value });
     placeWindow();
-  }
-  else if (key === 'displayId' && screen.getAllDisplays().some((d) => d.id === value)) {
+  } else if (key === 'volume' && goodVolume(value)) {
+    changed({ volume: value });
+  } else if (key === 'displayId' && screen.getAllDisplays().some((d) => d.id === value)) {
     changed({ displayId: value });
     placeWindow();
   } else if (key === 'openAtLogin' && app.isPackaged) {

@@ -181,6 +181,7 @@
           flip('Backgrounds', 'sets', 'Scenery that drives along behind cars'),
           flip('Tap counter', 'counter', 'Shows your key presses and clicks over the car')),
         ...group('Sound and friends',
+          volumeRow(),
           flip('Mute', 'muted'),
           flip('Quiet mode', 'quiet', "No pranks, invites, chat or friends' moves"),
           flip('Let friends see and join me', 'visible', 'Mail needs this too')),
@@ -195,42 +196,61 @@
     });
   }
 
+  // The sliders. Each sends what you picked a few times a second while you drag, so the car follows.
+  const dials = {}; // by name, while they're on the page
+  function dial(name, { label, note, min, max, step, marks = [], read, write, words, done }) {
+    const slider = spot(el('input', { type: 'range', min, max, step }), name);
+    slider.setAttribute('aria-label', label);
+    const number = el('output');
+    const d = { slider, waiting: null, busy: false };
+    const show = () => {
+      number.textContent = words(Number(slider.value), d.busy);
+      slider.setAttribute('aria-valuetext', number.textContent);
+    };
+    const send = () => {
+      clearTimeout(d.waiting);
+      d.waiting = null;
+      panel.set(name, write(Number(slider.value)));
+    };
+    slider.addEventListener('input', () => {
+      d.busy = true;
+      show();
+      if (!d.waiting) d.waiting = setTimeout(send, 70);
+    });
+    slider.addEventListener('change', () => {
+      if (d.waiting) send();
+      d.busy = false;
+      if (done) done(Number(slider.value));
+    });
+    d.place = () => {
+      // Not while it's being dragged, or it would jump back to where it was a moment ago.
+      if (!d.waiting && !slider.matches(':active')) slider.value = read();
+      show();
+    };
+    dials[name] = d;
+    const ticks = el('div', { className: 'marks' }, ...marks.map((n) => {
+      const mark = el('i');
+      mark.style.left = `${((n - min) / (max - min)) * 100}%`;
+      return mark;
+    }));
+    return el('div', { className: 'setting dial' }, el('span', {}, label, number), el('div', { className: 'track' }, ticks, slider), ...(note ? [el('small', { textContent: note })] : []));
+  }
   // Counted in screen pixels per art pixel, because whole numbers of those are the sharpest. They get a mark.
-  let sizing = null; // the slider and its number, while they're on the page
-  let sendSize = null;
   function sizeRow() {
     const { scale, sizes } = state;
-    const [lo, hi] = [Math.ceil(sizes[0] * scale * 4) / 4, Math.floor(sizes[1] * scale * 4) / 4];
-    const slider = spot(el('input', { type: 'range', min: lo, max: hi, step: 0.25 }), 'size');
-    slider.setAttribute('aria-label', 'Size');
-    const number = el('output');
-    slider.addEventListener('input', () => {
-      showSize();
-      // The car follows while you drag, a few times a second.
-      if (!sendSize) sendSize = setTimeout(() => {
-        sendSize = null;
-        panel.set('size', Number(slider.value) / scale);
-      }, 70);
+    const [min, max] = [Math.ceil(sizes[0] * scale * 4) / 4, Math.floor(sizes[1] * scale * 4) / 4];
+    const marks = [];
+    for (let n = Math.ceil(min); n <= max; n++) marks.push(n);
+    return dial('size', { label: 'Size', note: 'Sharpest on the marks', min, max, step: 0.25, marks, read: () => state.size * state.scale, write: (n) => n / scale, words: (n) => `${Math.round((n / state.scale / 3) * 100)}%` });
+  }
+  function volumeRow() {
+    return dial('volume', {
+      label: 'Volume', min: 0, max: 100, step: 5,
+      read: () => Math.round(state.volume * 100),
+      write: (n) => n / 100,
+      words: (n, busy) => (state.muted && !busy ? 'Muted' : n ? `${n}%` : 'Off'),
+      done: (n) => state.muted && n && panel.set('muted', false), // moving it means you want to hear something
     });
-    const marks = el('div', { className: 'marks' });
-    for (let n = Math.ceil(lo); n <= hi; n++) {
-      const mark = el('i');
-      mark.style.left = `${((n - lo) / (hi - lo)) * 100}%`;
-      marks.append(mark);
-    }
-    sizing = { slider, number };
-    return el('div', { className: 'setting size' }, el('span', {}, 'Size', number), el('div', { className: 'track' }, marks, slider), el('small', { textContent: 'Sharpest on the marks' }));
-  }
-  function showSize() {
-    if (!sizing) return;
-    const { slider, number } = sizing;
-    number.textContent = `${Math.round((Number(slider.value) / state.scale / 3) * 100)}%`;
-    slider.setAttribute('aria-valuetext', number.textContent);
-  }
-  function placeSize() {
-    // Not while it's being dragged, or it would jump back to where it was a moment ago.
-    if (sizing && !sendSize && !sizing.slider.matches(':active')) sizing.slider.value = state.size * state.scale;
-    showSize();
   }
 
   // While it's listening, the app lets go of the current shortcut so it can be pressed here.
@@ -257,7 +277,7 @@
     renderPlay();
     renderFriends();
     renderSettings();
-    placeSize();
+    for (const d of Object.values(dials)) d.place();
   }
 
   // ---------- wiring ----------
