@@ -15,7 +15,7 @@
       topper(g, s, k) {
         const beat = Math.floor(s.time * 12);
         const take = beat % 3;
-        const hop = Math.max(0, Math.sin(beat * (0.45 + s.speed * 0.4))) * (1 + s.speed * 3);
+        const hop = Math.max(0, Math.sin(Sprites.pace({ ...s, time: beat / 12 }, 5.4, 4.8))) * (1 + s.speed * 3);
         const chick = baked(`kit.chick.${take}`, 15, 14, k, (c) => {
           const rand = rng(take + 3);
           for (const x of [5.6, 9]) clay.piece(c, lump([[x - 0.5, 11], [x + 0.5, 11], [x + 1.6, 13.4], [x - 1, 13.4]], 0.15, rand), '#f0883a', '', '', rand, [x - 1, 11, 3, 2.6]);
@@ -199,7 +199,7 @@
       tall: 13,
       topper(g, s, k) {
         // Twelve beads. One of them knows how long this will take.
-        const lead = Math.floor(s.time * (9 + s.speed * 16)) % 12;
+        const lead = Math.floor(Sprites.pace(s, 9, 16)) % 12;
         for (let i = 0; i < 12; i++) {
           const behind = (lead - i + 12) % 12;
           const level = Math.max(0, 3 - Math.floor(behind / 2));

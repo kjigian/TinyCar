@@ -3,7 +3,7 @@
   const { topper, rows, draw, flick, remember, ART, BITS, INK, pick, chance, tint } = More;
   const { sin, cos, round, floor, PI } = Math;
   const give = (rate, kinds, up, bit = {}) => ({ tick: (car, dt, x, y) => chance(dt, rate * (0.4 + car.speed * 2)) && car.world.emit({ x: x + (Math.random() - 0.5) * 4 * car.world.S, y: y + up * car.world.S, vx: car.v * 0.5, vy: 40, life: 1.2, front: true, ...((k) => (typeof k === 'string' ? { color: tint(k) } : { art: k }))(pick(kinds)), ...bit }) });
-  const fast = (calm, wild) => (m) => calm + m.speed * wild;
+  const fast = (calm, wild) => (m) => Sprites.pace(m, calm, wild);
 
   // ==================== common ====================
   topper('apple', rows('.....kn...', '...ggkn...', '.kkkkknkk.', 'krrrrrrrrk', 'krwrrrrrrk', 'krwrrrrrdk', 'krrrrrrrdk', '.krrrrrdk.', '.krrrrddk.', '..kkkkkk..'));

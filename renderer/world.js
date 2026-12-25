@@ -176,6 +176,7 @@ class Car {
     this.gas = 0;
     this.spin = 0;
     this.driven = 0; // px, for scenery
+    this.run = 0; // speed added up over time, for Sprites.pace
     this.tilt = 0; // art pixels the nose is raised
     this.sag = 0; // suspension offset, art pixels
     this.sagV = 0;
@@ -298,6 +299,10 @@ class Car {
   }
   get speed() {
     return clamp((Math.abs(this.v) - 45) / 340, 0, 1);
+  }
+
+  pace(calm, wild) {
+    return Sprites.pace({ time: this.world.time, run: this.run }, calm, wild);
   }
 
   say(text, seconds = 1, bg = '#ffffff', fg = Sprites.INK) {
@@ -426,6 +431,7 @@ class Car {
     const { S } = world;
     const v = Math.abs(this.v);
     this.driven += this.lifted ? 0 : this.v * dt;
+    this.run += this.speed * dt;
     const onRoad = !this.airborne && !this.lifted && this.y < 3;
     this.spin += this.lifted ? dt * 9 : (this.v / (S * (wheel.r + 0.5))) * dt;
     this.shaken = this.lifted ? 1 : Math.max(0, this.shaken - dt);
@@ -751,20 +757,24 @@ class Car {
     g.imageSmoothingEnabled = true;
     g.translate((body.hd ? this.steppedX() : world.snap(this.x)) + Math.round((body.front.width / 2) * unit), world.cv.height);
     g.scale(unit, unit);
-    Styles.set(g, scene, { time: world.time, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[scene.id].name);
+    Styles.set(g, scene, { time: world.time, run: this.run, speed: this.speed, v: Math.abs(this.v), dist: this.driven / S }, unit, Items.ITEMS[scene.id].name);
     g.restore();
   }
 
-  // Clay moves in steps, like the real thing: a new position twelve times a second.
+  // Clay moves in steps, like the real thing: a new position twelve times a second. That's a nudge at a cruise but a
+  // leap at full gas, so the faster it goes the less it's allowed to lag, and before long it just drives.
   steppedX() {
     const { world } = this;
+    const lag = this.body.style === 'clay' && !this.lifted ? 4.5 * this.posed() : 0;
     const beat = Math.floor(world.time * 12);
-    if (this.body.style !== 'clay' || this.lifted) return Math.round(this.x * world.dpr);
-    if (beat !== this.beat || Math.abs(this.x - this.beatX) > 90) {
-      this.beat = beat;
-      this.beatX = this.x;
-    }
+    if (beat !== this.beat || !lag) this.beatX = this.x;
+    this.beat = beat;
+    this.beatX = clamp(this.beatX, this.x - lag, this.x + lag);
     return Math.round(this.beatX * world.dpr);
+  }
+  // How much it still moves like stop motion: 1 at a cruise, 0 from a quarter of full gas.
+  posed() {
+    return clamp(1 - this.speed * 4, 0, 1);
   }
 
   // Stone doesn't lean. Clay is never put back in quite the same place.
@@ -773,7 +783,8 @@ class Car {
     if (style === 'marble') return 0;
     if (style !== 'clay') return tilt;
     const v = Math.sin(Math.floor(this.world.time * 12) * 127.1) * 43758.5453;
-    return Math.round(tilt * 2) / 2 + (v - Math.floor(v) - 0.5) * 1.5;
+    const posed = this.posed();
+    return tilt + (Math.round(tilt * 2) / 2 - tilt + (v - Math.floor(v) - 0.5) * 1.5) * posed;
   }
 
   drawEchoes() {
@@ -832,7 +843,7 @@ class Car {
       }
     };
 
-    const smooth = { time, speed: still ? 0 : this.speed, look: 1, mood: 'ok' };
+    const smooth = { time, run: this.run, speed: still ? 0 : this.speed, look: 1, mood: 'ok' };
     const pipe = this.kit.exhaust || (body.hd && look.exhaust === 'exhaust.stock') ? null : Sprites.exhaust(look.exhaust, time);
     if (pipe) {
       const py = look.exhaust === 'exhaust.stack' ? this.pipe[1] - 6 : this.pipe[1] - Math.floor(pipe.height / 2);
@@ -846,7 +857,7 @@ class Car {
     const scared = this.lifted || this.slip > 0 || (this.airborne && this.y > 40);
     const mood = scared ? 'scared' : this.napping || time % 4.2 < 0.13 || (this.combos.has('cozy') && this.speed < 0.15 && time % 9 > 3) ? 'blink' : 'ok';
     if (body.hd) {
-      const s = { time, speed: still ? 0 : this.speed, look: lookX, mood, fly: !still && (this.y > 4 || (!!this.move && this.move.id === body.id && this.move.t > 1.4 && this.move.t < 7.7)) };
+      const s = { time, run: this.run, speed: still ? 0 : this.speed, look: lookX, mood, fly: !still && (this.y > 4 || (!!this.move && this.move.id === body.id && this.move.t > 1.4 && this.move.t < 7.7)) };
       g.save();
       g.imageSmoothingEnabled = true;
       g.translate(x + (w / 2) * unit, bodyY);
@@ -924,11 +935,11 @@ class Car {
       ? Sprites.dunce
       : kit
       ? null
-      : Sprites.topper(look.topper, { time, bags: this.bags, shaken: this.shaken > 0, speed: still ? 0 : this.speed, v: still ? 0 : Math.abs(this.v) });
+      : Sprites.topper(look.topper, { time, bags: this.bags, shaken: this.shaken > 0, run: this.run, speed: still ? 0 : this.speed, v: still ? 0 : Math.abs(this.v) });
     const fit = hat && this.fitted();
     if (hat && fit.strung) {
       const { a, top } = fit.strung;
-      world.stamp(Fit.lights(fit.strung, Math.floor(time * (3 + smooth.speed * 8)) % 4), x + (a - 1) * unit, bodyY + (top + shift(w >> 1)) * unit, unit, like, 'strung');
+      world.stamp(Fit.lights(fit.strung, Math.floor(Sprites.pace(smooth, 3, 8)) % 4), x + (a - 1) * unit, bodyY + (top + shift(w >> 1)) * unit, unit, like, 'strung');
       roof = Math.max(0, -top);
     } else if (hat) {
       const { x: tx, y: ty, rack } = fit;

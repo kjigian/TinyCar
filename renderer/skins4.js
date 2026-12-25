@@ -130,7 +130,7 @@
       ink(g, P('M-1.2 17.4H6M-1.2 20.8H6'), 0.5);
     },
     live(g, s) {
-      const sway = Math.sin(s.time * (4 + s.speed * 8)) * 0.24;
+      const sway = Math.sin(Sprites.pace(s, 4, 8)) * 0.24;
       at(g, 33.4, 3.4, () => {
         g.rotate(sway);
         ink(g, P('M0 0V2.4'), 0.5);
@@ -303,7 +303,7 @@
     style: 'comic', size: [47, 24], axles: [11, 36], seat: [25, 8], open: true, top: [25, 3], nose: [43, 14], pipe: [1, 20],
     behind(g, s) {
       // The great wheel: brass teeth, and time itself in the middle.
-      const turn = s.time * (0.6 + s.speed * 7);
+      const turn = Sprites.pace(s, 0.6, 7);
       const gear = new Path2D();
       for (let i = 0; i < 64; i++) {
         const a = turn + (i / 64) * TAU;
@@ -367,7 +367,7 @@
         at(g, -38, -45, () => lay(g, deep));
         // The tunnel: a two-colour spiral, turning.
         at(g, 0, -22, () => {
-          g.rotate(s.time * (0.5 + s.speed * 2.4));
+          g.rotate(Sprites.pace(s, 0.5, 2.4));
           for (const [off, color, w] of [[0, '#6fd3f2', 1], [Math.PI, '#ffe23a', 1]]) {
             const p = new Path2D();
             for (let i = 0; i < 70; i++) {
@@ -388,7 +388,7 @@
         // Lost property.
         const years = ['1066', '1999', '3021', '-65M', '1776', '2006'];
         for (let i = 0; i < 6; i++) {
-          const q = wrap(s.time * (0.13 + s.speed * 0.3) + i / 6, 1);
+          const q = wrap(Sprites.pace(s, 0.13, 0.3) + i / 6, 1);
           const a = i * 2.4 + s.time * 0.4;
           const r = 6 + q * q * 42;
           const [x, y] = [Math.cos(a) * r, -22 + Math.sin(a) * r * 0.62];
@@ -534,7 +534,7 @@
         scenery(g, s.dist * 0.7, 96, 5, (x, i) => at(g, x - 7, -10 + (i % 3) * 1.6 + Math.sin(s.time * 1.4 + i) * 0.4, () => lay(g, lily)));
         // The wake.
         for (let i = 0; i < 4; i++) {
-          const q = (s.time * (0.4 + s.speed) + i / 4) % 1;
+          const q = (Sprites.pace(s, 0.4, 1) + i / 4) % 1;
           ink(g, oval(-q * 8, -1.4, 18 + q * 22, 0.8 + q * 2), 0.4, `rgba(230, 240, 255, ${0.6 * (1 - q)})`);
         }
       },
@@ -651,7 +651,7 @@
       // Small planets on the rings.
       for (let i = 0; i < 3; i++) {
         const [rx, ry, turn] = tilt(s, i);
-        const a = s.time * (0.9 + i * 0.35 + s.speed * 4) + i * 2;
+        const a = Sprites.pace(s, 0.9 + i * 0.35, 4) + i * 2;
         if (Math.sin(a) < -0.1) continue; // it's round the back
         const [x, y] = [Math.cos(a) * rx, Math.sin(a) * ry];
         const r = 1.5 + i * 0.35;
@@ -928,7 +928,7 @@
       aero.gel(c, oval(x, y, r), [x - r, y - r, r * 2, r * 2], ['#ffffff', '#ffe25a', '#ff8a1a']);
     }
   });
-  const flap = (s) => 0.35 + 0.65 * Math.abs(Math.sin(s.time * (1.6 + s.speed * 8 + (s.fly ? 6 : 0))));
+  const flap = (s) => 0.35 + 0.65 * Math.abs(Math.sin(Sprites.pace(s, 1.6 + (s.fly ? 6 : 0), 8)));
   add('body.butterfly', {
     style: 'aero', size: [43, 18], axles: [10, 33], seat: [24, 7.4], top: [22, 0], nose: [39, 9], pipe: [1, 13],
     window: P('M15.6 9.4C15.6 4 19 1.8 24 1.8C29 1.8 32.4 4.4 33 9.4Z'),

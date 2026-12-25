@@ -48,7 +48,7 @@
     a(rows('.....k.....', '....kyk....', '....kyk....', '.kkkyhykkk.', 'kyyyhhhyyyk', '.kyyhhhyyk.', '..kyyyyyk..', '..kyykyyk..', '.kyykGkyyk.', '.kkk.G.kkk.', '....GGG....'), 3, 6 - (f < 3 ? 1 : 0) + 0);
   })], { tick: (car, dt, x, y) => random() < dt * (1 + car.speed * 6) && car.world.emit({ x: x + (random() * 10 - 5) * car.world.S, y: y + 10 * car.world.S, vx: car.v * 0.6, vy: 20, life: 0.8, art: Sprites.star, front: true }) });
   topper('mistletoe', rows('.....S.....', '.....S.....', '....rrr....', '..kkrdrkk..', '.kggkrkggk.', 'kgGgkGkgGgk', 'kGggkGkggGk', 'kgGkwkwkGgk', '.kk.kwk.kk.', '....kkk....'), { tick: (car, dt, x, y) => random() < dt * 0.9 && car.world.emit({ x: x - 2 * car.world.S, y: y + 4 * car.world.S, vx: car.v * 0.5, vy: 36, life: 1.3, art: ART.heart, front: true }) });
-  topper('stringlights', [4, (m) => 3 + m.speed * 8, (f) => draw(39, 16, null, ({ r }) => {
+  topper('stringlights', [4, (m) => Sprites.pace(m, 3, 8), (f) => draw(39, 16, null, ({ r }) => {
     r(INK, 0, 0, 2, 16); r(INK, 37, 0, 2, 16); r('n', 0, 1, 1, 14); r('n', 37, 1, 1, 14); r('y', 0, 0, 2); r('y', 37, 0, 2);
     for (let x = 2; x < 37; x++) { const y = 1 + round(6 * (1 - ((x - 19) / 17.5) ** 2)); r(INK, x, y); }
     [5, 11, 17, 23, 29, 34].forEach((x, i) => { const y = 2 + round(6 * (1 - ((x - 18.5) / 17.5) ** 2)); const on = (i + f) % 4 !== 0; const c = ['r', 'y', 'g', 'i', 'p', 'o'][i]; if (on) r(c === 'y' ? 'h' : 'w', x - 1, y + 1, 4, 2); r(on ? c : 'K', x, y, 2, 4); r(on ? 'w' : 'S', x, y + 1); });

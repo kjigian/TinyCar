@@ -549,7 +549,7 @@
     const v = view(car);
     const moving = Math.min(1, Math.abs(car.v) / 45);
     for (let i = 0; i < 3; i++) {
-      const hop = Math.abs(Math.sin(car.world.time * (6 + car.speed * 7) + i * 1.1)) * (4 + car.speed * 6) * moving;
+      const hop = Math.abs(Math.sin(car.pace(6, 7) + i * 1.1)) * (4 + car.speed * 6) * moving;
       const lag = Math.sin(car.world.time * 1.3 + i * 2) * 1.5 * moving;
       froglet(v, car.x / car.world.S - 14 - i * (13 + car.speed * 5) + lag, hop, 1);
     }

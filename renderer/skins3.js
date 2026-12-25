@@ -94,7 +94,7 @@
     behind(g, s, size, k) {
       const blade = baked('sub.blade', 5, 10, k, (c) => press(c, [[2, 0.4], [3.6, 1.4], [3, 5], [3.6, 8.6], [2, 9.6], [0.8, 8.4], [1.8, 5], [0.8, 1.6]], '#ffd05a', rng(4), 0.2));
       at(g, 0.4, 9.6, () => {
-        g.scale(1, Math.cos(Math.floor(s.time * 12) * (0.6 + s.speed * 1.2)));
+        g.scale(1, Math.cos(Sprites.pace({ ...s, time: beat(s) }, 7.2, 14.4)));
         g.translate(-3.4, -5);
         lay(g, blade);
       });
@@ -158,7 +158,7 @@
     behind(g, s, size, k) {
       const t = beat(s);
       for (const [x, way, n] of [[6, -1, 9], [35, 1, 8]]) {
-        arm(g, k, n, (q) => [x + way * q * 11, 17 - q * 15 + Math.sin(q * 5 + t * (2.4 + s.speed * 6) + x) * 3.4 * q], 0.85);
+        arm(g, k, n, (q) => [x + way * q * 11, 17 - q * 15 + Math.sin(q * 5 + Sprites.pace({ ...s, time: t }, 2.4, 6) + x) * 3.4 * q], 0.85);
       }
     },
     draw(g, take) {
@@ -237,7 +237,7 @@
     },
     live(g, s, k) {
       // Connecting rod, going round with the wheels.
-      const a = s.time * (3 + s.speed * 14);
+      const a = Sprites.pace(s, 3, 14);
       const rod = baked('train.rod', 26, 3, k, (c) => press(c, [[0.6, 0.8], [25.4, 0.6], [25.4, 2.2], [0.6, 2.4]], '#c9ced8', rng(3), 0.15));
       at(g, 12.4 + Math.cos(Math.floor(a * 2) / 2) * 1.6, 22 + Math.sin(Math.floor(a * 2) / 2) * 1.6, () => lay(g, rod));
       for (let i = 0; i < 4; i++) {
@@ -515,7 +515,7 @@
       // The two loose ends of the headband.
       for (const [y, long, lag] of [[4.6, 17, 0], [6.2, 13, 1.9]]) {
         const reach = long + s.speed * 15;
-        const wave = (q) => Math.sin(s.time * (5 + s.speed * 9) - q * 6 + lag) * q * 2.6 + (1 - s.speed) * q * q * 4;
+        const wave = (q) => Math.sin(Sprites.pace(s, 5, 9) - q * 6 + lag) * q * 2.6 + (1 - s.speed) * q * q * 4;
         const p = new Path2D();
         for (let q = 0; q <= 1.001; q += 0.1) p.lineTo(14 - q * reach, y + wave(q) - 0.7);
         for (let q = 1; q >= -0.001; q -= 0.1) p.lineTo(14 - q * reach, y + wave(q) + 0.9 + q * 0.7);
@@ -617,7 +617,7 @@
       for (let i = 0; i < 11; i++) {
         const y = 1 + i * 1.7;
         const reach = 13 + rand() * 8 + s.speed * 12;
-        const w = Math.sin(s.time * (3 + s.speed * 7) + i * 0.8) * 2.4;
+        const w = Math.sin(Sprites.pace(s, 3, 7) + i * 0.8) * 2.4;
         const p = P(`M31 ${y}Q${24 - reach * 0.4} ${y - 4 + w} ${27 - reach} ${y - 5 + w * 1.6 + i * 0.7}Q${24 - reach * 0.3} ${y + 0.6 + w} 31 ${y + 3}Z`);
         ink(g, p, 1.3, '#ffffff');
         fill(g, p, '#14121c');

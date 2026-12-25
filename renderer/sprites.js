@@ -1140,8 +1140,12 @@ const Sprites = (() => {
   });
   const driver = (look, mood) => remember(`f${look}${mood}`, () => frog(look, mood));
 
+  // How far along something is that moves at `calm` when cruising and `wild` faster at full speed. Time multiplied by
+  // speed would throw it to a random pose whenever the speed changed, so this goes by `run`, which only ever adds up.
+  const pace = ({ time, speed, run = time * speed }, calm, wild) => time * calm + run * wild;
+
   return {
-    INK, FRAMES, canvas, rows, body, wheel, driver, topper, eyes, text, label, suitcases,
+    INK, FRAMES, pace, canvas, rows, body, wheel, driver, topper, eyes, text, label, suitcases,
     exhaust, icon, ICON, hole, rays, ghost, crate, dunce: dunceArt, chute: chuteArt, peel: peelArt, post: postArt,
     foot: footArt, star: starArt, petal: petalArt,
     leaves: leafArts, bolt: boltArt, music: noteArt, toast: toastArt, pop: popArt, coin: coinArt, glow: glowArt,

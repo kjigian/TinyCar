@@ -1366,7 +1366,7 @@ const Styles = (() => {
     behind(g, s) {
       const wind = 0.35 + s.speed * 0.9;
       const long = 15 + s.speed * 15;
-      const flap = (k) => Math.sin(s.time * (5 + s.speed * 9) - k * 4) * (1.4 + k * 3.2) * (0.6 + s.speed * 0.5);
+      const flap = (k) => Math.sin(Sprites.pace(s, 5, 9) - k * 4) * (1.4 + k * 3.2) * (0.6 + s.speed * 0.5);
       const hang = (k) => (1 - wind) * k * 3;
       const top = [];
       const low = [];
@@ -1632,7 +1632,7 @@ const Styles = (() => {
       style.wheel(c, take, fast);
     });
     g.save();
-    g.rotate(name === 'aero' ? 0 : style.fps < 30 ? Math.floor(angle * 2.5) / 2.5 : angle);
+    g.rotate(name === 'aero' ? 0 : style.fps < 30 && s.speed < 0.15 ? Math.floor(angle * 2.5) / 2.5 : angle);
     g.translate(-5, -5);
     lay(g, img);
     g.restore();

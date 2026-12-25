@@ -571,7 +571,7 @@ const Parts = (() => {
     return c;
   });
   const ferris = (m) => {
-    const f = Math.floor(m.time * (3 + m.speed * 9)) % 8;
+    const f = Math.floor(Sprites.pace(m, 3, 9)) % 8;
     return remember(`fer${f}`, () => {
       const c = canvas(23, 23);
       const px = painter(c);
@@ -699,7 +699,7 @@ const Parts = (() => {
       for (let i = 0; i < 4; i++) {
         const lag = 9 + i * 8.6 + Math.min(16, v * 0.035) * (i + 1) * 0.5;
         const x = way > 0 ? car.x - lag * S : car.x + car.w + (lag - 5) * S;
-        const hop = v > 8 ? Math.max(0, Math.sin(time * (7 + v * 0.02) - i * 1.1)) * (1.5 + car.speed * 6) : 0;
+        const hop = v > 8 ? Math.max(0, Math.sin(car.pace(7.9, 6.8) - i * 1.1)) * (1.5 + car.speed * 6) : 0;
         const frame = Sprites.tools.edged(ART.duckling[v > 8 ? Math.floor(time * 8 + i) % 2 : 0]);
         world.stamp(frame, world.snap(x), world.cv.height - (frame.height + Math.round(hop)) * unit);
       }

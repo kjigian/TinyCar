@@ -57,7 +57,7 @@
     live(g, s, k) {
       const beat = Math.floor(s.time * 12) / 12;
       for (let i = 0; i < 3; i++) {
-        const q = (beat * (0.55 + s.speed) + i / 3) % 1;
+        const q = (Sprites.pace({ ...s, time: beat }, 0.55, 1) + i / 3) % 1;
         const puff = Styles.puff('clay', k, i);
         at(g, 45 + q * 4 - s.speed * q * 26 + Math.sin(q * 7 + i) * 1.2, -1 - q * 13, () => {
           const size = 0.45 + q * 0.7;
@@ -187,7 +187,7 @@
       // A long scarf, and wind that exists only for it.
       for (const [y, long, lag] of [[8.2, 20, 0], [10, 15, 1.7]]) {
         const reach = long + s.speed * 16;
-        const wave = (q) => Math.sin(s.time * (4 + s.speed * 8) - q * 5 + lag) * q * 3.4 + (1 - s.speed) * q * q * 3;
+        const wave = (q) => Math.sin(Sprites.pace(s, 4, 8) - q * 5 + lag) * q * 3.4 + (1 - s.speed) * q * q * 3;
         const top = [];
         const low = [];
         for (let q = 0; q <= 1.001; q += 0.1) {
@@ -282,7 +282,7 @@
     window: P('M18.6 13C21 9.8 40 9.2 43 12.8C43.4 18 38 21.4 30.6 21.4C23.4 21.4 18.6 18.4 18.6 13Z'),
     behind(g, s, size) {
       speedLines(g, s, size);
-      const wag = Math.sin(s.time * (3 + s.speed * 6)) * 2.6;
+      const wag = Math.sin(Sprites.pace(s, 3, 6)) * 2.6;
       const tail = P(`M10 17Q-2 18 -7 ${11 + wag}Q-9 ${8 + wag} -7.6 ${4 + wag}Q-11 ${10 + wag} -10 ${17 + wag * 0.6}Q-6 27 11 28Z`);
       manga.paper(g, tail);
       manga.tone(g, tail, [-12, 6, 12, 28], 0.42);
@@ -396,7 +396,7 @@
     window: P('M15.4 8.8L17.4 3.9C20 3.3 24 3.5 26.4 4.6L29 8.8Z'),
     // Lower jaw, snapping faster the faster it goes.
     behind(g, s) {
-      const open = 0.1 + Math.abs(Math.sin(s.time * (2 + s.speed * 9))) * 0.3;
+      const open = 0.1 + Math.abs(Math.sin(Sprites.pace(s, 2, 9))) * 0.3;
       at(g, 31, 13.2, () => {
         g.rotate(open);
         const jaw = P('M-2 -0.6L15.6 -0.8C15 2.6 11 4.8 5 4.8L-2 4.6Z');

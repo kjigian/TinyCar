@@ -92,11 +92,11 @@ const More = (() => {
     WHEELS[`wheels.${id}`] = () => disc(size, (...a) => { const c = colorAt(...a); return c && tint(c); }, opts || {});
     if (habit) Parts.wheels[`wheels.${id}`] = habit;
   };
-  // A still picture, or frames: [how many, how fast, (frame) => picture].
+  // A still picture, or frames: [how many, how fast, (frame) => picture]. If how fast is a function, it says how many frames have gone by.
   const topper = (id, art, habit) => {
     const key = `topper.${id}`;
     TOPPERS[key] = Array.isArray(art)
-      ? (m) => { const f = flick(m.time, typeof art[1] === 'function' ? art[1](m) : art[1], art[0]); return remember(`${key}${f}`, () => art[2](f)); }
+      ? (m) => { const f = typeof art[1] === 'function' ? Math.floor(art[1](m)) % art[0] : flick(m.time, art[1], art[0]); return remember(`${key}${f}`, () => art[2](f)); }
       : typeof art === 'function' ? art : () => art;
     if (habit) Parts.topper[key] = habit;
   };
@@ -138,7 +138,7 @@ const More = (() => {
           const img = frames[v > 8 ? Math.floor(time * 8 + i) % frames.length : 0];
           const lag = apart * (i + 1) + 2 + Math.min(12, v * 0.03) * (i + 1) * 0.4;
           const x = way > 0 ? car.x - lag * S : car.x + car.w + (lag - img.width) * S;
-          const up = v > 8 ? Math.max(0, Math.sin(time * (6 + v * 0.02) - i * 1.1)) * (hop + car.speed * hop * 2) : 0;
+          const up = v > 8 ? Math.max(0, Math.sin(car.pace(6.9, 6.8) - i * 1.1)) * (hop + car.speed * hop * 2) : 0;
           const float = rise ? rise + Math.round(Math.sin(time * 2.4 + i) * 2) : 0;
           world.stamp(img, world.snap(x), world.cv.height - (img.height + Math.round(up) + float) * unit);
         }

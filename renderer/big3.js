@@ -215,7 +215,7 @@
   exhaust('bubblegum', rows('.ppp....', 'pwppkkkk', 'pppppPPk', 'ppppPwPk', 'pppPkPPk', '.PPPkkkk'), [1.2, 5], ['p', 'P'], { size: 2, grow: 4, up: [18, 20], push: [10, 20], life: 1.1 });
   aura('exhaust.bubblegum', (v, t, car) => {
     const [x, y] = spot(car, car.body.pipe);
-    const k = (t * (0.45 + car.speed)) % 1;
+    const k = car.pace(0.45, 1) % 1;
     const r = 3 + k * 9;
     if (k > 0.95) return;
     const at = x - sign(car.v) * (6 + r);
@@ -426,7 +426,7 @@
     const tail = (way > 0 ? car.x + 4 * S : car.x + car.w - 4 * S) / S;
     const long = 18 + car.speed * 62;
     SILK.forEach(([a, b], n) => {
-      for (let i = 0; i < long; i++) { const k = i / long; const y = max(1, car.y / S + 12 + n * 3 - 6 * k + sin(time * (6 + car.speed * 5) - i * 0.16 + n * 2.1) * (1.5 + k * 9)); const front = cos(time * (6 + car.speed * 5) - i * 0.16 + n * 2.1) > 0; v.rect(front ? a : b, tail - way * i, y, 1, 3 + (front ? 1 : 0), 1 - k * 0.5); }
+      for (let i = 0; i < long; i++) { const k = i / long; const y = max(1, car.y / S + 12 + n * 3 - 6 * k + sin(car.pace(6, 5) - i * 0.16 + n * 2.1) * (1.5 + k * 9)); const front = cos(car.pace(6, 5) - i * 0.16 + n * 2.1) > 0; v.rect(front ? a : b, tail - way * i, y, 1, 3 + (front ? 1 : 0), 1 - k * 0.5); }
     });
   };
   const twirl = (front) => (v, t) => {
