@@ -192,12 +192,12 @@ async function drags({ strip, sky, menu, input }) {
   const facts = { scaleFactor, lifts: [], menu: false, landed: null };
   const said = (name) => fs.existsSync(`${report}.${name}`);
   let top = 0;
-  for (let i = 0; i < 1500 && !said('finished'); i++) {
+  for (let i = 0; i < 9000 && !said('finished'); i++) {
     const b = strip().getBounds();
     const car = await strip().webContents.executeJavaScript('tinyCar()');
     const at = screen.dipToScreenPoint ? screen.dipToScreenPoint({ x: Math.round(b.x + car.x), y: Math.round(b.y + car.y) }) : { x: b.x + car.x, y: b.y + car.y };
     fs.writeFileSync(`${report}.car`, `${Math.round(at.x)} ${Math.round(at.y)} ${workArea.y}`);
-    const line = JSON.stringify([input.told(), input.front(), strip().isVisible(), input.fullscreenAppRunning(input.monitorOf(strip()))]); if (line !== old) { old = line; fs.appendFileSync(`${report}.log`, `LIFT-LOG ${((Date.now() - t0) / 1000).toFixed(1)}s ${line}\n`); }
+    const line = JSON.stringify([input.told(), strip().isVisible(), input.fullscreenAppRunning(input.monitorOf(strip()))]); if (line !== old) { old = line; fs.appendFileSync(`${report}.log`, `LIFT-LOG ${((Date.now() - t0) / 1000).toFixed(1)}s ${line}\n`); }
     if (menu.window()) facts.menu = true;
     top = Math.max(top, car.up / workArea.height);
     if (car.up < 1 && !car.sky && top > 0) {

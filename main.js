@@ -717,6 +717,8 @@ app.on('session-created', (s) => {
   if (process.platform !== 'darwin') s.setSpellCheckerLanguages([]);
 });
 // Lets two computers on the same home network find each other directly.
+// And without the second one, a window that has been completely covered, by a game for instance, may never be drawn
+// properly again: Windows goes on showing the car, but it can't be picked up.
 app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion');
 
 if (!app.requestSingleInstanceLock()) {
