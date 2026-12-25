@@ -1097,7 +1097,7 @@
     return [id, cut.toDataURL()];
   }));
   window.tinyMud = () => pranks.hit('mud', { id: '', name: 'TEST' }, true);
-  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, sky: sky.height, mud: mud.phase, friends: [...friends.values()].map((c) => c.y) });
+  window.tinyCar = () => ({ x: mine.cx, y: world.H - mine.y - mine.h / 2, up: mine.y, gas: mine.gas, sky: sky.height, mud: mud.phase, friends: [...friends.values()].map((c) => c.y) });
   desk.onAction(({ act, id, item }) => {
     if (act === 'race') askRace();
     else if (act === 'hop') askHop();
@@ -1151,10 +1151,8 @@
     if (!held) [world.pointer.x, world.pointer.y] = [a.x, a.y];
     if (!held && a.moved && mud.on) mud.wipe(a.x, a.y); // every report, so a slow computer doesn't skip any
     else if (a.moved && a.y < 0) drag(a.x, a.y);
-    if (a.taps > taps) {
-      taps = a.taps;
-      tapBump = 1;
-    }
+    if (a.taps > taps) tapBump = 1;
+    if (Number.isInteger(a.taps)) taps = a.taps; // goes down by one or two when presses turn out to be a held key
     if (a.tap) mine.gas += (1 - mine.gas) * 0.16;
     else if (mine.gas < 0.3) mine.gas += (0.3 - mine.gas) * 0.04;
     if (wasNapping && running) {

@@ -35,6 +35,17 @@ public static string TitleAt(int x, int y) {
   GetWindowText(GetAncestor(WindowFromPoint(spot), 2), text, 200);
   return text.ToString();
 }
+// Holds F15 down the way a keyboard does: once, a pause, and then about 30 times a second until it's let go.
+public static void Hold(int ms) {
+  System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
+  double next = 500;
+  keybd_event(0x7E, 0, 0, System.UIntPtr.Zero);
+  while (clock.ElapsedMilliseconds < ms) {
+    if (clock.Elapsed.TotalMilliseconds >= next) { keybd_event(0x7E, 0, 0, System.UIntPtr.Zero); next += 33.3; }
+    System.Threading.Thread.Sleep(0);
+  }
+  keybd_event(0x7E, 0, 2, System.UIntPtr.Zero);
+}
 public static bool Exists(string title) { return FindWindow(null, title) != System.IntPtr.Zero; }
 public static uint Last() { Info i = new Info(); i.Size = 8; return GetLastInputInfo(ref i) ? i.Time : 0; }
 '@
@@ -65,6 +76,33 @@ try {
   [System.Drawing.Graphics]::FromImage($picture).CopyFromScreen($area.Location, [System.Drawing.Point]::Empty, $area.Size)
   $picture.Save((Join-Path (Resolve-Path check) 'desktop.png'))
 } catch { Write-Host "No desktop picture: $_" }
+
+# A held key: the app counts what it makes of it between these two files.
+Start-Sleep -Seconds 3
+Set-Content "$report.holding" 'yes'
+Start-Sleep -Milliseconds 1200
+[Win.Input]::Hold(8000)
+Set-Content "$report.released" 'yes'
+
+# Something else covers the whole screen for a few seconds, the way a game does.
+$cover = @'
+Add-Type -AssemblyName System.Windows.Forms
+$form = New-Object System.Windows.Forms.Form
+$form.Text = 'Full screen'; $form.FormBorderStyle = 'None'; $form.BackColor = 'Black'
+$form.StartPosition = 'Manual'; $form.Bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $form.TopMost = $true
+$timer = New-Object System.Windows.Forms.Timer
+$timer.Interval = 9000; $timer.Add_Tick({ $form.Close() }); $timer.Start()
+$null = $form.ShowDialog()
+'@
+$game = Start-Process powershell.exe -ArgumentList '-NoProfile', '-STA', '-EncodedCommand', ([Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($cover))) -PassThru
+$clock = [Diagnostics.Stopwatch]::StartNew()
+while (-not [Win.Input]::Exists('Full screen') -and $clock.Elapsed.TotalSeconds -lt 30) { Start-Sleep -Milliseconds 200 }
+Start-Sleep -Milliseconds 500
+$null = [Win.Input]::SetCursorPos(400, 300) # a click brings it to the front, like clicking into a game
+[Win.Input]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win.Input]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+$null = $game.WaitForExit(40000)
+Write-Host "Covered the screen: $($clock.Elapsed.TotalSeconds -lt 40)"
+Start-Sleep -Seconds 3
 
 # The menu opens from anywhere with Ctrl+Alt+C, and closes with it too.
 function Shortcut {

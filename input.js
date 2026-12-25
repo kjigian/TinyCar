@@ -2,10 +2,10 @@
 //
 // GetLastInputInfo returns one number: when the last input happened. There is no keyboard
 // hook here, so there is nothing in this app that could record what you type.
-const { powerMonitor } = require('electron');
-
 let readLastInput = null;
 let readUserState = null;
+let screenOf = null; // a number for the monitor a window is on
+let frontWindow = null;
 
 if (process.platform === 'win32') {
   try {
@@ -30,6 +30,11 @@ if (process.platform === 'win32') {
       const out = [0];
       return SHQueryUserNotificationState(out) === 0 ? out[0] : null;
     };
+
+    const MonitorFromWindow = user32.func('intptr_t __stdcall MonitorFromWindow(intptr_t window, uint32 flags)');
+    const GetForegroundWindow = user32.func('intptr_t __stdcall GetForegroundWindow()');
+    screenOf = (window) => (window ? Number(MonitorFromWindow(window, 2)) : 0); // 2: the nearest, if it's between two
+    frontWindow = () => Number(GetForegroundWindow());
   } catch (err) {
     console.error('Windows input check unavailable, using the slower fallback:', err.message);
   }
@@ -37,10 +42,15 @@ if (process.platform === 'win32') {
 
 let last = null;
 let seen = 0;
+let lately = 0;
 
 // True when there has been any input since the previous call.
 function poll() {
-  if (!readLastInput) return powerMonitor.getSystemIdleTime() < 1;
+  if (!readLastInput) { // whole seconds only, so at most one a second
+    if (require('electron').powerMonitor.getSystemIdleTime() >= 1 || Date.now() - lately < 950) return false;
+    lately = Date.now();
+    return true;
+  }
   const now = readLastInput();
   if (now === null) return false;
   const changed = last !== null && now !== last;
@@ -49,16 +59,33 @@ function poll() {
   return changed;
 }
 
-// 2 = a fullscreen app, 3 = a fullscreen game, 4 = presentation mode.
-function fullscreenAppRunning() {
+// state is what Windows says is going on: 2 = a fullscreen app, 3 = a fullscreen game, 4 = presentation mode.
+// It doesn't say on which monitor, but the app in question is always the one in front.
+function hidesCar(state, itsScreen, ourScreen) {
+  if (state === 4) return true;
+  if (state !== 2 && state !== 3) return false;
+  return !itsScreen || !ourScreen || itsScreen === ourScreen;
+}
+
+// ours: the monitor the car is on, from monitorOf. Without it, any monitor counts.
+function fullscreenAppRunning(ours = 0) {
   if (!readUserState) return false;
-  const state = readUserState();
-  return state === 2 || state === 3 || state === 4;
+  return hidesCar(readUserState(), screenOf(frontWindow()), ours);
+}
+
+// The monitor one of our windows is on.
+function monitorOf(window) {
+  if (!screenOf || !window || window.isDestroyed()) return 0;
+  const handle = window.getNativeWindowHandle();
+  return screenOf(handle.length >= 8 ? Number(handle.readBigInt64LE()) : handle.readInt32LE());
 }
 
 module.exports = {
   poll,
+  lastAt: () => (readLastInput ? last : Date.now()),
   fullscreenAppRunning,
+  hidesCar,
+  monitorOf,
   status: () => (readLastInput ? 'native' : 'fallback'),
   seen: () => seen,
 };

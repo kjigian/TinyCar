@@ -12,7 +12,7 @@ const report = flag && flag.slice('--smoke-test='.length);
 // Must run before anything reads the save folder.
 if (report) app.setPath('userData', fs.mkdtempSync(path.join(os.tmpdir(), 'tiny-car-smoke-')));
 
-async function run({ strip, sky, garage, talk, menu, input }) {
+async function run({ strip, sky, garage, talk, menu, input, taps }) {
   const problems = [];
   const facts = { version: app.getVersion(), platform: `${process.platform} ${os.release()}` };
   const expect = (ok, what) => ok || problems.push(what);
@@ -24,8 +24,33 @@ async function run({ strip, sky, garage, talk, menu, input }) {
     // tests/windows.ps1 presses keys and looks for the window meanwhile, then says when it has seen enough.
     const looked = () => fs.existsSync(`${report}.looked`);
     if (process.argv.includes('--smoke-hold')) {
-      for (let i = 0; i < 180 && !looked(); i++) await wait(500);
+      // Meanwhile it holds a key down for a while, and covers the screen with another app's window.
+      const told = (name) => fs.existsSync(`${report}.${name}`);
+      const held = { most: 0 };
+      const full = { seen: false, hid: false };
+      for (let i = 0; i < 720 && !looked(); i++) {
+        await wait(125);
+        if (told('holding') && !told('released')) {
+          if (held.before === undefined) held.before = taps();
+          held.most = Math.max(held.most, taps() - held.before);
+          held.gas = Math.max(held.gas || 0, (await strip().webContents.executeJavaScript('tinyCar()')).gas);
+          held.later = (await strip().webContents.executeJavaScript('tinyCar()')).gas;
+          held.counted = taps() - held.before;
+        }
+        if (input.fullscreenAppRunning()) {
+          const ours = input.monitorOf(strip());
+          Object.assign(full, { seen: true, monitor: ours !== 0, ours: input.fullscreenAppRunning(ours), elsewhere: input.fullscreenAppRunning(ours + 2) });
+          if (!strip().isVisible()) full.hid = true;
+        }
+      }
       expect(looked(), 'the Windows check never finished looking');
+      Object.assign(facts, { held, full });
+      expect(held.counted >= 1 && held.counted <= 3, `a held key counted as ${held.counted} presses`);
+      expect(held.gas > 0.5, 'a held key gave no gas');
+      expect(held.later < 0.35, 'the car never eased off while a key was held');
+      expect(full.seen && full.monitor && full.ours && full.hid, 'the car did not hide for a full-screen app on its monitor');
+      expect(!full.elsewhere, 'the car would hide for a full-screen app on another monitor');
+      await wait(1500);
     } else await wait(12000);
     const win = strip();
     win.webContents.send('action', { act: 'talk' });

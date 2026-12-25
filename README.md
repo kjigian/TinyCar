@@ -62,7 +62,10 @@ After 60 crates in a row without an epic or better, the next one has one; the ta
 stop at rare, so epics and legendaries only come from crates and achievement prizes. `RARITY` and `LUCKY_AFTER` in
 `shared/items.js` set all of this, and the chart in the garage follows them.
 
-It dozes off after 3 minutes without input and hides while a fullscreen app is running.
+A held key counts as one press: it gives gas for 3 seconds, then the car eases back to a cruise until it's let go. `presses.js` tells
+holding from typing by the rhythm.
+
+It dozes off after 3 minutes without input, and hides while a fullscreen app is running on the same monitor.
 
 ## Friends
 
@@ -147,6 +150,7 @@ every friend's computer.
 | `build/trim.js` | Leaves unused parts of Electron out of the installer |
 | `smoke.js`, `tests/windows.ps1` | The check every version passes on Windows before it ships |
 | `input.js` | "Was there any input?" and the fullscreen check |
+| `presses.js` | Tells separate presses from a held key |
 | `renderer/sprites.js` | Pixel art |
 | `renderer/parts.js` | The first everyday parts: their pictures and the small things they do |
 | `renderer/more.js`, `renderer/more-*.js` | The other 427, one file per kind of part, and the tools they're drawn with |

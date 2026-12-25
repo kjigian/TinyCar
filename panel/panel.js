@@ -186,7 +186,7 @@
           flip('Let friends see and join me', 'visible', 'Mail needs this too')),
         ...group('This app',
           row('Menu shortcut', keyNote, keys, !recording && (badKeys || (s.hotkey && !s.hotkeyWorks))),
-          flip('Hide during fullscreen apps', 'hideInFullscreen'),
+          flip('Hide during fullscreen apps', 'hideInFullscreen', "Only on the car's own screen"),
           s.openAtLogin !== null && flip('Start with Windows', 'openAtLogin'),
           s.canUpdate && flip('Update automatically', 'autoUpdate'),
           row(`Version ${s.version}`, updateNow || '', check || '')),

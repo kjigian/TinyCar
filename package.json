@@ -1,14 +1,14 @@
 {
   "name": "tiny-car",
   "productName": "Tiny Car",
-  "version": "1.36.0",
+  "version": "1.37.0",
   "description": "A little car that drives along the bottom of your screen",
   "author": "Tiny Car",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/loot.test.js",
+    "test": "node --test tests/loot.test.js tests/input.test.js",
     "build": "electron-builder --win --x64 --publish never"
   },
   "dependencies": {

@@ -6,6 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const smoke = require('./smoke'); // first: a self-check uses its own save folder
 const input = require('./input');
+const { Presses } = require('./presses');
 const loot = require('./loot');
 const panel = require('./panel');
 const Trips = require('./shared/trips');
@@ -369,6 +370,7 @@ const notice = (text) => garage && garage.webContents.send('garage-notice', text
 
 // ---------- activity ----------
 let lastCursor = { x: -1, y: -1 };
+const presses = new Presses();
 
 function tick() {
   if (!win || !win.isVisible()) return;
@@ -376,21 +378,22 @@ function tick() {
   const cursor = screen.getCursorScreenPoint();
   const moved = cursor.x !== lastCursor.x || cursor.y !== lastCursor.y;
   lastCursor = cursor;
-  if (!active && !moved) return;
-  if (active && !moved) loot.tally(save, 'taps');
+  const { push, taps } = presses.look({ changed: active, moved, at: input.lastAt(), now: performance.now() });
+  if (taps) loot.tally(save, 'taps', taps);
+  if (!push && !moved && !taps) return; // nothing, or a key that has been held down for a while
   const b = win.getBounds();
   win.webContents.send('activity', {
     x: cursor.x - b.x,
     y: cursor.y - b.y,
     // Input happened but the mouse stayed still: a key press, click or scroll.
-    tap: active && !moved,
+    tap: push,
     taps: save.stats.taps,
     moved,
   });
 }
 
 function checkFullscreen() {
-  const hide = save.hideInFullscreen && input.fullscreenAppRunning();
+  const hide = save.hideInFullscreen && input.fullscreenAppRunning(input.monitorOf(win));
   if (hide !== hiddenByFullscreen) {
     hiddenByFullscreen = hide;
     applyVisibility();
@@ -757,7 +760,7 @@ if (!app.requestSingleInstanceLock()) {
         store();
       }, firstRun ? 25000 : 12000);
     }
-    if (smoke.on) smoke.run({ strip: () => win, sky: () => sky, garage: () => garage, talk: () => talkWindow, menu: panel, input });
+    if (smoke.on) smoke.run({ strip: () => win, sky: () => sky, garage: () => garage, talk: () => talkWindow, menu: panel, input, taps: () => save.stats.taps });
     else if (updates.available()) {
       updates.start({
         onChange: refreshMenu,
