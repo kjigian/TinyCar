@@ -145,13 +145,10 @@ const More = (() => {
       },
     };
   };
-  // notes: [start, length, from, to, wave, loudness]. Waves: s saw, t triangle, i sine, q square.
-  const WAVES = { s: 'sawtooth', t: 'triangle', i: 'sine', q: 'square' };
-  const LOUD = { s: 0.045, t: 0.065, i: 0.07, q: 0.035 };
-  const horn = (id, word, notes, art) => {
+  const horn = (id, word, art) => {
     HORNS[id] = art;
     if (typeof Sound === 'undefined') return; // the garage has the picture but not the sound
-    Sound.add(`horn.${id}`, word, (o, note) => notes.forEach(([at, len, f0, f1 = f0, wave = 't', vol]) => note(at, len, f0, f1, { ...o, type: WAVES[wave], vol: vol || LOUD[wave] })));
+    Sound.say(`horn.${id}`, word); // how it sounds is in horns.js
   };
 
   // ---------- small things that several parts throw around ----------

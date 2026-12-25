@@ -183,7 +183,7 @@
   // ==================== horns ====================
   const NEON = ['#ff4fd8', '#c77dff', '#59e3ff', '#8df0a8', '#ffd23f', '#ff8c2e'];
   const beat = (t) => 1 - (t * 2.2) % 1;
-  horn('concert', 'ROCK ON!', [...run(3, (i) => [i * 0.18, 0.14, 165, 165, 's', 0.05]), ...run(3, (i) => [i * 0.18, 0.14, 247, 247, 's', 0.04]), [0.56, 0.9, 196, 194, 's', 0.055], [0.56, 0.9, 294, 291, 's', 0.045], [0.56, 0.9, 392, 440, 's', 0.03], ...[0, 0.18, 0.36, 0.56].map((t) => [t, 0.1, 150, 45, 'i', 0.16])],
+  horn('concert', 'ROCK ON!',
     rows('.........kkk', '........kwyk', '.......kNkk.', '......kNk...', '.....kNk....', '.kkkkNk.....', 'krrkNkkkk...', 'krRrkrrrk...', '.krrwwrk....', '.krrwwrk....', 'krrrrrrrk...', 'krrkkkrrk...', '.kk...kk....'));
   // An equaliser that runs along behind the car.
   aura('horn.concert', (v, t, car) => {
@@ -250,7 +250,7 @@
     ...[0, 0, 3, 0, 5, 3, 0, -2, 0, 0, 3, 5, 7, 5, 3, 0, 0, 0, 3, 0, 5, 7, 10, 12].map((n, i) => [0.9 + i * 0.2273, 0.2, 110 * 2 ** (n / 12), 110 * 2 ** (n / 12), 'sawtooth', 0.05]),
     ...[12, 15, 17, 19, 22, 24, 22, 19].map((n, i) => [3.6 + i * 0.1136, 0.12, 220 * 2 ** (n / 12), 225 * 2 ** (n / 12), 'sawtooth', 0.04]), ...[1, 1.5, 2, 3].map((m) => [6.4, 1.1, 110 * m, 109 * m, 'sawtooth', 0.045])]);
 
-  horn('storm', 'KRAKA-THOOM', [[0, 0.09, 2400, 300, 's', 0.06], [0.05, 1.5, 85, 32, 's', 0.09], [0.12, 1.3, 58, 38, 'i', 0.16], [0.5, 0.7, 70, 34, 's', 0.06]],
+  horn('storm', 'KRAKA-THOOM',
     rows('..kkkkkk....', '.kSSssSSkk..', 'kSSwwwsSSSk.', 'kSwwwwwsSSSk', 'kSSsssSSSSk.', '.kkkkkkkkk..', '...kyyk.....', '..kyyk......', '.kyyyyk.....', '...kyyk.....', '..kyyk......', '..kyk.......', '..kk........'));
   aura('horn.storm', null, (v, t, car) => {
     // Little arcs, a few at a time, more when it's going fast.

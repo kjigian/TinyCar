@@ -65,12 +65,10 @@
   followers('toysoldiers', [rows('.KKK.', '.KKK.', '.lll.', 'rrwrr', 'lrrrl', '.bbb.', '.b.b.', '.k.k.'), rows('.KKK.', '.KKK.', '.lll.', 'rrwrr', 'lrrrl', '.bbb.', '.b.b.', 'k...k')], 5, 8, 1);
 
   // ==================== horns ====================
-  const run = (n, make) => Array.from({ length: n }, (_, i) => make(i));
-  horn('jingle', 'JINGLE JINGLE', run(12, (i) => [i * 0.075, 0.07, 3100 + (i % 3) * 330, 3060 + (i % 3) * 330, 'i', 0.04]).concat(run(12, (i) => [i * 0.075, 0.05, 4700, 4650, 't', 0.02])), rows('..rrr.rrr..', '...rrdrr...', '..kkkdkkk..', '.kyhykyhyk.', 'kyhyykyhyyk', 'kyyyykyyyyk', 'kyykkkykkyk', '.kykyykyyk.', '..kkk.kkk..'));
-  horn('hoho', 'HO HO HO', [0, 0.3, 0.6].flatMap((t) => [[t, 0.2, 165, 125, 's', 0.06], [t, 0.2, 330, 250, 't', 0.05]]), rows('...kkkkk...', '..krrrrrkk.', '.krrrrrrkwk', 'kwwwwwwwwkk', 'kllkllkllk.', 'klwwwwwwlk.', 'kwwkkkkwwk.', 'kwwkrrkwwk.', '.kwwwwwwk..', '..kwwwwk...', '...kkkk....'));
+  horn('jingle', 'JINGLE JINGLE', rows('..rrr.rrr..', '...rrdrr...', '..kkkdkkk..', '.kyhykyhyk.', 'kyhyykyhyyk', 'kyyyykyyyyk', 'kyykkkykkyk', '.kykyykyyk.', '..kkk.kkk..'));
+  horn('hoho', 'HO HO HO', rows('...kkkkk...', '..krrrrrkk.', '.krrrrrrkwk', 'kwwwwwwwwkk', 'kllkllkllk.', 'klwwwwwwlk.', 'kwwkkkkwwk.', 'kwwkrrkwwk.', '.kwwwwwwk..', '..kwwwwk...', '...kkkk....'));
   // Jingle Bells, 1857.
-  const G = { c: 523, d: 587, e: 659, f: 698, g: 784 };
-  horn('carol', 'FA LA LA LA LA', [['e', 0, 1], ['e', 1, 1], ['e', 2, 2], ['e', 4, 1], ['e', 5, 1], ['e', 6, 2], ['e', 8, 1], ['g', 9, 1], ['c', 10, 1.5], ['d', 11.5, 0.5], ['e', 12, 3]].flatMap(([n, at, len]) => [[at * 0.15, len * 0.14, G[n], G[n], 't', 0.06], [at * 0.15, len * 0.14, G[n] * 0.75, G[n] * 0.75, 'i', 0.035]]), rows('.rrr...ggg.', '.kkk...kkk.', '.lll...lll.', '.lkl...lkl.', 'rrwrr.ggwgg', 'rwwwr.gwwwg', 'rrrrr.ggggg', 'rrrrr.ggggg', '.b.b...n.n.'));
+  horn('carol', 'FA LA LA LA LA', rows('.rrr...ggg.', '.kkk...kkk.', '.lll...lll.', '.lkl...lkl.', 'rrwrr.ggwgg', 'rwwwr.gwwwg', 'rrrrr.ggggg', 'rrrrr.ggggg', '.b.b...n.n.'));
 
   // What a daily present looks like on its way down.
   More.present = () => remember('daily-present', () => draw(16, 15, null, ({ r, d }) => { r(INK, 0, 3, 16, 12); r('r', 1, 4, 14, 10); r('d', 1, 12, 14, 2); r('R', 1, 4, 14); d('w', [[3, 6], [12, 7], [4, 10], [11, 11]]); r('g', 7, 4, 2, 10); r('g', 1, 8, 14, 2); r(INK, 3, 0, 10, 4); r('g', 4, 1, 3, 2); r('g', 9, 1, 3, 2); r('L', 7, 2, 2, 2); }));

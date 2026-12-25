@@ -40,6 +40,13 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 | Legendary | 0.6% | 32 |
 | Souvenir | visits only | 5 |
 
+### Sounds
+
+Horns are worked out as they play (`renderer/studio.js` has the instruments, `renderer/horns.js` the horns), so they
+take up almost no space. Sixteen real recordings, mostly animals, are in `renderer/recordings.js`. All are CC0 (public
+domain); thanks to Technopeasant, rubberduck, zeroisnotnull and AntumDeluge on OpenGameArt, and DrMaysta, JarredGibb,
+signorvaso, Anthousai, higginsdj, tehteho, Kingcornz and bacruz666 on Freesound.
+
 ### Seasons
 
 Twenty of the parts are winter holiday parts. They only drop from December 1 to January 6, and what you

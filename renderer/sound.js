@@ -1,6 +1,10 @@
-// Every sound is made on the spot with oscillators, so there are no audio files.
+// Every sound is made on the spot, so there are no audio files. note() is the plain retro beep; studio.js has the
+// real instruments.
 const Sound = (() => {
   let ctx = null;
+  let desk = null; // what everything is played through, so that a pile of horns can't get painfully loud
+  let busyUntil = 0;
+  let resting = 0;
 
   // One note: start and length in seconds, frequency gliding from f0 to f1.
   function note(at, len, f0, f1, { type = 'square', vol = 0.035, out }) {
@@ -19,133 +23,7 @@ const Sound = (() => {
     osc.stop(t + len + 0.02);
   }
 
-  const HORNS = {
-    'horn.beep': (o) => {
-      for (const [at, len] of [[0, 0.1], [0.14, 0.2]]) for (const f of [415, 523]) note(at, len, f, f, o);
-    },
-    'horn.quack': (o) => note(0, 0.16, 620, 300, { ...o, type: 'sawtooth' }),
-    'horn.clown': (o) => {
-      for (const at of [0, 0.22]) {
-        note(at, 0.09, 300, 420, { ...o, type: 'sawtooth' });
-        note(at + 0.09, 0.08, 260, 190, { ...o, type: 'sawtooth' });
-      }
-    },
-    'horn.train': (o) => {
-      for (const f of [277, 330, 415, 494]) note(0, 0.9, f, f * 0.985, { ...o, type: 'sawtooth', vol: 0.022 });
-    },
-    'horn.trombone': (o) => {
-      [311, 294, 277].forEach((f, i) => note(i * 0.28, 0.25, f, f * 0.97, { ...o, type: 'sawtooth' }));
-      note(0.84, 0.8, 262, 220, { ...o, type: 'sawtooth' });
-    },
-    'horn.laser': (o) => {
-      for (const at of [0, 0.12]) note(at, 0.11, 1700, 180, o);
-    },
-  };
-
-  Object.assign(HORNS, {
-    'horn.cow': (o) => {
-      note(0, 0.18, 150, 185, { ...o, type: 'sawtooth', vol: 0.045 });
-      note(0.17, 0.5, 185, 120, { ...o, type: 'sawtooth', vol: 0.045 });
-    },
-    'horn.bell': (o) => {
-      for (const at of [0, 0.09, 0.28, 0.37]) note(at, 0.12, 2100, 2080, { ...o, type: 'triangle', vol: 0.05 });
-    },
-    'horn.robot': (o) => [440, 880, 330, 660, 990].forEach((f, i) => note(i * 0.08, 0.07, f, f, o)),
-    'horn.whale': (o) => {
-      note(0, 0.9, 180, 420, { ...o, type: 'sine', vol: 0.09 });
-      note(0.85, 1.1, 420, 130, { ...o, type: 'sine', vol: 0.09 });
-    },
-    'horn.giant': (o) => {
-      for (const f of [98, 147, 196]) note(0, 1.3, f, f * 0.94, { ...o, type: 'sawtooth', vol: 0.05 });
-    },
-    'horn.cat': (o) => {
-      note(0, 0.14, 560, 980, { ...o, type: 'triangle', vol: 0.06 });
-      note(0.13, 0.34, 980, 470, { ...o, type: 'triangle', vol: 0.06 });
-    },
-    'horn.dog': (o) => {
-      for (const at of [0, 0.22]) {
-        note(at, 0.05, 260, 420, { ...o, type: 'sawtooth', vol: 0.05 });
-        note(at + 0.05, 0.09, 400, 150, { ...o, type: 'sawtooth', vol: 0.05 });
-      }
-    },
-    'horn.sheep': (o) => {
-      for (let i = 0; i < 9; i++) note(i * 0.06, 0.07, i % 2 ? 330 : 390, i % 2 ? 390 : 330, { ...o, type: 'sawtooth', vol: 0.035 });
-    },
-    'horn.doorbell': (o) => {
-      note(0, 0.6, 659, 657, { ...o, type: 'sine', vol: 0.08 });
-      note(0.4, 1, 523, 521, { ...o, type: 'sine', vol: 0.08 });
-    },
-    'horn.phone': (o) => {
-      for (let i = 0; i < 18; i++) if (i % 10 < 8) note(i * 0.045, 0.045, i % 2 ? 1320 : 1100, i % 2 ? 1320 : 1100, { ...o, type: 'triangle', vol: 0.045 });
-    },
-    'horn.whistle': (o) => {
-      for (let i = 0; i < 10; i++) note(i * 0.045, 0.05, 2300 + (i % 2) * 260, 2560 - (i % 2) * 260, { ...o, type: 'sine', vol: 0.045 });
-    },
-    'horn.spring': (o) => {
-      [520, 430, 350, 290, 240, 200].forEach((f, i) => note(i * 0.07, 0.07, f * 0.6, f * 1.3, { ...o, type: 'triangle', vol: 0.07 - i * 0.008 }));
-    },
-    'horn.ribbit': (o) => {
-      for (const at of [0, 0.26]) {
-        for (let i = 0; i < 4; i++) note(at + i * 0.028, 0.026, 170 + i * 16, 210 + i * 16, { ...o, type: 'sawtooth', vol: 0.05 });
-        note(at + 0.12, 0.08, 300, 520, { ...o, type: 'sawtooth', vol: 0.045 });
-      }
-    },
-    'horn.cuckoo': (o) => {
-      for (const at of [0, 0.62]) {
-        note(at, 0.2, 784, 784, { ...o, type: 'triangle', vol: 0.07 });
-        note(at + 0.24, 0.28, 622, 620, { ...o, type: 'triangle', vol: 0.07 });
-      }
-    },
-    'horn.rooster': (o) => {
-      [[0, 0.12, 520, 620], [0.14, 0.12, 620, 700], [0.28, 0.3, 700, 1040], [0.58, 0.55, 1040, 420]].forEach(([at, len, a, b]) => note(at, len, a, b, { ...o, type: 'sawtooth', vol: 0.045 }));
-    },
-    'horn.arcade': (o) => [262, 330, 392, 523, 330, 392, 523, 659, 392, 523, 659, 784, 1047].forEach((f, i) => note(i * 0.05, 0.05, f, f, { ...o, vol: 0.035 })),
-    'horn.opera': (o) => {
-      note(0, 0.35, 440, 440, { ...o, type: 'triangle', vol: 0.05 });
-      for (let i = 0; i < 16; i++) note(0.35 + i * 0.09, 0.1, i % 2 ? 905 : 855, i % 2 ? 855 : 905, { ...o, type: 'triangle', vol: 0.06 });
-    },
-    'horn.clay': (o) => {
-      note(0, 0.12, 160, 460, { ...o, type: 'sine', vol: 0.1 });
-      note(0.11, 0.18, 520, 110, { ...o, type: 'sine', vol: 0.1 });
-      note(0.3, 0.07, 240, 620, { ...o, type: 'sine', vol: 0.07 });
-    },
-    'horn.manga': (o) => {
-      for (const at of [0, 0.3, 0.45]) {
-        note(at, 0.3, 120, 48, { ...o, type: 'sine', vol: 0.18 });
-        note(at, 0.05, 420, 160, { ...o, type: 'triangle', vol: 0.06 });
-      }
-    },
-    'horn.comic': (o) => {
-      note(0, 0.1, 220, 980, { ...o, type: 'sawtooth', vol: 0.04 });
-      note(0.1, 0.32, 900, 70, { ...o, type: 'sawtooth', vol: 0.05 });
-      note(0.1, 0.2, 160, 45, { ...o, type: 'triangle', vol: 0.12 });
-    },
-    'horn.marble': (o) => [392, 494, 587, 784, 988].forEach((f, i) => {
-      note(i * 0.07, 0.7 - i * 0.05, f, f * 0.999, { ...o, type: 'triangle', vol: 0.045 });
-      note(i * 0.07, 0.15, f * 3, f * 3, { ...o, type: 'sine', vol: 0.014 });
-    }),
-    'horn.aero': (o) => [[0, 622, 1], [0.16, 932, 0.9], [0.32, 831, 0.9], [0.5, 1245, 1.3]].forEach(([at, f, len]) => {
-      note(at, len, f, f, { ...o, type: 'sine', vol: 0.05 });
-      note(at, len, f / 2, f / 2, { ...o, type: 'triangle', vol: 0.03 });
-    }),
-    'horn.leaded': (o) => [[0, 392], [0.42, 330], [0.84, 262]].forEach(([at, f]) => { // a bell is mostly notes that don't belong to it
-      for (const [m, vol, len] of [[0.5, 0.03, 1.8], [1, 0.05, 1.5], [1.19, 0.022, 1.1], [1.5, 0.018, 0.9], [2, 0.022, 0.8], [2.74, 0.01, 0.4]]) note(at, len, f * m, f * m * 0.998, { ...o, type: 'sine', vol });
-    }),
-    'horn.paper': (o) => { // a whip of paper, then the bang
-      note(0, 0.1, 500, 1900, { ...o, type: 'sawtooth', vol: 0.012 });
-      note(0.1, 0.05, 2600, 300, { ...o, type: 'square', vol: 0.08 });
-      note(0.1, 0.16, 420, 70, { ...o, type: 'sawtooth', vol: 0.1 });
-      note(0.13, 0.12, 1500, 500, { ...o, type: 'square', vol: 0.02 });
-    },
-    'horn.retro': (o) => { // down, down, confirm
-      [[0, 660], [0.11, 660]].forEach(([t, f]) => note(t, 0.06, f, f, { ...o, type: 'square', vol: 0.04 }));
-      [[0.24, 880], [0.3, 1175], [0.36, 1760]].forEach(([t, f]) => note(t, 0.14, f, f, { ...o, type: 'square', vol: 0.04 }));
-      note(0.36, 0.5, 1760, 1755, { ...o, type: 'triangle', vol: 0.03 });
-    },
-    'horn.choir': (o) => {
-      for (const f of [262, 330, 392, 523, 659]) note(0, 1.8, f, f * 1.003, { ...o, type: 'triangle', vol: 0.03 });
-    },
-  });
+  const HORNS = {}; // see horns.js
 
   // One sound per signature move.
   const MOVES = {
@@ -344,7 +222,7 @@ const Sound = (() => {
     'body.computer': (o) => {
       note(0.5, 0.12, 900, 900, { ...o, vol: 0.03 });
       for (let i = 0; i < 9; i++) note(0.8 + i * 0.09, 0.04, 200 + (i * 137) % 500, 180, { ...o, vol: 0.015 });
-      [[2, 622], [2.14, 932], [2.28, 831], [2.42, 1245]].forEach(([at, f]) => note(at, 0.6, f, f, { ...o, type: 'sine', vol: 0.045 }));
+      [[2, 587], [2.14, 740], [2.28, 1109], [2.42, 988]].forEach(([at, f]) => note(at, 0.6, f, f, { ...o, type: 'sine', vol: 0.045 }));
       for (let i = 0; i < 16; i++) {
         const at = 2.9 + 2.8 * ((i + 1) / 16) ** 0.6;
         note(at, 0.09, i % 3 ? 740 : 523, i % 3 ? 740 : 415, { ...o, type: 'triangle', vol: 0.05 });
@@ -374,24 +252,74 @@ const Sound = (() => {
     'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA', 'horn.leaded': 'BONG BONG', 'horn.paper': 'POP!', 'horn.retro': 'BIP BIP BWEE!',
   };
 
-  function play(make, volume = 1) {
+  // Nothing runs while it is quiet: the sound card is let go a few seconds after the last sound.
+  function rest() {
+    clearTimeout(resting);
+    resting = setTimeout(() => (ctx.currentTime < busyUntil + 3 ? rest() : ctx.suspend()), 4000);
+  }
+
+  function open() {
     ctx = ctx || new AudioContext();
     ctx.resume();
+    if (!desk || desk.to !== ctx.destination) {
+      const limit = ctx.createDynamicsCompressor();
+      Object.entries({ threshold: -10, knee: 6, ratio: 12, attack: 0.002, release: 0.12 }).forEach(([k, v]) => (limit[k].value = v));
+      limit.connect(ctx.destination);
+      desk = { to: ctx.destination, in: limit, rooms: {} };
+    }
+    rest();
+  }
+  // Recordings are unpacked when first heard, and only the last few are kept.
+  const clips = new Map();
+  async function unpack(name) {
+    const had = clips.get(name);
+    clips.delete(name);
+    clips.set(name, had || (await ctx.decodeAudioData(Uint8Array.from(atob(Recordings[name]), (c) => c.charCodeAt(0)).buffer)));
+    if (clips.size > 5) clips.delete(clips.keys().next().value);
+  }
+  const until = (t) => (busyUntil = Math.max(busyUntil, t));
+
+  // make({ out }) plays beeps.
+  function play(make, volume = 1) {
+    open();
+    until(ctx.currentTime + 12); // moves can be long
     const out = ctx.createGain();
     out.gain.value = volume;
-    out.connect(ctx.destination);
+    out.connect(desk.in);
     make({ out });
   }
 
+  // make(studio) plays instruments.
+  function perform(make, volume = 1) {
+    open();
+    const out = ctx.createGain();
+    out.gain.value = volume;
+    out.connect(desk.in);
+    make(Studio(ctx, out, (name, echo) => {
+      if (!desk.rooms[name]) {
+        desk.rooms[name] = ctx.createConvolver();
+        desk.rooms[name].normalize = false;
+        desk.rooms[name].buffer = echo();
+        desk.rooms[name].connect(desk.in);
+      }
+      return desk.rooms[name];
+    }, until, clips));
+  }
+
   return {
-    // For horns kept elsewhere (more-horns.js): make(output, note) plays it.
-    add(id, word, make) {
-      WORDS[id] = word;
-      HORNS[id] = (o) => make(o, note);
-    },
+    // What a horn says. How it sounds is in horns.js.
+    say: (id, word) => (WORDS[id] = word),
+    addHorn: (id, loud, make, uses) => (HORNS[id] = { loud, make, uses }), // uses: a recording it needs
     addMove: (id, notes) => (MOVES[id] = (o) => notes.forEach(([at, len, f0, f1, type, vol]) => note(at, len, f0, f1, { ...o, type, vol }))),
     word: (id) => WORDS[id] || 'BEEP!',
-    horn: (id, volume) => play(HORNS[id] || HORNS['horn.beep'], volume),
+    async horn(id, volume = 1) {
+      const { loud, make, uses } = HORNS[id] || HORNS['horn.beep'];
+      if (uses) {
+        open();
+        await unpack(uses);
+      }
+      perform((s) => make({ ...s, note: (at, len, f0, f1, o) => note(at, len, f0, f1, { out: s.out, ...o }) }), volume * loud);
+    },
     quack: (at = 0) => play((o) => note(at, 0.13, 760, 420, { ...o, type: 'sawtooth' })),
     move: (id, volume) => MOVES[id] && play(MOVES[id], volume),
     rumble: (seconds) => play((o) => note(0, seconds, 70, 240, { ...o, type: 'sawtooth', vol: 0.03 })),

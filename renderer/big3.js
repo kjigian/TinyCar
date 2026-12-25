@@ -302,7 +302,7 @@
   }, [...SPLATS.map((s, i) => [s.at, 0.09, 420 - (i % 5) * 50, 90, 'triangle', 0.07]), ...[523, 659, 784, 1047].map((f, i) => [1.5 + i * 0.1, 0.5, f, f, 'triangle', 0.05]), [2.6, 0.06, 900, 200, 'square', 0.06], [2.75, 0.1, 160, 70, 'square', 0.06]]);
 
   // ==================== horns ====================
-  horn('highnote', 'LAAAAAAA', [[0, 0.35, 880, 1175, 'i', 0.07], ...run(16, (i) => [0.35 + i * 0.06, 0.07, 1760 + (i % 2) * 60, 1760 + ((i + 1) % 2) * 60, 'i', 0.075]), [0.35, 1, 880, 890, 't', 0.03]], rows('.kkkkkkkk..', '.kCwCCCbk..', '.kCwCCCbk..', '.kvvvvvvk..', '..kvvvvk...', '...kvvk....', '....kk..y..', '....kk.....', '....kk..yy.', '..kkkkkk...', '..kCCCCk...', '..kkkkkk...'));
+  horn('highnote', 'LAAAAAAA', rows('.kkkkkkkk..', '.kCwCCCbk..', '.kCwCCCbk..', '.kvvvvvvk..', '..kvvvvk...', '...kvvk....', '....kk..y..', '....kk.....', '....kk..yy.', '..kkkkkk...', '..kCCCCk...', '..kkkkkk...'));
   const glass = () => remember('wineglass', () => rows('.kkkkkkkkk.', 'kCw.....bCk', 'kCw.....bCk', 'kCvvvvvvvbk', 'kCvpvvvvvbk', '.kCvvvvvbk.', '..kkvvvkk..', '....kCk....', '....kCk....', '....kCk....', '....kCk....', '..kkCCCkk..', '..kkkkkkk..'));
   const SPOTS = [-86, -66, -46, 46, 66, 86];
   show('horn.highnote', 4, {
@@ -325,7 +325,7 @@
     },
   }, [[0, 1.2, 587, 1175, 'sine', 0.07], ...run(16, (i) => [1.2 + i * 0.06, 0.07, 1480 + (i % 2) * 70 + i * 22, 1550 + i * 22, 'sine', 0.08]), ...run(6, (i) => [1.85 + i * 0.07, 0.12, 3000 - i * 200, 1700, 'triangle', 0.05]), ...run(14, (i) => [2.72 + i * 0.04, 0.08, 3600 - i * 170, 1400, 'triangle', 0.04])]);
 
-  horn('lighthouse', 'HOOOONK', [[0, 1.7, 87, 86, 's', 0.06], [0, 1.7, 131, 130, 's', 0.04], [0, 1.7, 65, 65, 'i', 0.12], [0.1, 1.4, 262, 258, 't', 0.02]], rows('....kkk.....', '...krrrk....', 'hh.kkkkk..hh', 'hhhkhhhkhhhh', 'hh.kkkkk..hh', '...kwwwk....', '...krrrk....', '...kwwwk....', '..kkrrrkk...', '..kwwwwwk...', '..krrrrrk...', '.kkkkkkkkk..', 'kSSSSSSSSSk.'));
+  horn('lighthouse', 'HOOOONK', rows('....kkk.....', '...krrrk....', 'hh.kkkkk..hh', 'hhhkhhhkhhhh', 'hh.kkkkk..hh', '...kwwwk....', '...krrrk....', '...kwwwk....', '..kkrrrkk...', '..kwwwwwk...', '..krrrrrk...', '.kkkkkkkkk..', 'kSSSSSSSSSk.'));
   show('horn.lighthouse', 5, {
     at: (v) => v.mid + (v.mid > v.W / 2 ? -58 : 58),
     step(v, t, dt, pose) { const on = hold(t, 0.8, 4.8, 0.7); pose.dy = (5 + sin(t * 2.2) * 3) * on; if (random() < dt * 14) v.bit(v.mid + (random() - 0.5) * 130, 5, { vx: 14, vy: 5, size: 3, grow: 6, life: 1.3, alpha: 0.4, color: '#dcf4fc', front: random() < 0.4 }); },
@@ -349,7 +349,7 @@
     over(v, t) { const on = hold(t, 0.8, 4.9, 0.7); for (let i = 0; i < 18; i++) { const x = v.mid - 110 + ((i * 13 + t * 9) % 220); v.rect('#3f7fd6', x - 7, 0, 14, 3 * on + sin(t * 3 + i) * 1, 0.8); v.rect('#dcf4fc', x - 4, 3 * on, 6, 1, 0.9 * on); } if (t > 1.6 && t < 3) v.word('TOOT', v.mid - 130 + between(t, 0.5, 4.7) * 260, 30, 1, '#ffffff', '#3f7fd6', t); },
   }, [[0.2, 1.4, 87, 86, 'sawtooth', 0.05], [0.2, 1.4, 65, 65, 'sine', 0.12], [1.7, 0.9, 196, 194, 'sawtooth', 0.035], [3, 1.4, 87, 86, 'sawtooth', 0.05], ...run(5, (i) => [i * 0.95, 0.5, 2100, 2080, 'sine', 0.012])]);
 
-  horn('howl', 'AWOOOOOO', [[0, 0.4, 330, 660, 'i', 0.09], [0.4, 0.9, 660, 640, 'i', 0.09], [1.3, 0.6, 640, 300, 'i', 0.08], [0.02, 0.4, 328, 656, 't', 0.03], [0.42, 0.9, 656, 636, 't', 0.03]], rows('...hhhhhh...', '..hhhhhhhh..', '.hhkhhhYhhh.', 'hhhkkhhhhhhh', 'hhkkkkhhhhhh', 'hkkkkkkhhYhh', 'hhhhkkkhhhhh', 'hhhhkkkkhhhh', '.hhhkkkkkhh.', '..hhkkkkkh..', '...hkkkkk...', '..kkkkkkkk..'));
+  horn('howl', 'AWOOOOOO', rows('...hhhhhh...', '..hhhhhhhh..', '.hhkhhhYhhh.', 'hhhkkhhhhhhh', 'hhkkkkhhhhhh', 'hkkkkkkhhYhh', 'hhhhkkkhhhhh', 'hhhhkkkkhhhh', '.hhhkkkkkhh.', '..hhkkkkkh..', '...hkkkkk...', '..kkkkkkkk..'));
   const wolf = (left) => remember(`wolf${left}`, () => { const src = rows('...K............', '..KKK...........', '.KKKKK..........', 'KKKKKKK.........', '..KKKKKK........', '...KKKKKK.......', '...KKKKKKKK.....', '....KKKKKKKK....', '....KKKKKKKKK...', '....KKKKKKKKKK..', '....KK.KKKKKKK.K', '....KK.KKKKKKKKK', '...KKK.KKKKKKKK.'); if (left) return src; const c = Sprites.canvas(16, 13); const g = c.getContext('2d'); g.translate(16, 0); g.scale(-1, 1); g.drawImage(src, 0, 0); return c; });
   show('horn.howl', 4.6, {
     step(v, t, dt, pose) { const on = hold(t, 0.8, 4.4, 0.6); pose.dy = 13 * low(v) * on; pose.spin = -0.2 * hold(t - 0.9, 0.3, 2.6, 0.4); if (pose.spin > -0.02) pose.spin = 0; },
@@ -367,7 +367,7 @@
     over(v, t) { for (const [at, x, k] of [[1, 0, 2], [1.7, -62, 1], [2.1, 62, 1]]) if (t > at && t < at + 1.4) v.word('AWOOOO', v.mid + x, v.tall + 24 * low(v) + (k > 1 ? 14 : -4), k, '#ffffff', '#5a3fa8', t); },
   }, [[0.9, 0.4, 330, 660, 'sine', 0.09], [1.3, 1, 660, 610, 'sine', 0.09], [2.3, 0.4, 610, 300, 'sine', 0.07], [1.7, 0.4, 262, 494, 'sine', 0.05], [2.1, 1, 494, 440, 'sine', 0.05], [2.1, 0.4, 294, 587, 'sine', 0.05], [2.5, 1.1, 587, 392, 'sine', 0.05]]);
 
-  horn('gameshow', 'DING DING DING!', [...[0, 0.12, 0.24, 0.36].flatMap((t) => [[t, 0.1, 1568, 1568, 't', 0.06], [t, 0.1, 2093, 2093, 'i', 0.05]]), ...[523, 659, 784, 1047].map((f) => [0.52, 0.8, f, f, 's', 0.025])], rows('.kkkkkkkkkk.', 'kryryryryryk', 'kykkkkkkkkrk', 'krkhhhhhhkyk', 'kykhkkkhhkrk', 'krkhhhkkhkyk', 'kykhhkkhhkrk', 'krkhhhhhhkyk', 'kykhhkkhhkrk', 'krkkkkkkkkyk', 'kyryryryryrk', '.kkkkkkkkkk.'));
+  horn('gameshow', 'DING DING DING!', rows('.kkkkkkkkkk.', 'kryryryryryk', 'kykkkkkkkkrk', 'krkhhhhhhkyk', 'kykhkkkhhkrk', 'krkhhhkkhkyk', 'kykhhkkhhkrk', 'krkhhhhhhkyk', 'kykhhkkhhkrk', 'krkkkkkkkkyk', 'kyryryryryrk', '.kkkkkkkkkk.'));
   show('horn.gameshow', 4.6, {
     step(v, t, dt, pose, once) { const on = hold(t, 0.4, 4.5, 0.4); pose.dy = 9 * on + (t > 1.6 && t < 4 ? abs(sin(t * 7)) * 5 : 0); if (t > 1.5 && t < 2.2) pose.sx = cos(between(t, 1.5, 2.2) * TAU); if (abs(pose.sx) < 0.12) pose.sx = 0.12; once(1.6, () => { for (let i = 0; i < 70; i++) v.bit(v.mid + (random() - 0.5) * 150, v.H * 0.95, { vx: (random() - 0.5) * 120, vy: -40 - random() * 100, life: 1.7, size: 2, color: any(CONFETTI), front: true }); }); },
     under(v, t) {
