@@ -30,9 +30,7 @@
         if (kit.wheels) return void Styles.wheel(g, kit.wheels, turn, s, k);
         const { frames } = wheel;
         const img = frames[Math.floor(Math.abs(turn) * 2) % frames.length];
-        g.imageSmoothingEnabled = false;
-        g.drawImage(img, -img.width / 2, -img.height / 2);
-        g.imageSmoothingEnabled = true;
+        Match.stamp(g, img, body.style, -img.width / 2, -img.height / 2, 1, 'giant');
       });
     });
   }

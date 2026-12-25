@@ -315,22 +315,6 @@ const Parts = (() => {
       over: (time) => [10, 24].map((x, i) => ({ x: x - 1, y: -3 - (Math.floor(time * 8 + i) % 2), img: remember(`flame${Math.floor(time * 8 + i) % 2}`, () => (Math.floor(time * 8 + i) % 2 ? rows('.o.', 'oyo', '.w.') : rows('.o.', '.y.', '.w.'))) })),
     }),
 
-    'body.piano': () => make(42, 17, (px) => {
-      px('#8a3b2c', 10, 6, 31, 6);
-      px('#8a3b2c', 10, 12, 4, 4);
-      px('#8a3b2c', 28, 12, 10, 4);
-      for (let i = 0; i < 25; i++) px('#a8503c', 14 + i, 6 - Math.round(i * 0.22), 2, 2);
-      px('#9a6238', 1, 9, 7, 2);
-      px('#9a6238', 2, 11, 1, 5);
-      px('#9a6238', 6, 11, 1, 5);
-    }, (px) => {
-      px('#ffffff', 10, 7, 9, 2);
-      for (const x of [11, 13, 16]) px(INK, x, 7);
-      px('#c9745a', 20, 7, 19);
-      px('#ffd23f', 24, 9, 9);
-      px('#c9a24a', 36, 8, 2, 3);
-    }, { axles: [11, 33], frog: [1, 3], top: [32, 1], nose: [33, 7], pipe: [10, 12], base: '#8a3b2c' }),
-
     'body.longship': () => make(48, 20, (px) => {
       fill(px, [[0, 44], [1, 44], [2, 43], [3, 42], [4, 41], [6, 39], [8, 37], [10, 35]], (y) => (y > 4 ? '#744526' : '#9a6238'), 12);
       px('#9a6238', 0, 7, 3, 6);

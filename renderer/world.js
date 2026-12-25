@@ -129,18 +129,29 @@ class World {
     g.globalAlpha = 1;
   }
 
-  stamp(img, x, y, unit = this.unit) {
-    this.g.drawImage(img, x, y, img.width * unit, img.height * unit);
+  // `style`: made of clay, stone or whatever else the car is, instead of pixels.
+  stamp(img, x, y, unit = this.unit, style = null, slot = '') {
+    if (style) return Match.stamp(this.g, img, style, x, y, unit, slot);
+    return this.g.drawImage(img, x, y, img.width * unit, img.height * unit);
   }
 
   // Tipped by sliding columns instead of turning, so the pixels stay square.
-  tipped(img, x, y, unit, rock) {
+  tipped(img, x, y, unit, rock, style = null, slot = '') {
+    if (style) {
+      const { g } = this;
+      g.save();
+      g.translate(x + (img.width / 2) * unit, y + img.height * unit);
+      g.rotate(rock);
+      this.stamp(img, (-img.width / 2) * unit, -img.height * unit, unit, style, slot);
+      return g.restore();
+    }
     const slide = (c) => Math.round((c - img.width / 2) * rock);
     for (let from = 0, c = 1; c <= img.width; c++) {
       if (c < img.width && slide(c) === slide(from)) continue;
       this.g.drawImage(img, from, 0, c - from, img.height, x + from * unit, y + slide(from) * unit, (c - from) * unit, img.height * unit);
       from = c;
     }
+    return undefined;
   }
 
   // A tag centred over a point given in CSS pixels, kept on screen.
@@ -210,9 +221,9 @@ class Car {
 
   // Where the roof item goes on this car. The cone goes wherever a hat would.
   fitted(id = this.cone ? 'topper.party' : this.look.topper) {
-    if (!id || (this.kit.topper && !this.cone)) return { x: this.body.top[0], y: this.body.top[1], rack: null };
+    if (!id) return { x: this.body.top[0], y: this.body.top[1], rack: null };
     if (!this.fits[id]) {
-      const art = id === 'topper.eyes' ? null : Sprites.topper(id, { time: 0, bags: 3, shaken: false, speed: 0, v: 0 });
+      const art = id === 'topper.eyes' ? null : Styles.kitOf(id) ? Fit.outlineOf(Styles.KITS[Styles.kitOf(id)]) : Sprites.topper(id, { time: 0, bags: 3, shaken: false, speed: 0, v: 0 });
       this.fits[id] = Fit.place(this.world, this.body, this.body.id || this.look.body, id, art);
     }
     return this.fits[id];
@@ -791,6 +802,7 @@ class Car {
     const height = at ? 0 : Math.round((this.y * world.dpr) / unit);
     const { front, back } = body;
     const w = front.width;
+    const like = body.hd ? body.style : null; // pixel parts on a smooth car are made to match it
 
     // Shadow, fading as the car leaves the road.
     if (!at || still) {
@@ -824,7 +836,7 @@ class Car {
     const pipe = this.kit.exhaust || (body.hd && look.exhaust === 'exhaust.stock') ? null : Sprites.exhaust(look.exhaust, time);
     if (pipe) {
       const py = look.exhaust === 'exhaust.stack' ? this.pipe[1] - 6 : this.pipe[1] - Math.floor(pipe.height / 2);
-      world.stamp(pipe, x + (this.pipe[0] - pipe.width + 1) * unit, bodyY + (py + shift(0)) * unit, unit);
+      world.stamp(pipe, x + (this.pipe[0] - pipe.width + 1) * unit, bodyY + (py + shift(0)) * unit, unit, like, look.exhaust);
     }
 
     if (back) lean(back);
@@ -870,7 +882,7 @@ class Car {
       const drop = this.y > 4 ? shift(ax) : 0; // on the road, wheels stay on the road
       const up = Math.round(wheel.lift(a));
       const top = wheel.flat ? -1 : (wheel.size - 1) / 2;
-      world.stamp(img, x + (ax - (wheel.size - 1) / 2) * unit, axleY + (drop - up - (wheel.flat ? 0 : top)) * unit, unit);
+      world.stamp(img, x + (ax - (wheel.size - 1) / 2) * unit, axleY + (drop - up - (wheel.flat ? 0 : top)) * unit, unit, like, `${look.wheels}${i}`);
     });
 
     if (body.over) {
@@ -892,11 +904,12 @@ class Car {
     if (look.topper === 'topper.eyes') {
       const lookY = !still && pointer.y > -900 && pointer.y > world.H - this.y - this.h ? 1 : 0;
       const img = Sprites.eyes(clamp(lookX, -1, 1), lookY);
-      world.stamp(img, x + (body.nose[0] - 6) * unit, bodyY + (body.nose[1] - 6 + shift(body.nose[0])) * unit, unit);
+      world.stamp(img, x + (body.nose[0] - 6) * unit, bodyY + (body.nose[1] - 6 + shift(body.nose[0])) * unit, unit, like, look.topper);
     }
     const kit = !this.cone && this.kit.topper;
     if (kit) {
-      const [tx, ty] = body.top;
+      const { x: tx, y: ty, rack } = this.fitted();
+      if (rack) world.stamp(rack.img, x + rack.x * unit, bodyY + (rack.y + shift(tx)) * unit, unit, like, 'rack');
       g.save();
       g.imageSmoothingEnabled = true;
       g.translate(x + (tx + 0.5) * unit, bodyY + (ty + shift(tx) - up) * unit);
@@ -915,30 +928,36 @@ class Car {
     const fit = hat && this.fitted();
     if (hat && fit.strung) {
       const { a, top } = fit.strung;
-      world.stamp(Fit.lights(fit.strung, Math.floor(time * (3 + smooth.speed * 8)) % 4), x + (a - 1) * unit, bodyY + (top + shift(w >> 1)) * unit, unit);
+      world.stamp(Fit.lights(fit.strung, Math.floor(time * (3 + smooth.speed * 8)) % 4), x + (a - 1) * unit, bodyY + (top + shift(w >> 1)) * unit, unit, like, 'strung');
       roof = Math.max(0, -top);
     } else if (hat) {
       const { x: tx, y: ty, rack } = fit;
-      if (rack) world.stamp(rack.img, x + rack.x * unit, bodyY + (rack.y + shift(tx)) * unit, unit);
+      if (rack) world.stamp(rack.img, x + rack.x * unit, bodyY + (rack.y + shift(tx)) * unit, unit, like, 'rack');
       const wobble = look.topper === 'topper.duck' && time < this.duckUntil ? 3 : 0;
       const left = x + (tx - Math.floor(hat.width / 2)) * unit;
       const top = bodyY + (ty - hat.height + shift(tx) - wobble - up) * unit;
       if (rock) {
-        world.tipped(hat, left, top, unit, rock);
+        world.tipped(hat, left, top, unit, rock, like, look.topper);
+      } else if (flat && hat.height > 4 && like) {
+        g.save();
+        g.translate(left + (hat.width / 2) * unit, top + hat.height * unit);
+        g.scale(1.12, 0.8);
+        world.stamp(hat, (-hat.width / 2) * unit, -hat.height * unit, unit, like, look.topper);
+        g.restore();
       } else if (flat && hat.height > 4) {
         const less = Math.max(1, Math.round(hat.height * 0.2));
         g.drawImage(hat, left - unit, top + less * unit, (hat.width + 2) * unit, (hat.height - less) * unit);
-      } else world.stamp(hat, left, top, unit);
+      } else world.stamp(hat, left, top, unit, like, look.topper);
       roof = Math.max(0, hat.height - ty + up);
     }
     const stolen = still ? [] : this.hats.slice(0, Math.max(0, this.hats.length - this.incoming));
     if (stolen.length) {
       // On the head, or on the hat that's already there.
       const spot = this.fitted('topper.party');
-      const own = kit ? [body.top[0], body.top[1] - Styles.KITS[kit].tall] : hat && !fit.strung ? [fit.x, fit.y - hat.height] : null;
+      const own = kit ? [this.fitted().x, this.fitted().y - Styles.KITS[kit].tall] : hat && !fit.strung ? [fit.x, fit.y - hat.height] : null;
       let base = own && Math.abs(own[0] - spot.x) <= 4 ? own[1] + 2 : spot.y;
       stolen.forEach((id, i) => {
-        const piece = Car.item(world, id, unit);
+        const piece = Car.item(world, id, unit, like);
         const off = Math.round(up * (1 + (i + 1) * 0.3));
         piece.draw(x + (spot.x + 0.5) * unit, bodyY + (base + shift(spot.x) - off) * unit, rock * (i % 2 ? 1 : -1));
         base -= piece.tall - 2;
@@ -949,7 +968,7 @@ class Car {
   }
 
   // A roof item on its own, for stolen hats: how tall it is, and a way to draw it standing at a point.
-  static item(world, id, unit) {
+  static item(world, id, unit, like = null) {
     const { g, time } = world;
     const kit = Styles.kitOf(id);
     if (kit) {
@@ -969,7 +988,7 @@ class Car {
       };
     }
     const img = Sprites.topper(id, { time, bags: 3, shaken: false, speed: 0, v: 0 });
-    return { tall: img.height, draw: (x, y, rock) => world.tipped(img, x - Math.floor(img.width / 2) * unit, y - img.height * unit, unit, rock) };
+    return { tall: img.height, draw: (x, y, rock) => world.tipped(img, x - Math.floor(img.width / 2) * unit, y - img.height * unit, unit, rock, like, id) };
   }
 
   emote(id, seconds = 3) {

@@ -56,16 +56,17 @@ const Moves = (() => {
       },
       under(car, t, x, y) {
         const p = brush(car, x, y);
+        const mid = car.body.front.width >> 1;
         if (t > 0.6 && t < 3.4) {
           const h = 34 + car.wheel.r;
-          for (let i = 0; i < h; i += 2) p('#8df0a8', 21 - 5 - (h - i) * 0.32, i, 11 + (h - i) * 0.64, 2, 0.28 + ((i + Math.floor(t * 20)) % 8 < 4 ? 0.14 : 0));
+          for (let i = 0; i < h; i += 2) p('#8df0a8', mid - 5 - (h - i) * 0.32, i, 11 + (h - i) * 0.64, 2, 0.28 + ((i + Math.floor(t * 20)) % 8 < 4 ? 0.14 : 0));
         }
         const up = t < 2 ? ease((t - 0.9) / 1) : ease((3.2 - t) / 1);
         if (t > 0.5 && t < 3.7 && up < 0.98) {
           const { g, unit } = car.world;
           const cow = Sprites.cow;
           g.save();
-          g.translate(x + 21 * unit, y - Math.round(up * 30 + 5) * unit);
+          g.translate(x + mid * unit, y - Math.round(up * 30 + 5) * unit);
           g.rotate(Math.floor(up * 7) * (Math.PI / 2));
           g.drawImage(cow, -7 * unit, -4 * unit, cow.width * unit, cow.height * unit);
           g.restore();

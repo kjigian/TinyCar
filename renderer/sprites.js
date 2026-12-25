@@ -168,46 +168,6 @@ const Sprites = (() => {
     };
   }
 
-  function box() {
-    const front = canvas(36, 16);
-    const px = painter(front);
-    px('#d9a566', 2, 4, 32, 12);
-    px('#b9803f', 2, 13, 32, 3);
-    px('#e8bb80', 0, 2, 9, 2);
-    px('#e8bb80', 1, 3, 5, 2);
-    px('#e8bb80', 27, 2, 9, 2);
-    px('#e8bb80', 30, 3, 5, 2);
-    outline(front);
-    px('#efd9ae', 3, 8, 30, 2);
-    const g = front.getContext('2d');
-    g.drawImage(text('CAR', '#7b4a21'), 5, 7);
-    px('#ffe680', 31, 7, 2, 3); // a headlight, drawn on in crayon
-    return {
-      front, back: null, axles: [9, 27], frog: [17, 0], top: [9, 3], nose: [28, 8], pipe: [2, 12], base: '#d9a566',
-    };
-  }
-
-  function banana() {
-    const front = canvas(41, 16);
-    const px = painter(front);
-    for (let x = 0; x <= 40; x++) {
-      const k = ((x - 20) / 20) ** 2;
-      const top = Math.round(8 - 7 * k);
-      const thick = Math.round(8 - 5 * k * k);
-      px('#ffd93d', x, top, 1, thick);
-      px('#e0a91b', x, top + thick - 2, 1, 2);
-      if (thick > 6) px('#fff0a0', x, top + 2);
-    }
-    outline(front);
-    px('#6b4a2b', 0, 1, 2, 3);
-    px('#6b4a2b', 38, 0, 3, 3);
-    px('#6b4a2b', 12, 11, 2);
-    px('#6b4a2b', 25, 12);
-    return {
-      front, back: null, axles: [11, 30], frog: [17, 4], top: [8, 6], nose: [33, 7], pipe: [3, 5], base: '#ffd93d',
-    };
-  }
-
   // Fills a silhouette given as [left, right] per row.
   const fill = (px, shell, color, y0 = 0) =>
     shell.forEach(([l, r], i) => px(typeof color === 'function' ? color(i) : color, l, y0 + i, r - l + 1));
@@ -290,83 +250,6 @@ const Sprites = (() => {
     px('#ffd23f', 25, 5, 6, 5);
     px('#ff8c2e', 26, 6, 4, 3);
     return { front, back, axles: [9, 31], frog: [15, 4], top: [11, 1], nose: [37, 11], pipe: [1, 12], base: '#2f8f86' };
-  }
-
-  function ufo() {
-    const back = canvas(43, 14);
-    const dome = [[17, 25], [15, 27], [14, 28], [13, 29], [13, 29], [13, 29], [13, 29]];
-    fill(painter(back), dome, 'rgba(143, 232, 255, 0.75)');
-    const front = canvas(43, 14);
-    const px = painter(front);
-    const g = front.getContext('2d');
-    fill(px, dome, '#8fe8ff');
-    outline(front);
-    dome.slice(1).forEach(([l, r], i) => g.clearRect(l + 1, i + 1, r - l - 1, 1));
-    px('#ffffff', 16, 2, 2, 2);
-    const disc = canvas(43, 14);
-    fill(painter(disc), [[8, 34], [3, 39], [0, 42], [0, 42], [3, 39], [9, 33], [15, 27]], (y) => ['#e6e9f5', '#d3d8ea', '#b9c0d9', '#8d95b8', '#747ca3', '#5e668c', '#5e668c'][y], 6);
-    outline(disc);
-    g.drawImage(disc, 0, 0);
-    px('#ffffff', 9, 7, 12);
-    const over = (time) => {
-      const c = canvas(43, 14);
-      const lamp = painter(c);
-      for (let i = 0; i < 7; i++) {
-        lamp((Math.floor(time * 5) + i) % 3 ? '#4a5078' : ['#ffd23f', '#8df0a8', '#f7a8ff'][i % 3], 4 + i * 6, 9, 2, 2);
-      }
-      return [{ img: c, x: 0, y: 0 }];
-    };
-    return { front, back, over, float: 3, axles: [12, 30], frog: [17, 1], top: [21, 0], nose: [36, 9], pipe: [2, 8], base: '#d3d8ea' };
-  }
-
-  function dragon() {
-    const front = canvas(50, 22);
-    const px = painter(front);
-    const skin = '#7a3fc4';
-    const blob = (cx, cy, rx, ry, color, y0 = 0, y1 = 99) => {
-      for (let y = 0; y < 22; y++) {
-        for (let x = 0; x < 50; x++) {
-          if (((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 <= 1 && y >= y0 && y <= y1) px(color, x, y);
-        }
-      }
-    };
-    // Tail, body, neck, head.
-    for (let i = 0; i <= 12; i++) px(skin, 1 + i, Math.round(7 + i * 0.55), 2, 2 + Math.round(i * 0.45));
-    px(skin, 0, 5, 3, 3);
-    blob(21, 14, 14, 6.4, skin);
-    for (let i = 0; i <= 8; i++) px(skin, 29 + i, 14 - i, 5, 6);
-    px(skin, 35, 3, 9, 8);
-    px(skin, 43, 6, 6, 5);
-    outline(front);
-    blob(21, 17, 11, 3, '#ffd23f', 16, 19);
-    for (let x = 12; x < 31; x += 3) px('#e0a91b', x, 17, 1, 2);
-    px('#9d68e0', 14, 9, 10);
-    // Face.
-    px('#ffffff', 40, 5, 2, 2);
-    px(INK, 41, 5, 1, 2);
-    px(INK, 47, 7);
-    px('#ffffff', 45, 10, 1, 1);
-    px('#ffffff', 47, 10, 1, 1);
-    px('#ffe9b0', 36, 0, 2, 4);
-    px('#ffe9b0', 40, 1, 2, 3);
-    px(INK, 35, 0, 1, 4);
-    px(INK, 42, 1, 1, 2);
-    for (const [x, y] of [[5, 7], [9, 9], [31, 10], [34, 7]]) px('#ff8c2e', x, y, 2, 2);
-    const wing = (up) => {
-      const c = canvas(18, 14);
-      const w = painter(c);
-      for (let x = 0; x < 16; x++) {
-        const reach = Math.round((up ? 12 : 7) * (1 - x / 17));
-        for (let y = 0; y <= reach; y++) w(y % 4 === 3 ? '#e0701c' : '#ff8c2e', 16 - x, up ? 13 - y : y);
-      }
-      return outline(c);
-    };
-    const wings = [wing(true), wing(false)];
-    const over = (time, fast) => {
-      const down = Math.floor(time * (fast ? 9 : 4)) % 2;
-      return [{ img: wings[down], x: 6, y: down ? 10 : -3 }];
-    };
-    return { front, back: null, over, axles: [14, 29], frog: [23, 4], top: [38, 3], nose: [43, 7], pipe: [2, 10], mouth: [48, 9], base: skin };
   }
 
   // ---------- driver ----------
@@ -595,7 +478,10 @@ const Sprites = (() => {
     return c;
   });
 
-  function globe(time, shaken) {
+  // One picture per pose, drawn the first time it's needed.
+  const still = (name, pose, make) => remember(`${name}~${pose}`, () => make(pose));
+
+  const globe = (time, shaken) => still(`gl${shaken ? 1 : 0}`, Math.floor((time * (shaken ? 14 : 3)) * 2) % 10, (n) => {
     const c = canvas(9, 10);
     const px = painter(c);
     const spans = [[3, 5], [1, 7], [1, 7], [0, 8], [0, 8], [0, 8], [1, 7]];
@@ -605,19 +491,17 @@ const Sprites = (() => {
     px('#ffffff', 3, 5, 3);
     px(INK, 4, 5);
     px('#ffffff', 1, 6, 7);
-    const speed = shaken ? 14 : 3;
     for (let i = 0; i < (shaken ? 8 : 4); i++) {
-      px('#ffffff', 1 + ((i * 3) % 7), 1 + Math.floor((time * speed + i * 1.7) % 5));
+      px('#ffffff', 1 + ((i * 3) % 7), 1 + Math.floor((n / 2 + i * 1.7) % 5));
     }
     px(INK, 0, 7, 9, 3);
     px('#9a6238', 1, 8, 7);
     return c;
-  }
+  });
 
-  function disco(time) {
+  const disco = (time) => still('disco', Math.floor(time * 6) % 10, (f) => {
     const c = canvas(9, 11);
     const px = painter(c);
-    const f = Math.floor(time * 6);
     const tints = ['#ffffff', '#c3c9d8', '#f7a8ff', '#a8e8ff', '#8b91a6'];
     px(INK, 4, 9, 1, 2);
     for (let y = 0; y < 9; y++) {
@@ -628,28 +512,28 @@ const Sprites = (() => {
       }
     }
     return c;
-  }
+  });
 
-  function propeller(time) {
+  const propeller = (time) => still('prop', Math.floor(time * 18) % 4, (n) => {
     const c = canvas(13, 7);
     const g = c.getContext('2d');
     g.drawImage(capArt, 2, 1);
     const px = painter(c);
-    const w = [13, 9, 3, 9][Math.floor(time * 18) % 4];
+    const w = [13, 9, 3, 9][n];
     px(INK, 6 - (w - 1) / 2, 0, w, 1);
     px(blades[0], 6 - (w - 1) / 2, 0, (w - 1) / 2);
     px(blades[1], 7, 0, (w - 1) / 2);
     return c;
-  }
+  });
 
-  function luggage(bags) {
+  const luggage = (left) => still('bags', left, (bags) => {
     const c = canvas(14, bags ? 4 * bags + 1 : 1);
     const g = c.getContext('2d');
     for (let i = 0; i < bags; i++) g.drawImage(suitcases[i], i % 2, c.height - 5 - i * 4);
     return c;
-  }
+  });
 
-  function eyes(lookX, lookY) {
+  const eyes = (lookX, lookY) => still('eyes', `${lookX},${lookY}`, () => {
     const c = canvas(11, 6);
     const px = painter(c);
     for (const x of [0, 5]) {
@@ -659,7 +543,7 @@ const Sprites = (() => {
       px(INK, x + 2 + lookX, 2 + lookY, 2, 2);
     }
     return c;
-  }
+  });
 
   const plants = [0, 1].map((f) => {
     const c = canvas(11, 13);
@@ -688,10 +572,9 @@ const Sprites = (() => {
     'k....k....k', 'kk..kyk..kk', 'kyk.kyk.kyk', 'kyykyyykyyk', 'kyyyyyyyyyk', 'kyryybyyryk', 'koooooooook', 'kkkkkkkkkkk'
   );
 
-  function campfire(time) {
+  const campfire = (time) => still('fire', Math.floor(time * 9) % 3, (f) => {
     const c = canvas(13, 13);
     const px = painter(c);
-    const f = Math.floor(time * 9);
     const heights = [3, 6, 8, 5, 3];
     heights.forEach((h, i) => {
       const n = h + ((f * (i + 2) + i) % 3);
@@ -705,27 +588,25 @@ const Sprites = (() => {
     px('#f2dca8', 1, 10, 1, 1);
     px('#f2dca8', 11, 11, 1, 1);
     return c;
-  }
+  });
 
-  function crown(time) {
+  const crown = (time) => still('crown', Math.min(9, Math.floor(time * 8) % 16), (k) => {
     const c = canvas(11, 8);
     c.getContext('2d').drawImage(crownArt, 0, 0);
-    const k = Math.floor(time * 8) % 16;
     if (k < 9) painter(c)('#ffffff', 1 + k, 4, 1, 2);
     return c;
-  }
+  });
 
-  function cloud(time) {
+  const cloud = (time) => still('cloud', Math.round(Math.sin(time * 2)), (up) => {
     const c = canvas(17, 16);
-    c.getContext('2d').drawImage(cloudArt, 0, Math.round(Math.sin(time * 2)) + 1);
+    c.getContext('2d').drawImage(cloudArt, 0, up + 1);
     return c;
-  }
+  });
 
   // Anchored at the bottom centre like every topper, so the kite itself flies up and behind.
-  function kite(time) {
+  const kite = (time) => still('kite', Math.round(1 + Math.sin(time * 2.4) * 1.5) + 1, (y0) => {
     const c = canvas(45, 24);
     const px = painter(c);
-    const y0 = Math.round(1 + Math.sin(time * 2.4) * 1.5) + 1;
     const x0 = 2;
     for (let i = 0; i <= 14; i++) px('#8b91a6', Math.round(x0 + 6 + (i / 14) * 14), Math.round(y0 + 7 + (i / 14) ** 1.6 * (16 - y0)));
     for (let y = 0; y < 11; y++) {
@@ -736,7 +617,7 @@ const Sprites = (() => {
     }
     for (let i = 0; i < 3; i++) px(['#3f7fd6', '#4fc9a4', '#f48fb8'][i], x0 + 2 - (i % 2) * 2, y0 + 12 + i * 2, 3, 1);
     return c;
-  }
+  });
 
   // Tentacles curl over the roof. `time` drives the wiggle.
   function kraken(time) {
@@ -771,8 +652,10 @@ const Sprites = (() => {
   }
 
   const TOPPERS = {}; // more of them, from parts.js: id -> (moment) => canvas
+  // Thin things that got lost over a light window without the dark edge everything else has.
+  const FAINT = new Set(['halo', 'antlers', 'unicorn'].map((n) => `topper.${n}`));
   function topper(id, m) {
-    if (TOPPERS[id]) return TOPPERS[id](m);
+    if (TOPPERS[id]) return FAINT.has(id) ? edged(TOPPERS[id](m)) : TOPPERS[id](m);
     switch (id) {
       case 'topper.cone': return coneArt;
       case 'topper.duck': return duckArt;
@@ -1071,6 +954,11 @@ const Sprites = (() => {
   // ---------- pictures for the garage and for reveals ----------
   const ICON = { w: 52, h: 26 };
   const hornShapes = {
+    quack: rows('...kkkkk.....', '..kyyyyyk....', '.kyyyyyyyk...', '.kyykwyyykkkk', '.kyykkyyyoook', '.kyyyyyyoookk', '.kyyyyyykkkk.', '..kYyyyyyoook', '..kkYYYYkkkk.', '....kkkk.....'),
+    clown: rows('.kkkk......kkk', 'krrrrk....kyyk', 'krwrrdk.kkyyyk', 'krrrrdkkyyyhyk', 'krrrrdkkyyyYyk', 'krrrrdk.kkYYYk', 'kddddk....kYYk', '.kkkk......kkk'),
+    train: rows('.kkk.......kkkk', '.kSk..kkk..kbbk', '.kSk..kyk..kkkk', 'kkkkkkkkkkkbccb', 'kBBBBBBBBBkbccb', 'kbbbbbbbbbkbbbb', 'kbsbbbbbbbkbbbb', 'krrrrrrrrrrrrrr', 'kkSkkSkkkkkSkkk', '.kkk.kkk..kkk..'),
+    trombone: rows('...........kkk', '.........kkyYk', 'kkkkkkkkkyyhYk', 'kyhhhhhhhyyhYk', 'kykkkkkkkyyhYk', 'kyk.....kkkyYk', 'kykkkkkk..kkkk', 'kyyyyyyskk....', '.kkkkkkssk....', '......kkk.....'),
+    laser: rows('...kkk........', '..kvvvkkkkk.k.', '.kvvvvviiikrrr', 'kvwvvvvvvvkkr.', 'kvvvVVVkkk....', '.kkVVk.k......', '..kVVkk.......', '.kVVVk........', '.kkkkk........'),
     bell: rows('....kk....', '...kSSk...', '..kwsssk..', '.kwsssssk.', '.kwsssssk.', 'kssssssssk', 'kSSSSSSSSk', '.kkkkkkkk.', '....kk....'),
     cow: rows('..kkkk..', '..k..k..', '.kkkkkk.', '.knnnnk.', 'knynnnNk', 'knynnnNk', 'knnnnnNk', 'kkkkkkkk', '...kk...'),
     robot: rows('....rr....', '....kk....', '.kkkkkkkk.', '.kssssssk.', 'kkccssccsk', '.kccssccsk', '.kssssssk.', '.kskkkksk.', '.kkkkkkkk.'),
@@ -1091,10 +979,6 @@ const Sprites = (() => {
     g.fillRect(10, 1, 1, 6);
     return art;
   }
-  const HORN_COLORS = {
-    'horn.beep': '#c3c9d8', 'horn.quack': '#ffd23f', 'horn.clown': '#e8484f', 'horn.train': '#3f7fd6',
-    'horn.trombone': '#d9a566', 'horn.laser': '#8a63d2',
-  };
 
   // Without the empty space some moving parts keep around themselves.
   function trimmed(art) {
@@ -1121,8 +1005,20 @@ const Sprites = (() => {
         g.imageSmoothingEnabled = false;
         g.drawImage(img, Math.round((ICON.w - img.width * k) / 2), Math.round((ICON.h - img.height * k) / 2), img.width * k, img.height * k);
       };
-      const scatter = (arts) =>
-        [[5, 13], [14, 6], [23, 15], [32, 7], [42, 13]].forEach(([x, y], i) => g.drawImage(arts[i % arts.length], x, y));
+      // A few of what it leaves behind, as big as fits, with a dark edge if they don't bring one.
+      const scatter = (arts) => {
+        const big = Math.max(...arts.map((a) => Math.max(a.width, a.height)));
+        const k = big <= 4 ? 3 : big <= 10 ? 2 : 1;
+        const spots = k === 1 ? [[7, 17], [16, 9], [25, 18], [35, 10], [45, 17]] : big * k > 13 ? [[10, 16], [26, 10], [42, 16]] : [[8, 18], [20, 9], [32, 18], [44, 9]];
+        g.imageSmoothingEnabled = false;
+        spots.forEach(([x, y], i) => {
+          const art = arts[i % arts.length];
+          const { data } = art.getContext('2d').getImageData(0, 0, art.width, art.height);
+          const lined = data.some((v, p) => p % 4 === 0 && data[p + 3] > 200 && v + data[p + 1] + data[p + 2] < 130);
+          const img = lined ? art : edged(art);
+          g.drawImage(img, Math.round(x - (img.width * k) / 2), Math.round(y - (img.height * k) / 2), img.width * k, img.height * k);
+        });
+      };
       const slot = id.split('.')[0];
       if (slot === 'body') {
         const b = body(id);
@@ -1144,7 +1040,7 @@ const Sprites = (() => {
         place(art, 2);
       } else if (slot === 'horn') {
         const shape = hornShapes[id.split('.')[1]];
-        place(shape || trumpet(HORN_COLORS[id]), 2);
+        place(shape || trumpet('#c3c9d8'), 2);
       } else if (id === 'trail.none') {
         g.fillStyle = '#8b91a6';
         g.fillRect(20, 12, 12, 2);
@@ -1203,13 +1099,9 @@ const Sprites = (() => {
     'body.van': van,
     'body.sneaker': sneaker,
     'body.couch': couch,
-    'body.ufo': ufo,
-    'body.dragon': dragon,
     'body.midnight': () => hatch('#6a4fc4', '#472f94', '#a894ee', '#ffcf40'),
     'body.bathtub': bathtub,
     'body.cart': cart,
-    'body.box': box,
-    'body.banana': banana,
   };
   const body = (id) => remember(`b${id}`, BODIES[id]);
   // Every wheel gets the dark edge the cars have, tinted with its own colour. These are light, air, legs, or too thin to spare it.

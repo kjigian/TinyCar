@@ -172,7 +172,8 @@ const Styles = (() => {
     const c = Sprites.canvas(W, H);
     const q = c.getContext('2d', { willReadFrequently: true });
     q.setTransform(R, 0, 0, R, -x0 * R, -y0 * R);
-    q.fill(path);
+    if (typeof path === 'function') path(q); // or something that draws the shape
+    else q.fill(path);
     const img = q.getImageData(0, 0, W, H);
     const px = img.data;
     const mask = new Float32Array(W * H);
@@ -1694,6 +1695,6 @@ const Styles = (() => {
     return false;
   }
 
-  const api = { wheelhouse, BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
+  const api = { wheelhouse, BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, sculpt, blurred, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
   return api;
 })();

@@ -7,7 +7,7 @@ const More = (() => {
   const { ART } = Parts;
   const tint = (c) => PAL[c] || c; // a palette letter, or any colour
 
-  // The brushes: r rectangle, e ellipse, s one [left, right] per row, d the same dot in many places, a another picture.
+  // The brushes: r rectangle, e ellipse, p any shape by its corners, s one [left, right] per row, d the same dot in many places, a another picture.
   const brushes = (px, c) => {
     const r = (color, x, y, w = 1, h = 1) => px(tint(color), x, y, w, h);
     return {
@@ -17,6 +17,23 @@ const More = (() => {
           const half = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / (ry + 0.5)) ** 2));
           const l = Math.round(cx - half);
           r(color, l, y, Math.round(cx + half) - l + 1);
+        }
+      },
+      p(color, ...pts) {
+        const ys = pts.map((q) => q[1]);
+        for (let y = Math.floor(Math.min(...ys)); y <= Math.max(...ys); y++) {
+          const cuts = [];
+          pts.forEach(([x1, y1], i) => {
+            const [x2, y2] = pts[(i + 1) % pts.length];
+            if (y1 <= y + 0.5 === y2 <= y + 0.5) return;
+            cuts.push(x1 + ((y + 0.5 - y1) / (y2 - y1)) * (x2 - x1));
+          });
+          cuts.sort((q, w) => q - w);
+          for (let i = 0; i < cuts.length; i += 2) {
+            const l = Math.round(cuts[i]);
+            const n = Math.round(cuts[i + 1]) - l;
+            if (n > 0) r(color, l, y, n);
+          }
         }
       },
       s: (color, y0, ...spans) => spans.forEach(([l, t], i) => r(color, l, y0 + i, t - l + 1)),
@@ -36,7 +53,7 @@ const More = (() => {
 
   // spots: f frog, t topper, n nose, p pipe, x axles, win a window for the frog, arch wheel arches, low how far it's dropped over its wheels.
   function body(id, w, h, base, detail, spots, habit) {
-    const { f, t = [f[0] + 3, f[1]], n = [w - 8, h >> 1], p = [2, h - 4], x = [9, w - 10], win, arch, low = 0, color, over, behind, stack } = spots;
+    const { f, t = [f[0] + 3, f[1]], n = [w - 8, h >> 1], p = [2, h - 4], x = [9, w - 10], win, arch, low = 0, color, over, behind, stack, also } = spots;
     BODIES[`body.${id}`] = () => {
       const b = make(w, h, (px, c) => base(brushes(px, c)), (px, c) => {
         if (detail) detail(brushes(px, c));
@@ -46,6 +63,7 @@ const More = (() => {
       if (behind) b.behind = behind; // and behind the driver
       if (stack) b.stack = stack; // where the everyday pipe goes, if that isn't where the others do
       b.low = low;
+      Object.assign(b, also); // anything only this one has
       return win ? windowed(b, ...win.slice(0, 4), tint(win[4] || 'c')) : b;
     };
     if (habit) Parts.body[`body.${id}`] = habit;

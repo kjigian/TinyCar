@@ -104,7 +104,7 @@
           v.place(pose, sx, Math.min(v.H - 40, 48) + Math.sin(t * 6) * 3);
           const mouthY = v.tall / 2 + pose.dy + 4;
           for (let i = 0; i < 9; i++) {
-            v.bit(sx + 46, mouthY, { vx: 860 + Math.random() * 260, vy: -300 - Math.random() * 170, size: 3, grow: 7, life: 0.3 + Math.random() * 0.2, color: any(FIRE), front: true });
+            v.bit(sx + 52, mouthY, { vx: 860 + Math.random() * 260, vy: -300 - Math.random() * 170, size: 3, grow: 7, life: 0.3 + Math.random() * 0.2, color: any(FIRE), front: true });
           }
         } else if (t < 4.6) {
           pose.hidden = true;
@@ -519,7 +519,7 @@
       if (Math.random() > dt * (2 + car.speed * 14)) return;
       const { S } = car.world;
       const hot = Math.random() < 0.3 + car.speed * 0.6;
-      car.world.emit({ x: car.x + 48 * S, y: car.y + car.h - 9 * S, vx: car.v + 40, vy: 24, size: 1, grow: hot ? 1 : 3, life: 0.7, alpha: 0.85, color: hot ? any(FIRE) : '#b9b7c9', front: true });
+      car.world.emit({ x: car.x + car.body.mouth[0] * S, y: car.y + car.h - car.body.mouth[1] * S, vx: car.v + 40, vy: 24, size: 1, grow: hot ? 1 : 3, life: 0.7, alpha: 0.85, color: hot ? any(FIRE) : '#b9b7c9', front: true });
     },
     // The wheels burn, and so does the road behind them.
     'wheels.phoenix'(car, dt) {

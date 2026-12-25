@@ -160,6 +160,8 @@ every friend's computer.
 | `renderer/post.js` | Mail from friends, floating down in an envelope |
 | `renderer/thief.js` | Hat thief: who has whose hat, and hats in flight |
 | `renderer/fit.js` | Works out where each roof item goes on each car: hats on heads, roof racks for big things |
+| `renderer/match.js` | Makes pixel parts out of clay, stone, glass, ink or comic print when the car is made of that |
+| `renderer/repaint.js` | Second drafts of nine of the first cars |
 | `renderer/drivers.js` | The other drivers: pixel faces, and shapes each art style draws its own way |
 | `shared/more.js` | Names, rarities and notes for those |
 | `renderer/styles.js`, `renderer/stylemoves.js` | The five smooth art styles, their first ten bodies and their moves |

@@ -8,7 +8,7 @@ const Fit = (() => {
   const { painter, remember } = Sprites.tools;
   const list = (names) => new Set(names.split(' ').map((n) => `topper.${n}`));
   const WORN = list('party tophat bow cowboy propeller crown beanie chef hardhat papercrown nightcap wizard pirate viking antlers bunny unicorn herohair rivalhair pompadour princesscut buns headband foxmask catears onimask finalform fluffyhat halo sweatdrop angermark brain mistletoe');
-  const HOVERS = list('halo sweatdrop angermark brain cloud saucer ghost drone oracle sidekick sun twister claw disco moon paperplane eyes');
+  const HOVERS = list('halo sweatdrop angermark brain cloud saucer ghost drone oracle sidekick sun twister claw disco moon paperplane eyes manga comic aero');
   const HEAD = 8; // how wide a driver's head is
 
   // For each column of a car: how far down its top edge is. 99 where there's no car.
@@ -73,14 +73,24 @@ const Fit = (() => {
     return shapes.get(id);
   }
 
+  // The smooth roof items, drawn small, so they're measured like the rest.
+  const outlineOf = (kit) => remember(`outline${Object.values(Styles.KITS).indexOf(kit)}`, () => {
+    const c = canvas(41, Math.ceil(kit.tall) + 1);
+    const g = c.getContext('2d');
+    g.translate(20.5, c.height);
+    kit.topper(g, { time: 0.4, speed: 0, look: 1, mood: 'ok' }, 1);
+    return c;
+  });
+
   // Where this item goes on this car: the column its middle is on and the row it stands on.
   function place(world, body, bodyId, id, art) {
     const line = edge(world, bodyId);
     const { tops, first, last } = line;
     const head = headOf(body, line);
     let [x, y] = body.top;
-    const down = (col) => (col >= first && col <= last ? tops[col] : 99);
     const onHead = head && Math.abs(x - head.x - HEAD / 2) <= 3;
+    const skull = (col) => (onHead && col >= head.x && col < head.x + HEAD ? head.y : 99); // it's in the way too
+    const down = (col) => Math.min(skull(col), col >= first && col <= last ? tops[col] : 99);
     if (WORN.has(id) || (HOVERS.has(id) && onHead)) {
       if (head) return { x: head.x + HEAD / 2, y: head.y, rack: null };
       // Hats are hollow, so on something pointy they come down over the point.
@@ -94,8 +104,10 @@ const Fit = (() => {
     const { all, feet, sunk } = shapeOf(id, art);
     const wide = feet[1] - feet[0] + 1;
     let over = false; // up on a rack above the driver
-    if (onHead) over = wide > 11;
-    else if (head) {
+    if (onHead) {
+      over = wide > 11;
+      y = Math.min(y, head.y);
+    } else if (head) {
       // Beside the driver, not across its face.
       const [l, r] = [head.x - 1, head.x + HEAD];
       if (x + all[1] > l && x + all[0] < r) {
@@ -111,7 +123,7 @@ const Fit = (() => {
     x = flat.x;
     y = flat.y + sunk;
     const hangs = (col) => down(col) - flat.y > 3;
-    if (wide >= 9 && (hangs(x + feet[0]) || hangs(x + feet[1]))) return racked(x, flat.y, false);
+    if (wide >= 9 && !onHead && (hangs(x + feet[0]) || hangs(x + feet[1]))) return racked(x, flat.y, false);
     return { x, y, rack: null };
 
     // Down until something under it touches the car.
@@ -192,5 +204,5 @@ const Fit = (() => {
     });
   }
 
-  return { place, lights, edge, headOf, WORN, HOVERS };
+  return { place, outlineOf, lights, edge, headOf, WORN, HOVERS };
 })();
