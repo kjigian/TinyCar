@@ -86,6 +86,7 @@ module.exports = {
   fullscreenAppRunning,
   hidesCar,
   monitorOf,
+  front: () => { const koffi = require('koffi'); const u = koffi.load('user32.dll'); const f = (module.exports.f = module.exports.f || { w: u.func('intptr_t __stdcall GetForegroundWindow()'), c: u.func('int __stdcall GetClassNameA(intptr_t w, _Out_ uint8_t *b, int n)') }); const b = Buffer.alloc(100); const n = f.c(f.w(), b, 100); return b.toString('latin1', 0, n); },
   told: () => (readUserState ? [readUserState(), screenOf(frontWindow())] : null), // for the self-check's report
   status: () => (readLastInput ? 'native' : 'fallback'),
   seen: () => seen,

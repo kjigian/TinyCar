@@ -40,10 +40,10 @@ $app = Start-Process -FilePath (Resolve-Path node_modules/electron/dist/electron
 $null = $app.Handle
 $clock = [Diagnostics.Stopwatch]::StartNew()
 while (-not (Test-Path "$report.car") -and $clock.Elapsed.TotalSeconds -lt 40) { Start-Sleep -Milliseconds 100 }
-Start-Sleep -Seconds 6
+$began = [Diagnostics.Stopwatch]::StartNew(); Start-Sleep -Seconds 6
 function Lift($what) {
   $one = Car; Start-Sleep -Seconds 1; $two = Car; Start-Sleep -Seconds 1; $three = Car
-  Write-Host "LIFT   car at x $($one[0]), $($two[0]), $($three[0]) a second apart"
+  Write-Host "LIFT $([int]$began.Elapsed.TotalSeconds)s  car at x $($one[0]), $($two[0]), $($three[0]) a second apart"
   $clock = [Diagnostics.Stopwatch]::StartNew()
   do { Start-Sleep -Milliseconds 100; $car = Car } while (($car[0] -lt 80 -or $car[0] -gt $screenWidth - 250) -and $clock.Elapsed.TotalSeconds -lt 60)
   1..14 | ForEach-Object { $car = Car; $null = [Win.Input]::SetCursorPos($car[0], $car[1]); Start-Sleep -Milliseconds 60 }
@@ -89,4 +89,5 @@ $null = [Win.Input]::SetCursorPos(300, 200); [Win.Input]::mouse_event(2, 0, 0, 0
 Lift 'after clicking the desktop'
 Set-Content "$report.finished" 'yes'
 $null = $app.WaitForExit(20000); if (-not $app.HasExited) { $app.Kill() }
+Get-Content "$report.log"
 Get-Content $report

@@ -717,7 +717,7 @@ app.on('session-created', (s) => {
   if (process.platform !== 'darwin') s.setSpellCheckerLanguages([]);
 });
 // Lets two computers on the same home network find each other directly.
-app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();

@@ -185,7 +185,8 @@ async function run({ strip, sky, garage, talk, menu, input, taps }) {
 
 // With --smoke-drag it only reports how high the car gets while tests/windows.ps1 moves the real mouse, which it does
 // with Windows set to a bigger scale, like most laptops.
-async function drags({ strip, sky, menu }) {
+async function drags({ strip, sky, menu, input }) {
+  let old = ''; const t0 = Date.now();
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const { workArea, scaleFactor } = screen.getPrimaryDisplay();
   const facts = { scaleFactor, lifts: [], menu: false, landed: null };
@@ -196,6 +197,7 @@ async function drags({ strip, sky, menu }) {
     const car = await strip().webContents.executeJavaScript('tinyCar()');
     const at = screen.dipToScreenPoint ? screen.dipToScreenPoint({ x: Math.round(b.x + car.x), y: Math.round(b.y + car.y) }) : { x: b.x + car.x, y: b.y + car.y };
     fs.writeFileSync(`${report}.car`, `${Math.round(at.x)} ${Math.round(at.y)} ${workArea.y}`);
+    const line = JSON.stringify([input.told(), input.front(), strip().isVisible(), input.fullscreenAppRunning(input.monitorOf(strip()))]); if (line !== old) { old = line; fs.appendFileSync(`${report}.log`, `LIFT-LOG ${((Date.now() - t0) / 1000).toFixed(1)}s ${line}\n`); }
     if (menu.window()) facts.menu = true;
     top = Math.max(top, car.up / workArea.height);
     if (car.up < 1 && !car.sky && top > 0) {
