@@ -271,7 +271,7 @@ function createStrip() {
     ...OVERLAY,
     ...stripBounds(),
     title: 'Tiny Car',
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: false, spellcheck: false },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), backgroundThrottling: process.env.FIX === 'never', spellcheck: false },
   });
   lockDown(win);
   // The one window the strip may open. It's empty, and the strip draws in it.
@@ -301,8 +301,16 @@ function createStrip() {
 function applyVisibility() {
   if (!win) return;
   const show = !save.paused && !hiddenByFullscreen;
-  if (show && !win.isVisible()) win.showInactive();
-  if (!show && win.isVisible()) win.hide();
+  const { FIX } = process.env;
+  if (show && !win.isVisible()) {
+    win.showInactive();
+    if (FIX === 'toggle') win.webContents.setBackgroundThrottling(false);
+    if (FIX === 'nudge') { win.webContents.setBackgroundThrottling(true); win.webContents.setBackgroundThrottling(false); }
+  }
+  if (!show && win.isVisible()) {
+    if (FIX === 'toggle') win.webContents.setBackgroundThrottling(true);
+    win.hide();
+  }
   if (!show && sky) sky.hide();
   win.webContents.send('running', show);
 }

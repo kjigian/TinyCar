@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [new]
+        code: [plain, never, toggle, nudge]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,4 +24,6 @@ jobs:
       - run: node node_modules/electron/install.js
       - name: Drag
         shell: pwsh
+        env:
+          FIX: ${{ matrix.code }}
         run: ./tests/drag.ps1
