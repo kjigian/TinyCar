@@ -292,6 +292,53 @@
         for (const [x, d] of [[3.4, -1], [22.6, 1]]) for (const r of [1.4, 3]) ink(c, P(`M${x + d * r * 0.6} ${7 - r}Q${x + d * r * 1.3} 7 ${x + d * r * 0.6} ${7 + r}`), 0.6, '#ffd45a');
       },
     },
+
+    paper: {
+      tall: 16,
+      topper(g, s, k) {
+        // A pinwheel on a stick: four corners folded to the middle.
+        const { fold } = Styles.paper;
+        ink(g, P('M0 0V-9'), 1.3, 'rgba(54, 30, 44, 0.7)');
+        ink(g, P('M0 0V-9'), 0.8, '#d8a868');
+        at(g, 0, -9.4, () => {
+          g.rotate(Sprites.pace(s, 1.6, 15));
+          g.translate(-7, -7);
+          lay(g, baked('kit.pinwheel.sails', 14, 14, k, (c) => {
+            c.translate(7, 7);
+            ['#d6202f', '#f2b91f', '#2f8fd8', '#4fae4a'].forEach((color, i) => {
+              c.save();
+              c.rotate((i / 4) * TAU);
+              fold(c, [[[[0, 0], [0, -6.4], [4.4, -4.4]], color, 1.1, { pat: ['waves', 'dots', 'leaves', 'checks'][i], lift: 0.4 }], [[[0, 0], [4.4, -4.4], [3.4, -1.2]], color, 0.72]], k, 0.7);
+              c.restore();
+            });
+            fill(c, oval(0, 0, 1.1), '#2a1a22');
+            fill(c, oval(0, 0, 0.7), '#ffe58a');
+          }));
+        });
+      },
+      trail: {
+        gap: 8, life: 2, high: 5,
+        drop: (k, n) => baked(`kit.lucky.${n % 6}`, 6, 6, k, (c) => {
+          const { fold } = Styles.paper;
+          c.translate(3, 3);
+          c.rotate(n * 1.1);
+          const color = ['#ff8ab0', '#ffd45a', '#6fc4f0', '#9be07a', '#c8a0f0', '#ff9a5a'][n % 6];
+          const spot = (i, r) => [Math.cos((i / 10) * TAU - Math.PI / 2) * r, Math.sin((i / 10) * TAU - Math.PI / 2) * r];
+          fold(c, Array.from({ length: 5 }, (_, i) => [[[[0, 0], spot(i * 2 - 1, 1.5), spot(i * 2, 2.6)], color, 1.12], [[[0, 0], spot(i * 2, 2.6), spot(i * 2 + 1, 1.5)], color, 0.82]]).flat(), k, 0.6);
+        }),
+      },
+      horn(c) {
+        // The popper, mid-pop.
+        const { fold } = Styles.paper;
+        fold(c, [
+          [[[2, 13], [13, 2], [14, 11]], '#f2ecdf', 0.8, { pat: 'news', turn: 0.6, lift: 0.5 }],
+          [[[2, 13], [14, 11], [19, 16.4]], '#f2ecdf', 1.04, { pat: 'news', turn: 0.1 }],
+          [[[13, 2], [20, 8.4], [14, 11]], '#d8452f', 1.04, { pat: 'waves' }],
+          [[[14, 11], [20, 8.4], [19, 16.4]], '#d8452f', 0.8, { pat: 'waves' }],
+        ], 6);
+        for (const d of ['M21.4 5.6L25 3.4', 'M22.4 9.6L26 10', 'M21.4 13.6L24.6 15.6', 'M18.4 3.6L20 1']) { ink(c, P(d), 1.5, 'rgba(54, 30, 44, 0.7)'); ink(c, P(d), 0.8, '#ffb52e'); }
+      },
+    },
   };
 
   const styleOf = (id) => (id && !id.startsWith('body.') && Items.ITEMS[id] ? Items.ITEMS[id].style : null);
@@ -331,7 +378,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

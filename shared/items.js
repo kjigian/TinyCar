@@ -63,6 +63,7 @@
     { id: 'marble', name: 'Marble', bodies: ['roadster', 'bust', 'fountain', 'pegasus', 'column', 'swan', 'sphinx', 'orrery'] },
     { id: 'aero', name: 'Glossy 2000s', bodies: ['pod', 'fishbowl', 'chat', 'player', 'button', 'phone', 'butterfly', 'computer'] },
     { id: 'leaded', name: 'Stained Glass', bodies: ['rosewindow', 'peacock', 'cathedral', 'glasscarousel', 'lamp', 'glassturtle', 'sailboat', 'koi'] },
+    { id: 'paper', name: 'Origami', bodies: ['papercrane', 'paperfox', 'paperdragon', 'popup', 'paperboat', 'paperplane', 'fortuneteller', 'paperfrog'] },
   ];
   const styleOf = (id) => {
     const [slot, name] = id.split('.');
@@ -94,6 +95,7 @@
     ['body.noir', 'Comic Gumshoe', 'uncommon', 'Vintage comic book. It was a dark and stormy desktop.'],
     ['body.column', 'Fallen Column', 'uncommon', 'Marble. Some assembly required.'],
     ['body.button', 'Gel Button', 'uncommon', 'Glossy 2000s. Go on, press it.'],
+    ['body.paperboat', 'Paper Boat', 'uncommon', "Origami. Yesterday's news, still afloat."],
     ['body.lamp', 'Parlor Lamp', 'uncommon', 'Stained glass. The bulb has a driving licence.'],
     ['body.ambulance', 'Ambulance', 'uncommon', 'In a hurry on your behalf.'],
     ['body.firetruck', 'Fire Truck', 'uncommon', 'The ladder is just for looking taller.'],
@@ -118,6 +120,9 @@
     ['body.wagon', 'Comic Stagecoach', 'rare', 'Vintage comic book. Rides at high noon and most other times.'],
     ['body.swan', 'Marble Swan', 'rare', 'Marble. Graceful on top, wheels underneath.'],
     ['body.phone', 'Flip Phone', 'rare', 'Glossy 2000s. Closing it on someone never felt so good.'],
+    ['body.paperplane', 'Paper Plane', 'rare', 'Origami. Somebody got an A+ and threw it.'],
+    ['body.fortuneteller', 'Fortune Teller', 'rare', 'Origami. Pick a color. Pick a number. You will honk.'],
+    ['body.paperfrog', 'Paper Frog', 'rare', 'Origami. A frog, driving a frog. Press here to jump.'],
     ['body.glassturtle', 'Glass Turtle', 'rare', 'Stained glass. Slow, steady, please do not drop.'],
     ['body.sailboat', 'Glass Sailboat', 'rare', 'Stained glass. Runs on sunsets.'],
     ['body.koi', 'Glass Koi', 'rare', 'Stained glass. Every scale was cut by hand. Ask it about it.'],
@@ -137,6 +142,8 @@
     ['body.crypt', 'Comic Hearse', 'epic', 'Vintage comic book. The passenger is a light sleeper.'],
     ['body.sphinx', 'Marble Sphinx', 'epic', 'Marble. Has one riddle and tells it constantly.'],
     ['body.butterfly', 'Glass Butterfly', 'epic', "Glossy 2000s. Straight out of somebody's wallpaper."],
+    ['body.papercrane', 'Paper Crane', 'epic', 'Origami. One down, nine hundred and ninety-nine to go.'],
+    ['body.paperfox', 'Paper Fox', 'epic', 'Origami. Has nine tails and at least as many shapes.'],
     ['body.rosewindow', 'Rose Window', 'epic', 'Stained glass. Best parked facing the sun.'],
     ['body.peacock', 'Glass Peacock', 'epic', 'Stained glass. Knows exactly how it looks.'],
     ['body.ufo', 'Flying Saucer', 'epic', 'Floats just above its own wheels.'],
@@ -150,6 +157,8 @@
     ['body.timemachine', 'Time Machine', 'legendary', 'Vintage comic book. Arrived yesterday.'],
     ['body.orrery', 'Marble Planetarium', 'legendary', 'Marble. The universe, with one frog at the top.'],
     ['body.computer', 'Home Computer', 'legendary', 'Glossy 2000s. You are the 1,000,000th visitor!'],
+    ['body.paperdragon', 'Paper Dragon', 'legendary', 'Origami. Breathes fire. Is paper. Has not thought this through.'],
+    ['body.popup', 'Pop-Up Castle', 'legendary', 'Origami. Every page turn is a renovation.'],
     ['body.cathedral', 'Rolling Cathedral', 'legendary', 'Stained glass. Took two hundred years. Does zero to sixty in one hundred.'],
     ['body.glasscarousel', 'Glass Carousel', 'legendary', 'Stained glass. Five horsepower, exactly.'],
     ['body.dragon', 'Dragon', 'legendary', 'Wings, horns and a very small rider.'],
@@ -186,6 +195,7 @@
     ['wheels.comic', 'Four-Color Wheels', 'common', 'The yellow is slightly to the left.'],
     ['wheels.marble', 'Marble Wheels', 'common', 'Heavy. Historically accurate.'],
     ['wheels.aero', 'Gel Wheels', 'common', 'You will want to press them.'],
+    ['wheels.paper', 'Rosettes', 'common', 'First prize, twice.'],
     ['wheels.leaded', 'Rose Wheels', 'common', 'Somewhere, a chapel is missing two windows.'],
     ['wheels.planets', 'Tiny Planets', 'epic', 'Each one has its own ring.'],
 
@@ -227,6 +237,7 @@
     ['topper.comic', 'Thought Bubble', 'uncommon', "What's on the frog's mind. Mostly flies."],
     ['topper.marble', 'Eternal Flame', 'uncommon', 'Has never gone out. Has set off alarms.'],
     ['topper.aero', 'Loading Ring', 'uncommon', 'Nearly there.'],
+    ['topper.paper', 'Paper Pinwheel', 'uncommon', 'Spins faster than it needs to.'],
     ['topper.leaded', 'Suncatcher', 'uncommon', 'Has caught several so far.'],
     ['topper.flag', 'Travel Pennant', 'souvenir', 'Brought home from a visit.'],
     ['topper.globe', 'Snow Globe', 'souvenir', 'Snows when shaken. Brought home from a visit.'],
@@ -256,6 +267,7 @@
     ['exhaust.comic', 'Comic Clouds', 'common', 'Smoke with a proper outline.'],
     ['exhaust.marble', 'Marble Dust', 'common', 'From the sculptor, still working on it.'],
     ['exhaust.aero', 'Glass Bubbles', 'common', 'So clean you can see yourself.'],
+    ['exhaust.paper', 'Paper Darts', 'common', 'Thrown by someone in the back row.'],
     ['exhaust.leaded', 'Colored Shards', 'common', 'Mind your feet.'],
     ['exhaust.blackhole', 'Black Hole', 'legendary', 'Pulls everything in, politeness included.'],
 
@@ -287,6 +299,7 @@
     ['horn.comic', 'Kapow', 'common', 'An onomatopoeia with a licence.'],
     ['horn.marble', 'Golden Lyre', 'common', 'Honks in the key of antiquity.'],
     ['horn.aero', 'Startup Chime', 'common', 'Everything is about to be fine.'],
+    ['horn.paper', 'Paper Popper', 'common', 'One sheet of newspaper. Unreasonably loud.'],
     ['horn.leaded', 'Bell Tower', 'common', 'It is always o\'clock.'],
     ['horn.choir', 'Heavenly Choir', 'epic', 'Every honk is a blessing.'],
 
@@ -315,6 +328,7 @@
     ['trail.comic', 'Ben-Day Dots', 'uncommon', 'Leaves the printing behind.'],
     ['trail.marble', 'Gold Leaf', 'uncommon', 'Real gold. Almost.'],
     ['trail.aero', 'Fresh Grass', 'uncommon', 'Greener on this side.'],
+    ['trail.paper', 'Lucky Stars', 'uncommon', 'Each one is folded with a wish inside. Mostly for snacks.'],
     ['trail.leaded', 'Colored Light', 'uncommon', 'The road looks better with you on it.'],
     ['trail.petals', 'Petals', 'souvenir', 'Brought home from a visit.'],
     ['trail.fireflies', 'Fireflies', 'souvenir', 'Followed you home from a visit.'],

@@ -143,8 +143,16 @@ const Drivers = (() => {
       g.fill(p);
       ink(g, p, 0.5, '#23222c');
     },
+    paper(g, p, [x, y, w, h], c) { // folded: one side of the crease in the light, one not
+      const fold = g.createLinearGradient(x, y, x + w, y + h * 0.3);
+      for (const [at, k] of [[0, lighter(c, 0.25)], [0.5, c], [0.5, darker(c, 0.2)], [1, darker(c, 0.3)]]) fold.addColorStop(at, k);
+      ink(g, p, 0.6, 'rgba(54, 30, 44, 0.62)');
+      g.fillStyle = fold;
+      g.fill(p);
+      ink(g, p, 0.2, 'rgba(255, 255, 255, 0.55)');
+    },
   };
-  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c' };
+  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22' };
 
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];

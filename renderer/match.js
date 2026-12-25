@@ -267,6 +267,36 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    paper(g, s) {
+      // Each colour is its own sheet, creased into triangles that catch the light differently.
+      only(g, s, (q) => {
+        const { width: W, height: H } = s.flat;
+        const t = Sprites.canvas(W, H);
+        const img = t.getContext('2d').createImageData(W, H);
+        const shape = s.mask.getContext('2d').getImageData(0, 0, W, H).data;
+        const deep = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => shape[i * 4 + 3] / 255), W, H, M * 0.5);
+        const cell = Math.min(5, Math.max(2.6, Math.min(s.w, s.h) * 0.36)) * M;
+        const skew = 0.5774;
+        for (let i = 0; i < W * H; i++) {
+          const [x, y] = [i % W, Math.floor(i / W)];
+          // Which triangle, and how far from its nearest edge.
+          const v = y / (cell * 0.866);
+          const u = (x - y * skew) / cell;
+          const [iu, iv] = [Math.floor(u), Math.floor(v)];
+          const [fu, fv] = [u - iu, v - iv];
+          const upper = fu + fv > 1;
+          const near = Math.min(fu, fv, 1 - fu, 1 - fv, Math.abs(fu + fv - 1) * 0.7) * cell;
+          const tone = 0.84 + hash(iu * 2 + (upper ? 1 : 0), iv + 3) * 0.3 + (upper ? 0.05 : -0.05);
+          const crease = clamp01(1.1 - near) * 26;
+          const cut = clamp01((0.66 - s.best[i]) * 5) * 0.34 + clamp01((0.78 - deep[i]) * 5) * 0.5; // edges of sheets, and the rim
+          const fibre = (noise(x * 0.9, y * 0.22) - 0.5) * 13;
+          for (let n = 0; n < 3; n++) img.data[i * 4 + n] = mix((mix(s.rgb[i * 3 + n], 250, 0.06) + 10) * tone + crease + fibre, [54, 30, 44][n], cut);
+          img.data[i * 4 + 3] = 255;
+        }
+        t.getContext('2d').putImageData(img, 0, 0);
+        put(q, s, t);
+      });
+    },
     manga(g, s) {
       sticker(g, s, 0.75);
       only(g, s, (q) => {
@@ -328,7 +358,7 @@ const Match = (() => {
       }
       const old = last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted && style !== 'leaded'; // lead is thinner than a pixel, so it's added later
+      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper'; // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);
