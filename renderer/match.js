@@ -103,7 +103,7 @@ const Match = (() => {
     flat.getContext('2d').putImageData(a, 0, 0);
     mask.getContext('2d').putImageData(b, 0, 0);
     const spot = (x, y) => Math.min(H - 1, Math.max(0, Math.round((y + PAD) * M))) * W + Math.min(W - 1, Math.max(0, Math.round((x + PAD) * M)));
-    return { w: img.width, h: img.height, flat, mask, rgb, solid, best, spot };
+    return { w: img.width, h: img.height, flat, mask, rgb, solid, best, spot, shape: (i) => b.data[i * 4 + 3] / 255 };
   }
 
   // The radius of a round thing, or 0 if it isn't one.
@@ -297,6 +297,33 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    retro(g, s) {
+      // The picture as a texture on a thin slab, seen from the same angle as the car.
+      const { width: W, height: H } = s.flat;
+      const n = Math.max(1, Math.round(g.getTransform().a / 2.2)) / g.getTransform().a; // one fat pixel
+      const deep = Math.min(4, Math.max(1.6, Math.min(s.w, s.h) * 0.3));
+      const [w, h] = [Math.ceil((s.w + PAD * 2) / n), Math.ceil((s.h + PAD * 2) / n)];
+      const low = (dim, dither) => {
+        const c = Sprites.canvas(w, h);
+        const img = c.getContext('2d').createImageData(w, h);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const i = s.spot((x + 0.5) * n - PAD, (y + 0.5) * n - PAD);
+          if (s.solid[i] < 0.35 || s.shape(i) < 0.5) continue;
+          const d = dither ? ([0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5][(y & 3) * 4 + (x & 3)] / 16 - 0.5) * 24 : 0;
+          const lit = dim * (dither ? 1.1 - (y / h) * 0.22 : 1);
+          for (let q = 0; q < 3; q++) img.data[(y * w + x) * 4 + q] = Math.round((s.rgb[i * 3 + q] * lit + (dither ? 8 : 4) + d) / 17) * 17;
+          img.data[(y * w + x) * 4 + 3] = 255;
+        }
+        c.getContext('2d').putImageData(img, 0, 0);
+        return c;
+      };
+      const [side, front] = [low(0.52, false), low(1, true)];
+      g.imageSmoothingEnabled = false;
+      const steps = Math.ceil(deep / n);
+      for (let i = steps; i > 0; i--) g.drawImage(side, Math.round(i * 0.46) * n - PAD, -Math.round(i * 0.24) * n - PAD, w * n, h * n);
+      g.drawImage(front, -PAD, -PAD, w * n, h * n);
+      g.imageSmoothingEnabled = true;
+    },
     manga(g, s) {
       sticker(g, s, 0.75);
       only(g, s, (q) => {
@@ -358,7 +385,7 @@ const Match = (() => {
       }
       const old = last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper'; // their edges are thinner than a pixel, so they're added later
+      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro'; // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);

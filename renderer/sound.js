@@ -137,6 +137,11 @@ const Sound = (() => {
       note(0.1, 0.16, 420, 70, { ...o, type: 'sawtooth', vol: 0.1 });
       note(0.13, 0.12, 1500, 500, { ...o, type: 'square', vol: 0.02 });
     },
+    'horn.retro': (o) => { // down, down, confirm
+      [[0, 660], [0.11, 660]].forEach(([t, f]) => note(t, 0.06, f, f, { ...o, type: 'square', vol: 0.04 }));
+      [[0.24, 880], [0.3, 1175], [0.36, 1760]].forEach(([t, f]) => note(t, 0.14, f, f, { ...o, type: 'square', vol: 0.04 }));
+      note(0.36, 0.5, 1760, 1755, { ...o, type: 'triangle', vol: 0.03 });
+    },
     'horn.choir': (o) => {
       for (const f of [262, 330, 392, 523, 659]) note(0, 1.8, f, f * 1.003, { ...o, type: 'triangle', vol: 0.03 });
     },
@@ -366,7 +371,7 @@ const Sound = (() => {
     'horn.cow': 'MOO', 'horn.bell': 'RING RING!', 'horn.robot': 'BEEP BOOP', 'horn.whale': 'WOOOOO', 'horn.choir': 'AAAAH', 'horn.giant': 'BWAAAAMP',
     'horn.cat': 'MEOW', 'horn.dog': 'WOOF WOOF', 'horn.sheep': 'BAAAA', 'horn.doorbell': 'DING DONG', 'horn.phone': 'RING RING', 'horn.whistle': 'TWEEET!', 'horn.spring': 'BOING!',
     'horn.ribbit': 'RIBBIT', 'horn.cuckoo': 'CUCKOO', 'horn.rooster': 'COCK A DOODLE DOO', 'horn.arcade': 'LEVEL UP!', 'horn.opera': 'LAAAAAA',
-    'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA', 'horn.leaded': 'BONG BONG', 'horn.paper': 'POP!',
+    'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA', 'horn.leaded': 'BONG BONG', 'horn.paper': 'POP!', 'horn.retro': 'BIP BIP BWEE!',
   };
 
   function play(make, volume = 1) {

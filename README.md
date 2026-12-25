@@ -29,15 +29,15 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Every car has a history:** its own miles, race wins, best Frog Hop, stolen hats and road trips, and 8 badges to earn.
   Friends see its miles and badges when they point at it
 - **Trying things on:** in the garage, one click selects a part. Double-click it, or press **Put it on**, to wear it
-- **Garage:** 704 parts to find, 23 combos, 7 sets, and 3 spares trade for a part you don't have, up to rare
+- **Garage:** 717 parts to find, 23 combos, 8 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 54.7% | 274 |
-| Uncommon | 29.8% | 212 |
-| Rare | 11.9% | 141 |
-| Epic | 3% | 42 |
-| Legendary | 0.6% | 30 |
+| Common | 54.7% | 277 |
+| Uncommon | 29.8% | 215 |
+| Rare | 11.9% | 144 |
+| Epic | 3% | 44 |
+| Legendary | 0.6% | 32 |
 | Souvenir | visits only | 5 |
 
 ### Seasons
@@ -49,8 +49,8 @@ its parts to `shared/more.js` with the season's id.
 
 ### Sets and backgrounds
 
-Fifty-six of the bodies come from seven other art styles: claymation, manga, comic book, marble, glossy
-2000s, stained glass and origami. Each style also has its own wheels, topper, exhaust, horn and trail. Find those five and any one
+Sixty-four of the bodies come from eight other art styles: claymation, manga, comic book, marble, glossy
+2000s, stained glass, origami and early 3D. Each style also has its own wheels, topper, exhaust, horn and trail. Find those five and any one
 body of the style, and the set is complete.
 
 A finished set unlocks backgrounds: the scenery of every body you own in that style. Pick one in the
@@ -170,6 +170,7 @@ every friend's computer.
 | `renderer/moremoves.js`, `renderer/moves3.js` | Their moves |
 | `renderer/glass.js`, `renderer/glassscenes.js`, `renderer/glassmoves.js` | The stained glass style: how panes and lead are drawn, its eight bodies, their scenery and moves |
 | `renderer/paper.js`, `renderer/paperscenes.js`, `renderer/papermoves.js` | The same for origami: printed paper, folds, eight bodies, scenery and moves |
+| `renderer/retro.js`, `renderer/retroscenes.js`, `renderer/retromoves.js` | The same for early 3D, starting with a small software 3D renderer: `render` draws one model, `place` a whole landscape |
 | `renderer/kits.js` | Each style's wheels, topper, exhaust, horn and trail |
 | `renderer/scenes.js` | Scenery for five of the first ten bodies |
 | `renderer/world.js` | Cars: driving, how each part behaves, drawing |

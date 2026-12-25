@@ -48,7 +48,10 @@ const Fit = (() => {
 
   // The driver's head, if there's only sky above it. x is its left side, y its top.
   function headOf(body, { solid }) {
-    if (body.hd) return body.open && body.seat ? { x: Math.round(body.seat[0] - HEAD / 2), y: Math.floor(body.seat[1] - 3) } : null;
+    if (body.hd) {
+      const seat = body.head || (body.open && body.seat); // head: for bodies that draw the driver themselves
+      return seat ? { x: Math.round(seat[0] - HEAD / 2), y: Math.floor(seat[1] - 3) } : null;
+    }
     const [x, y] = body.frog;
     let covered = 0;
     for (let i = 2; i < 6; i++) for (let j = 0; j < Math.min(y + 2, body.front.height); j++) if (x + i >= 0 && x + i < body.front.width && solid(x + i, j)) covered += 1;

@@ -339,6 +339,39 @@
         for (const d of ['M21.4 5.6L25 3.4', 'M22.4 9.6L26 10', 'M21.4 13.6L24.6 15.6', 'M18.4 3.6L20 1']) { ink(c, P(d), 1.5, 'rgba(54, 30, 44, 0.7)'); ink(c, P(d), 0.8, '#ffb52e'); }
       },
     },
+
+    retro: {
+      tall: 17,
+      topper(g, s, k) {
+        // A save point: a crystal turning in the air, over a ring on the floor.
+        const { render, gem, tex, drum, plain, view } = Styles.retro;
+        const t = tex('save', 8, 8, (c) => { c.fillStyle = '#3fe0c8'; c.fillRect(0, 0, 8, 8); c.fillStyle = '#c8fff4'; c.fillRect(1, 0, 2, 8); c.fillStyle = '#1a9aa8'; c.fillRect(6, 0, 2, 8); });
+        const y = 7 + Math.sin(s.time * 2.4) * 0.8;
+        g.fillStyle = glow(g, 0, y - 17, 8, `rgba(90, 255, 220, ${0.42 + 0.14 * Math.sin(s.time * 3)})`, 'rgba(60, 220, 220, 0)');
+        g.fill(oval(0, y - 17, 8));
+        const base = Array.from({ length: 8 }, (_, i) => { const [a, b] = [(i / 8) * TAU, ((i + 1) / 8) * TAU]; const spot = (q, r) => [8 + Math.cos(q) * r, 16.4, Math.sin(q) * r]; return { tex: plain(i % 2 ? '#3fe0c8' : '#ffffff'), glow: true, uv: [[0, 0], [1, 0], [1, 1], [0, 1]], p: [spot(a, 3.6), spot(b, 3.6), spot(b, 5), spot(a, 5)] }; });
+        render('save', [...gem(t, 8, y, 0, 3.6, 6, Sprites.pace(s, 2, 9), true), ...base], { w: 16, h: 17, k, ...view(s), cx: 8, cy: 9 })(g, -8, -17);
+      },
+      trail: {
+        gap: 8, life: 1.5, high: 10,
+        drop: (k, n) => baked(`kit.poly.${n % 8}`, 7, 7, k, (c) => {
+          const { render, spike, plain } = Styles.retro;
+          const color = ['#14b8ae', '#ff4f9a', '#ffd93a', '#4b2a9e', '#4a7ae8'][n % 5];
+          render(`poly${n % 8}`, spike(plain(color), 3.5, 5.4, 0, 2.4, 4.2), { w: 7, h: 7, k, yaw: n * 1.3, pitch: 0.4 + (n % 3) * 0.5, cx: 3.5, cy: 3.5 })(c);
+        }),
+      },
+      horn(c) {
+        // The menu, with the cursor on the only thing worth picking.
+        const px = (color, x, y, w, h) => { c.fillStyle = color; c.fillRect(x, y, w, h); };
+        px('#f4f4ff', 1, 1, 24, 16);
+        c.fillStyle = down(c, 2, 16, '#2a3fb8', '#141a5a');
+        c.fillRect(2, 2, 22, 14);
+        c.imageSmoothingEnabled = false;
+        for (const [i, w] of [['HONK', 1], ['SAVE', 0.5]].entries()) { c.globalAlpha = w[1]; const word = Sprites.text(w[0], '#ffffff'); c.drawImage(word, 7.6, 3.8 + i * 6, word.width * 0.8, word.height * 0.9); }
+        c.globalAlpha = 1;
+        for (let i = 0; i < 3; i++) px('#ffd93a', 3.4 + i, 4 + i, 1, 5 - i * 2);
+      },
+    },
   };
 
   const styleOf = (id) => (id && !id.startsWith('body.') && Items.ITEMS[id] ? Items.ITEMS[id].style : null);
@@ -378,7 +411,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], retro: [7, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

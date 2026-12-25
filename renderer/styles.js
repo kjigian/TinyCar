@@ -1625,6 +1625,7 @@ const Styles = (() => {
 
   function wheel(g, name, angle, s, k) {
     const style = STYLES[name];
+    if (style.turn) return void style.turn(g, angle, s, k); // drawn fresh each time
     const fast = name === 'manga' && s.speed > 0.35;
     const take = Math.floor(s.time * style.fps) % style.takes;
     const img = baked(`${name}.wheel.${fast}.${take}`, 10, 10, k, (c) => {
@@ -1661,8 +1662,8 @@ const Styles = (() => {
     const c = Sprites.canvas(size.w * k, size.h * k);
     const g = c.getContext('2d');
     const [w, h] = body.size;
-    const { rise = 0 } = body; // how far a mast, a spire or the driver sticks out of the top
-    const fit = Math.min(1.12, (size.w - 3) / w, (size.h - 2) / (h + rise + 4.5));
+    const { rise = 0, jut = 0 } = body; // how far it sticks out of the top, and past both ends
+    const fit = Math.min(1.12, (size.w - 3) / (w + jut), (size.h - 2) / (h + rise + 4.5));
     g.setTransform(k * fit, 0, 0, k * fit, ((size.w - w * fit) / 2) * k, ((size.h - (h + rise + 4.5) * fit) / 2 + rise * fit) * k);
     const s = { time: 0.6, speed: 0, look: 1, mood: 'ok' };
     wheelhouse.who = 'frog';
