@@ -830,6 +830,8 @@
       if (over.kind === 'sign') return comeHome(false);
       if (over.kind === 'friend') return poke('bump', over.car.id);
       cv.setPointerCapture(e.pointerId);
+      sky.prepare();
+      sky.open(); // so it's ready by the time the car leaves the road
       held = { dx: x - mine.x, dy: world.H - y - mine.y, startX: x, startY: y, trail: [] };
     });
 
@@ -1000,7 +1002,7 @@
     const dt = clamp((now - prev) / 1000, 0.001, 0.1); // never zero: driving divides by it
     prev = now;
     step(dt);
-    sky.paint(draw, held || mine.lifted || mud.on, [mine, ...[...friends.values()].filter((c) => c.target && !c.target.away && !(prefs.quiet && c.y <= world.H - c.h + 1))]);
+    sky.paint(draw, mine.lifted || mud.on, [mine, ...[...friends.values()].filter((c) => c.target && !c.target.away && !(prefs.quiet && c.y <= world.H - c.h + 1))]);
 
     const faint = glass();
     if (faint !== cv.classList.contains('glass')) cv.classList.toggle('glass', faint);
@@ -1018,7 +1020,7 @@
       unsaved = 0;
     }
     const resting = mine.napping && mine.v === 0 && !mine.airborne && !world.bits.length && !friends.size && !crates.queue.length && !crates.show && !mine.move;
-    timer = setTimeout(frame, 1000 / (race && race.release ? 60 : resting ? 6 : FPS)); // Frog Hop needs quick hands
+    timer = setTimeout(frame, 1000 / (sky.busy || (race && race.release) ? 60 : resting ? 6 : FPS)); // Frog Hop needs quick hands
   }
 
   setInterval(() => prefs.outbox && prefs.outbox.length && pals.deliver(prefs.outbox), 1500);

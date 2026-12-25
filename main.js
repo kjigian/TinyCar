@@ -224,10 +224,13 @@ function targetDisplay() {
   return screen.getAllDisplays().find((d) => d.id === save.displayId) || screen.getPrimaryDisplay();
 }
 
+// Both windows are a multiple of 4 tall, which is whole pixels at every scale Windows offers. Otherwise they could
+// be rounded differently, and the car would shift by a pixel when it goes from one to the other.
+const evenly = (n) => Math.floor(n / 4) * 4;
 function stripBounds() {
   const { x, y, width, height } = targetDisplay().workArea; // excludes the taskbar
   // Taller for the bigger sizes, so tall hats still fit.
-  const tall = Math.min(height, Math.round(STRIP_HEIGHT * Math.max(1, save.size / 4)));
+  const tall = Math.min(height, evenly(STRIP_HEIGHT * Math.max(1, save.size / 4)));
   return { x, y: y + height - tall, width, height: tall };
 }
 
@@ -243,7 +246,8 @@ function lockDown(window) {
 // Everything from the road to the top of the monitor. A pixel short, so Windows never takes it for a fullscreen app.
 function skyBounds() {
   const { x, y, width, height } = targetDisplay().workArea;
-  return { x, y: y + 1, width, height: height - 1 };
+  const tall = evenly(height - 1);
+  return { x, y: y + height - tall, width, height: tall };
 }
 
 const OVERLAY = {
