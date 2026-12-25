@@ -235,6 +235,63 @@
         }
       },
     },
+
+    leaded: {
+      tall: 17,
+      topper(g, s, k) {
+        // A sun on a string, hung from a brass hook. It swings behind when the car pulls away.
+        const { glaze, round, poly, lead, BRASS } = Styles.glass;
+        const hook = P('M-4.4 0V-12.6Q-4.2 -16 -0.6 -16Q2.4 -16 2.4 -13.6');
+        lead(g, hook, 1.5);
+        ink(g, hook, 0.75, BRASS);
+        ink(g, P('M-6.4 -0.5H-2.4'), 1.4, '#23222c');
+        ink(g, P('M-6.2 -0.5H-2.6'), 0.7, BRASS);
+        const swing = Math.sin(s.time * 2.3) * 0.12 + s.speed * (0.45 + Math.sin(s.time * 9) * 0.1);
+        const sun = baked('kit.sun', 13, 13, k, (c) => {
+          c.translate(6.5, 6.5);
+          const spikes = Array.from({ length: 10 }, (_, i) => {
+            const spot = (a, r) => [Math.cos(a) * r, Math.sin(a) * r];
+            const a = (i / 10) * TAU;
+            return poly([spot(a - 0.3, 3), spot(a, i % 2 ? 4.8 : 6), spot(a + 0.3, 3)], ['#d3202f', '#f2a516'][i % 2]);
+          });
+          glaze(c, [...spikes, round(0, 0, 3.1, 3.1, '#ffd45a'), round(0, 0, 1.5, 1.5, '#f0662a')], { wide: 0.42 });
+        });
+        at(g, 2.4, -13.8, () => {
+          g.rotate(swing);
+          ink(g, P('M0 0V2.4'), 0.35, '#23222c');
+          const flash = 0.35 + 0.35 * Math.sin(s.time * 2.3 + 1);
+          g.fillStyle = glow(g, 0, 6.6, 9, `rgba(255, 226, 130, ${flash})`, 'rgba(255, 210, 110, 0)');
+          g.fill(oval(0, 6.6, 9));
+          g.translate(-5.2, 1.6);
+          g.scale(0.8, 0.8);
+          lay(g, sun);
+        });
+      },
+      trail: {
+        gap: 10, life: 1.6,
+        drop: (k, n) => baked(`kit.light.${n % 5}`, 16, 4, k, (c) => {
+          const { css, shade, hex } = Styles.glass;
+          const color = ['#d3202f', '#f2a516', '#12924f', '#1c55c4', '#7a2bb0'][n % 5];
+          c.translate(8, 2.4);
+          c.scale(1, 0.24);
+          const pool = c.createRadialGradient(0, 0, 0, 0, 0, 8);
+          pool.addColorStop(0, css(shade(color, 1.35), 0.95));
+          pool.addColorStop(0.55, css(hex(color), 0.7));
+          pool.addColorStop(1, css(hex(color), 0));
+          c.fillStyle = pool;
+          c.fill(oval(0, 0, 8));
+        }),
+      },
+      horn(c) {
+        // A bell with a window in it.
+        const { cut, round, glaze, BRASS } = Styles.glass;
+        const bell = P('M13 1.4C18 1.6 18.4 7 19.2 11Q20 13.4 22 14.4H4Q6 13.4 6.8 11C7.6 7 8 1.6 13 1.4Z');
+        glaze(c, [round(13, 15.4, 1.9, 1.7, '#d3202f')], { wide: 0.5 });
+        glaze(c, [cut('M4 1H10.4V11H4Z', BRASS), cut('M10.4 1H15.6V11H10.4Z', '#ffd45a'), cut('M15.6 1H22V11H15.6Z', BRASS), cut('M3 11H10V15H3Z', '#d3202f'), cut('M10 11H16V15H10Z', '#1c55c4'), cut('M16 11H23V15H16Z', '#d3202f')], { shape: bell, wide: 0.55, rim: 1 });
+        glaze(c, [round(13, 1.2, 1.3, 1, BRASS)], { wide: 0.4 });
+        for (const [x, d] of [[3.4, -1], [22.6, 1]]) for (const r of [1.4, 3]) ink(c, P(`M${x + d * r * 0.6} ${7 - r}Q${x + d * r * 1.3} 7 ${x + d * r * 0.6} ${7 + r}`), 0.6, '#ffd45a');
+      },
+    },
   };
 
   const styleOf = (id) => (id && !id.startsWith('body.') && Items.ITEMS[id] ? Items.ITEMS[id].style : null);
@@ -274,7 +331,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

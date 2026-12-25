@@ -237,6 +237,36 @@ const Match = (() => {
         },
       });
     },
+    leaded(g, s) {
+      // Every patch of colour is its own pane, with lead where they meet.
+      only(g, s, (q) => {
+        const { width: W, height: H } = s.flat;
+        const t = Sprites.canvas(W, H);
+        const img = t.getContext('2d').createImageData(W, H);
+        const shape = s.mask.getContext('2d').getImageData(0, 0, W, H).data;
+        const deep = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => shape[i * 4 + 3] / 255), W, H, M * 0.7);
+        const dim = Float32Array.from({ length: W * H }, (_, i) => (shape[i * 4 + 3] > 20 && light(s.rgb[i * 3], s.rgb[i * 3 + 1], s.rgb[i * 3 + 2]) < 0.2 ? 1 : 0));
+        const thick = Styles.blurred(dim, W, H, M * 0.7); // a dark line is lead, a dark patch is dark glass
+        for (let i = 0; i < W * H; i++) {
+          const [x, y] = [i % W, Math.floor(i / W)];
+          const c = [s.rgb[i * 3], s.rgb[i * 3 + 1], s.rgb[i * 3 + 2]];
+          let l = light(...c) * 255;
+          if (dim[i] && thick[i] > 0.72) { // a black hat is really very dark violet glass
+            c.splice(0, 3, 78, 58, 128);
+            l = 68;
+          }
+          const inner = clamp01((s.best[i] - 0.5) * 2); // 1 in the middle of a pane, 0 on the lead
+          const isLead = l < 52 ? 1 : Math.max(clamp01((0.2 - inner) * 8), clamp01((0.84 - deep[i]) * 9));
+          const streak = (noise(x * 0.05 + noise(x * 0.03, y * 0.03) * 4, y * 0.16) - 0.5) * 70;
+          const lit = 0.74 + inner * 0.42;
+          const shine = noise(x * 0.2, y * 0.2) * 26;
+          for (let n = 0; n < 3; n++) img.data[i * 4 + n] = mix((mix(l, c[n], 1.4) + 8) * lit + streak, [35, 34, 44][n] + shine, isLead);
+          img.data[i * 4 + 3] = 255;
+        }
+        t.getContext('2d').putImageData(img, 0, 0);
+        put(q, s, t);
+      });
+    },
     manga(g, s) {
       sticker(g, s, 0.75);
       only(g, s, (q) => {
@@ -298,7 +328,7 @@ const Match = (() => {
       }
       const old = last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted;
+      const lined = !STYLES[style].sculpted && style !== 'leaded'; // lead is thinner than a pixel, so it's added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);

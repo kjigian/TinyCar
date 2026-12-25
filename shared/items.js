@@ -62,6 +62,7 @@
     { id: 'comic', name: 'Comic Book', bodies: ['hotrod', 'caped', 'shark', 'rocket', 'noir', 'wagon', 'crypt', 'timemachine'] },
     { id: 'marble', name: 'Marble', bodies: ['roadster', 'bust', 'fountain', 'pegasus', 'column', 'swan', 'sphinx', 'orrery'] },
     { id: 'aero', name: 'Glossy 2000s', bodies: ['pod', 'fishbowl', 'chat', 'player', 'button', 'phone', 'butterfly', 'computer'] },
+    { id: 'leaded', name: 'Stained Glass', bodies: ['rosewindow', 'peacock', 'cathedral', 'glasscarousel', 'lamp', 'glassturtle', 'sailboat', 'koi'] },
   ];
   const styleOf = (id) => {
     const [slot, name] = id.split('.');
@@ -93,6 +94,7 @@
     ['body.noir', 'Comic Gumshoe', 'uncommon', 'Vintage comic book. It was a dark and stormy desktop.'],
     ['body.column', 'Fallen Column', 'uncommon', 'Marble. Some assembly required.'],
     ['body.button', 'Gel Button', 'uncommon', 'Glossy 2000s. Go on, press it.'],
+    ['body.lamp', 'Parlor Lamp', 'uncommon', 'Stained glass. The bulb has a driving licence.'],
     ['body.ambulance', 'Ambulance', 'uncommon', 'In a hurry on your behalf.'],
     ['body.firetruck', 'Fire Truck', 'uncommon', 'The ladder is just for looking taller.'],
     ['body.hotdog', 'Hot Dog', 'uncommon', 'Mustard on the inside lane.'],
@@ -116,6 +118,9 @@
     ['body.wagon', 'Comic Stagecoach', 'rare', 'Vintage comic book. Rides at high noon and most other times.'],
     ['body.swan', 'Marble Swan', 'rare', 'Marble. Graceful on top, wheels underneath.'],
     ['body.phone', 'Flip Phone', 'rare', 'Glossy 2000s. Closing it on someone never felt so good.'],
+    ['body.glassturtle', 'Glass Turtle', 'rare', 'Stained glass. Slow, steady, please do not drop.'],
+    ['body.sailboat', 'Glass Sailboat', 'rare', 'Stained glass. Runs on sunsets.'],
+    ['body.koi', 'Glass Koi', 'rare', 'Stained glass. Every scale was cut by hand. Ask it about it.'],
     ['body.longship', 'Longship', 'rare', 'Rocks on seas that are not there.'],
     ['body.igloo', 'Igloo', 'rare', 'Brings its own weather. Slippery.'],
     ['body.gumball', 'Gumball Machine', 'rare', 'Everything inside is loose, driver included.'],
@@ -132,6 +137,8 @@
     ['body.crypt', 'Comic Hearse', 'epic', 'Vintage comic book. The passenger is a light sleeper.'],
     ['body.sphinx', 'Marble Sphinx', 'epic', 'Marble. Has one riddle and tells it constantly.'],
     ['body.butterfly', 'Glass Butterfly', 'epic', "Glossy 2000s. Straight out of somebody's wallpaper."],
+    ['body.rosewindow', 'Rose Window', 'epic', 'Stained glass. Best parked facing the sun.'],
+    ['body.peacock', 'Glass Peacock', 'epic', 'Stained glass. Knows exactly how it looks.'],
     ['body.ufo', 'Flying Saucer', 'epic', 'Floats just above its own wheels.'],
     ['body.mecha', 'Manga Mecha', 'legendary', 'Manga. That is not even its final form.'],
     ['body.fishbowl', 'Fishbowl', 'legendary', 'Glossy 2000s. Seats one frog and three fish.'],
@@ -143,6 +150,8 @@
     ['body.timemachine', 'Time Machine', 'legendary', 'Vintage comic book. Arrived yesterday.'],
     ['body.orrery', 'Marble Planetarium', 'legendary', 'Marble. The universe, with one frog at the top.'],
     ['body.computer', 'Home Computer', 'legendary', 'Glossy 2000s. You are the 1,000,000th visitor!'],
+    ['body.cathedral', 'Rolling Cathedral', 'legendary', 'Stained glass. Took two hundred years. Does zero to sixty in one hundred.'],
+    ['body.glasscarousel', 'Glass Carousel', 'legendary', 'Stained glass. Five horsepower, exactly.'],
     ['body.dragon', 'Dragon', 'legendary', 'Wings, horns and a very small rider.'],
 
     ['wheels.stock', 'Regular Wheels', 'starter', 'Round, as wheels should be.'],
@@ -177,6 +186,7 @@
     ['wheels.comic', 'Four-Color Wheels', 'common', 'The yellow is slightly to the left.'],
     ['wheels.marble', 'Marble Wheels', 'common', 'Heavy. Historically accurate.'],
     ['wheels.aero', 'Gel Wheels', 'common', 'You will want to press them.'],
+    ['wheels.leaded', 'Rose Wheels', 'common', 'Somewhere, a chapel is missing two windows.'],
     ['wheels.planets', 'Tiny Planets', 'epic', 'Each one has its own ring.'],
 
     ['topper.cone', 'Traffic Cone', 'common', 'Nobody saw you take it.'],
@@ -217,6 +227,7 @@
     ['topper.comic', 'Thought Bubble', 'uncommon', "What's on the frog's mind. Mostly flies."],
     ['topper.marble', 'Eternal Flame', 'uncommon', 'Has never gone out. Has set off alarms.'],
     ['topper.aero', 'Loading Ring', 'uncommon', 'Nearly there.'],
+    ['topper.leaded', 'Suncatcher', 'uncommon', 'Has caught several so far.'],
     ['topper.flag', 'Travel Pennant', 'souvenir', 'Brought home from a visit.'],
     ['topper.globe', 'Snow Globe', 'souvenir', 'Snows when shaken. Brought home from a visit.'],
     ['topper.kite', 'Kite', 'souvenir', 'Flies behind you. Brought home from a visit.'],
@@ -245,6 +256,7 @@
     ['exhaust.comic', 'Comic Clouds', 'common', 'Smoke with a proper outline.'],
     ['exhaust.marble', 'Marble Dust', 'common', 'From the sculptor, still working on it.'],
     ['exhaust.aero', 'Glass Bubbles', 'common', 'So clean you can see yourself.'],
+    ['exhaust.leaded', 'Colored Shards', 'common', 'Mind your feet.'],
     ['exhaust.blackhole', 'Black Hole', 'legendary', 'Pulls everything in, politeness included.'],
 
     ['horn.beep', 'Regular Horn', 'starter', 'Beep beep.'],
@@ -275,6 +287,7 @@
     ['horn.comic', 'Kapow', 'common', 'An onomatopoeia with a licence.'],
     ['horn.marble', 'Golden Lyre', 'common', 'Honks in the key of antiquity.'],
     ['horn.aero', 'Startup Chime', 'common', 'Everything is about to be fine.'],
+    ['horn.leaded', 'Bell Tower', 'common', 'It is always o\'clock.'],
     ['horn.choir', 'Heavenly Choir', 'epic', 'Every honk is a blessing.'],
 
     ['trail.none', 'No Trail', 'starter', 'Leave no trace.'],
@@ -302,6 +315,7 @@
     ['trail.comic', 'Ben-Day Dots', 'uncommon', 'Leaves the printing behind.'],
     ['trail.marble', 'Gold Leaf', 'uncommon', 'Real gold. Almost.'],
     ['trail.aero', 'Fresh Grass', 'uncommon', 'Greener on this side.'],
+    ['trail.leaded', 'Colored Light', 'uncommon', 'The road looks better with you on it.'],
     ['trail.petals', 'Petals', 'souvenir', 'Brought home from a visit.'],
     ['trail.fireflies', 'Fireflies', 'souvenir', 'Followed you home from a visit.'],
     ...more, // the big batches, in more.js

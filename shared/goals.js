@@ -53,7 +53,7 @@
     ['epics2', 'Show-Off', 'Find 10 epics', 'epics', 10, 'rare'],
     ['legend1', 'Stuff of Legend', 'Find a legendary', 'legendaries', 1, 'rare'],
     ['sets1', 'Matching Luggage', 'Finish an art style set', 'sets', 1],
-    ['sets2', 'Art Collector', 'Finish all 5 art style sets', 'sets', 5, 'rare'],
+    ['sets2', 'Art Collector', 'Finish 5 art style sets', 'sets', 5, 'rare'],
     ['combos1', 'Better Together', 'Find 3 combos', 'combos', 3],
     ['combos2', 'Mad Scientist', 'Find 12 combos', 'combos', 12, 'rare'],
     ['emotes1', 'Expressive', 'Find 15 emotes', 'emotes', 15],

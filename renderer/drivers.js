@@ -136,8 +136,15 @@ const Drivers = (() => {
       g.fill(p);
     },
     aero: (g, p, box, c) => STYLES.aero.gel(g, p, box, [lighter(c, 0.6), c, darker(c, 0.45)]),
+    leaded(g, p, [x, y, w, h], c) { // lit from behind, with lead around it
+      const lit = g.createRadialGradient(x + w / 2, y + h * 0.4, 0, x + w / 2, y + h / 2, Math.max(w, h) * 0.75);
+      [lighter(c, 0.45), c, darker(c, 0.4)].forEach((v, i) => lit.addColorStop(i / 2, v));
+      g.fillStyle = lit;
+      g.fill(p);
+      ink(g, p, 0.5, '#23222c');
+    },
   };
-  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a' };
+  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c' };
 
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];
