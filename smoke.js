@@ -37,6 +37,7 @@ async function run({ strip, sky, garage, talk, menu, input, taps }) {
           held.later = (await strip().webContents.executeJavaScript('tinyCar()')).gas;
           held.counted = taps() - held.before;
         }
+        full.told = [...new Set([...(full.told || []), JSON.stringify(input.told())])];
         if (input.fullscreenAppRunning()) {
           const ours = input.monitorOf(strip());
           Object.assign(full, { seen: true, monitor: ours !== 0, ours: input.fullscreenAppRunning(ours), elsewhere: input.fullscreenAppRunning(ours + 2) });

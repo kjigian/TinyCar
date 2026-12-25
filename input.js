@@ -86,6 +86,7 @@ module.exports = {
   fullscreenAppRunning,
   hidesCar,
   monitorOf,
+  told: () => (readUserState ? [readUserState(), screenOf(frontWindow())] : null), // for the self-check's report
   status: () => (readLastInput ? 'native' : 'fallback'),
   seen: () => seen,
 };

@@ -100,6 +100,8 @@ while (-not [Win.Input]::Exists('Full screen') -and $clock.Elapsed.TotalSeconds 
 Start-Sleep -Milliseconds 500
 $null = [Win.Input]::SetCursorPos(400, 300) # a click brings it to the front, like clicking into a game
 [Win.Input]::mouse_event(2, 0, 0, 0, [UIntPtr]::Zero); [Win.Input]::mouse_event(4, 0, 0, 0, [UIntPtr]::Zero)
+Start-Sleep -Seconds 2
+Write-Host "In front of everything: '$([Win.Input]::TitleAt(400, 300))'. At the bottom: '$([Win.Input]::TitleAt(400, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height - 5))'"
 $null = $game.WaitForExit(40000)
 Write-Host "Covered the screen: $($clock.Elapsed.TotalSeconds -lt 40)"
 Start-Sleep -Seconds 3
