@@ -6,6 +6,7 @@ let readLastInput = null;
 let readUserState = null;
 let screenOf = null; // a number for the monitor a window is on
 let frontWindow = null;
+let frontCovers = null; // does the window in front cover its whole monitor?
 
 if (process.platform === 'win32') {
   try {
@@ -35,6 +36,23 @@ if (process.platform === 'win32') {
     const GetForegroundWindow = user32.func('intptr_t __stdcall GetForegroundWindow()');
     screenOf = (window) => (window ? Number(MonitorFromWindow(window, 2)) : 0); // 2: the nearest, if it's between two
     frontWindow = () => Number(GetForegroundWindow());
+
+    const RECT = koffi.struct('RECT', { left: 'int32', top: 'int32', right: 'int32', bottom: 'int32' });
+    const MONITORINFO = koffi.struct('MONITORINFO', { cbSize: 'uint32', all: RECT, work: RECT, flags: 'uint32' });
+    const GetWindowRect = user32.func('int __stdcall GetWindowRect(intptr_t window, _Out_ RECT *rect)');
+    const GetMonitorInfo = user32.func('int __stdcall GetMonitorInfoA(intptr_t monitor, _Inout_ MONITORINFO *info)');
+    const GetClassName = user32.func('int __stdcall GetClassNameA(intptr_t window, _Out_ uint8_t *name, int size)');
+    const none = { left: 0, top: 0, right: 0, bottom: 0 };
+    frontCovers = () => {
+      const window = frontWindow();
+      const [rect, info] = [{ ...none }, { cbSize: koffi.sizeof(MONITORINFO), all: { ...none }, work: { ...none }, flags: 0 }];
+      if (!window || !GetWindowRect(window, rect) || !GetMonitorInfo(screenOf(window), info)) return false;
+      const { all } = info;
+      if (rect.left > all.left || rect.top > all.top || rect.right < all.right || rect.bottom < all.bottom) return false;
+      const name = Buffer.alloc(64);
+      const kind = name.toString('latin1', 0, GetClassName(window, name, 64));
+      return kind !== 'Progman' && kind !== 'WorkerW'; // the desktop itself
+    };
   } catch (err) {
     console.error('Windows input check unavailable, using the slower fallback:', err.message);
   }
@@ -70,7 +88,10 @@ function hidesCar(state, itsScreen, ourScreen) {
 // ours: the monitor the car is on, from monitorOf. Without it, any monitor counts.
 function fullscreenAppRunning(ours = 0) {
   if (!readUserState) return false;
-  return hidesCar(readUserState(), screenOf(frontWindow()), ours);
+  let state = readUserState();
+  // 6 = "quiet time", which is all it says during the first hour of a new Windows account. So look for ourselves.
+  if (state === 6 && frontCovers()) state = 2;
+  return hidesCar(state, screenOf(frontWindow()), ours);
 }
 
 // The monitor one of our windows is on.
@@ -86,7 +107,7 @@ module.exports = {
   fullscreenAppRunning,
   hidesCar,
   monitorOf,
-  told: () => (readUserState ? [readUserState(), screenOf(frontWindow())] : null), // for the self-check's report
+  told: () => (readUserState ? [readUserState(), screenOf(frontWindow()), frontCovers()] : null), // for the self-check's report
   status: () => (readLastInput ? 'native' : 'fallback'),
   seen: () => seen,
 };

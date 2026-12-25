@@ -301,8 +301,17 @@ function createStrip() {
 function applyVisibility() {
   if (!win) return;
   const show = !save.paused && !hiddenByFullscreen;
-  if (show && !win.isVisible()) win.showInactive();
-  if (!show && win.isVisible()) win.hide();
+  // Throttling is off while the car is out, but it has to be on while it's hidden. Otherwise the page never hears that
+  // it was hidden, gets out of step with its window, and ignores the mouse from then on: after every fullscreen game,
+  // the car couldn't be picked up.
+  if (show && !win.isVisible()) {
+    win.showInactive();
+    win.webContents.setBackgroundThrottling(false);
+  }
+  if (!show && win.isVisible()) {
+    win.webContents.setBackgroundThrottling(true);
+    win.hide();
+  }
   if (!show && sky) sky.hide();
   win.webContents.send('running', show);
 }
@@ -717,7 +726,9 @@ app.on('session-created', (s) => {
   if (process.platform !== 'darwin') s.setSpellCheckerLanguages([]);
 });
 // Lets two computers on the same home network find each other directly.
-app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns');
+// The second one stops Chromium from treating a covered window as hidden, for the same reason as in applyVisibility.
+// The third keeps a hidden car's timers going once a second instead of once a minute, so friends don't lose it.
+app.commandLine.appendSwitch('disable-features', 'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion,IntensiveWakeUpThrottling');
 
 if (!app.requestSingleInstanceLock()) {
   app.quit();
