@@ -34,6 +34,7 @@
   let open = 'body';
   const SCENES = 'scene'; // the last tab: scenery, unlocked by finished sets
   const DRIVER = 'driver'; // who's at the wheel, free to pick
+  const NONE = 'none'; // the background tile for no background
   const allScenes = Items.STYLES.flatMap((s) => s.bodies.map((b) => Items.ITEMS[`body.${b}`]));
   const tiles = {};
   const buttons = {};
@@ -68,7 +69,7 @@
         const b = el('button', { className: `part ${item.rarity}` }, el('span', { className: 'blank' }), el('b', { textContent: item.name }), el('em', { textContent: Items.RARITY[item.rarity].name }));
         paint(b, item.rarity);
         unpainted.push(item);
-        b.addEventListener('click', () => choose(item));
+        wireTile(b, item.id);
         b.addEventListener('mouseenter', () => look(item.id));
         b.addEventListener('mouseleave', () => clearTimeout(looking));
         b.addEventListener('focus', () => look(item.id));
@@ -80,25 +81,18 @@
     wireTab(seat, DRIVER);
     for (const d of Items.DRIVERS) {
       const b = el('button', { className: 'part scene' }, copyOf(Drivers.icon(d.id)), el('b', { textContent: d.name }));
-      b.addEventListener('click', () => garage.equip(DRIVER, d.id));
+      wireTile(b, d.id);
       drivers[d.id] = b;
     }
     const tab = el('button', {}, 'Backgrounds', el('small'));
     tab.setAttribute('role', 'tab');
     wireTab(tab, SCENES);
     const none = el('button', { className: 'part scene' }, el('span', { className: 'blank' }), el('b', { textContent: 'No background' }));
-    none.addEventListener('click', () => {
-      picked = null;
-      garage.scene(null);
-    });
+    wireTile(none, NONE);
     tiles.none = none;
     for (const item of allScenes) {
       const b = el('button', { className: 'part scene' }, el('span', { className: 'blank' }), el('b', { textContent: item.name }));
-      b.addEventListener('click', () => {
-        picked = item.id;
-        if (Items.canUseScene(state.owned, item.id)) garage.scene(state.look.scene === item.id ? null : item.id);
-        render();
-      });
+      wireTile(b, item.id);
       tiles[item.id] = b;
     }
     showSlot();
@@ -169,19 +163,54 @@
     $('parts').replaceChildren(...(items.length ? items.map((i) => buttons[i.id]) : [el('p', { className: 'empty', textContent: { have: 'Nothing found here yet. Keep driving.', need: 'You have every one of these.', new: 'Nothing new here since you last looked.', season: 'No holiday parts of this kind.' }[show] })]));
   }
 
-  function choose(item) {
-    const again = picked === item.id;
-    picked = item.id;
-    if (has(item.id)) {
-      const on = state.look[item.slot] === item.id;
-      if (!on) garage.equip(item.slot, item.id);
-      else if (again && item.slot === 'topper') garage.equip('topper', null);
-      if (item.slot === 'horn') garage.honkTest();
-      if (Items.isBig(item.id)) queued = item.id; // try the move out in the bay
-      kept.add(item.id);
-      garage.seen(item.id);
+  // One click picks a tile and tells you about it. A double-click puts it on, like the button at the bottom does.
+  // So does pressing Enter a second time.
+  function wireTile(b, id) {
+    b.addEventListener('click', (e) => {
+      if (e.detail === 0 && picked === id) putOn();
+      else choose(id);
+    });
+    b.addEventListener('dblclick', () => {
+      choose(id);
+      putOn();
+    });
+  }
+  function choose(id) {
+    picked = id;
+    if (state.fresh.includes(id)) {
+      kept.add(id);
+      garage.seen(id);
     }
     render();
+  }
+
+  const current = () => (open === SCENES ? state.look.scene || NONE : state.look[open]);
+  const usable = (id) => (open === DRIVER || id === NONE ? true : open === SCENES ? Items.canUseScene(state.owned, id) : has(id));
+  function putOn() {
+    if (!picked || picked === current() || !usable(picked)) return;
+    if (open === SCENES) return void garage.scene(picked === NONE ? null : picked);
+    garage.equip(open, picked);
+    if (open === 'horn') garage.honkTest();
+    if (open !== DRIVER && Items.isBig(picked)) queued = picked; // try the move out in the bay
+  }
+  // The button for that, or a word that it's already on.
+  function putOnButton() {
+    const on = !picked || picked === current();
+    if (on) return el('span', { className: 'worn', textContent: open === DRIVER ? 'Driving your car' : open === SCENES ? 'Up now' : 'On your car' });
+    const text = open === DRIVER ? 'Let them drive' : open !== SCENES ? 'Put it on' : picked === NONE ? 'Take it down' : 'Put it up';
+    const b = el('button', { textContent: text });
+    b.addEventListener('click', putOn);
+    return b;
+  }
+  // The buttons are only made again when they'd be different. Otherwise news from the car, which comes all the
+  // time, could swap one out in the middle of a click.
+  let actsFor = '';
+  function sameActs(...what) {
+    const key = JSON.stringify([open, picked, current(), ...what]);
+    if (key === actsFor) return true;
+    actsFor = key;
+    $('itemActs').replaceChildren();
+    return false;
   }
 
   function renderWall() {
@@ -204,6 +233,7 @@
     if (open === DRIVER) {
       for (const [id, b] of Object.entries(drivers)) {
         b.classList.toggle('on', state.look.driver === id);
+        b.classList.toggle('picked', picked === id);
         b.setAttribute('aria-pressed', state.look.driver === id);
       }
       return;
@@ -242,14 +272,15 @@
       }
     }
     tiles.none.classList.toggle('on', !state.look.scene);
+    tiles.none.classList.toggle('picked', picked === NONE);
     tiles.none.setAttribute('aria-pressed', !state.look.scene);
   }
 
   // What stands between you and a background.
   function renderSceneInfo() {
-    const id = picked || state.look.scene;
-    $('itemActs').replaceChildren();
-    if (!id) {
+    const id = picked || current();
+    if (!sameActs(usable(id)) && usable(id)) $('itemActs').append(putOnButton());
+    if (id === NONE) {
       $('itemName').textContent = 'Backgrounds';
       $('itemNote').textContent = 'Finish an art style\'s set to put its scenery behind any car: one body of that style, plus its wheels, topper, exhaust, horn and trail.';
       return;
@@ -258,7 +289,7 @@
     const style = Items.STYLES.find((s) => s.id === item.style);
     const { have, done } = Items.setProgress(state.owned, style.id);
     $('itemName').textContent = item.name;
-    if (Items.canUseScene(state.owned, id)) $('itemNote').textContent = state.look.scene === id ? 'Behind your car now. Works with every car.' : 'Click it again to put it up.';
+    if (Items.canUseScene(state.owned, id)) $('itemNote').textContent = 'Works with every car.';
     else if (done) $('itemNote').textContent = `You've finished the ${style.name} set. Find the ${item.name} itself to unlock this one.`;
     else $('itemNote').textContent = `Finish the ${style.name} set to unlock this. Still missing ${missing(have)}.`;
   }
@@ -268,10 +299,10 @@
     renderRecord(open === 'body' && shown);
     if (open === SCENES) return renderSceneInfo();
     if (open === DRIVER) {
-      const who = Items.DRIVERS.find((d) => d.id === state.look.driver);
+      const who = Items.DRIVERS.find((d) => d.id === (picked || state.look.driver));
       $('itemName').textContent = who.name;
       $('itemNote').textContent = who.note;
-      $('itemActs').replaceChildren('Pick anyone, any time. They fit in every car.');
+      if (!sameActs()) $('itemActs').append(putOnButton(), 'They fit in every car.');
       return;
     }
     const item = Items.ITEMS[picked || state.look[open] || state.look.body];
@@ -285,11 +316,12 @@
     const itsSeason = item.season && Items.SEASONS.find((s) => s.id === item.season);
     if (itsSeason) $('itemNote').append(el('small', { textContent: `${itsSeason.name}: only drops ${itsSeason.when}` }));
     const acts = $('itemActs');
-    acts.replaceChildren();
+    if (sameActs(item.id, state.owned[item.id], state.convoy.people.map((p) => [p.id, p.name]), state.visible, state.pals.list.map((p) => [p.id, p.name]))) return;
     if (!has(item.id)) {
       acts.append(itsSeason && itsSeason !== season ? `Not found yet. It comes back on ${itsSeason.when.split(' to ')[0]}.` : item.rarity === 'souvenir' ? 'Not found yet. Visit a friend to get one.' : Items.isBig(item.id) ? 'Not found yet. It has its own move when you honk.' : 'Not found yet. Keep driving.');
       return;
     }
+    if (picked || state.look[open]) acts.append(putOnButton());
     if (Items.isBig(item.id) && state.look[item.slot] === item.id) {
       const go = el('button', { textContent: 'Play its move' });
       go.addEventListener('click', () => (queued = item.id));
@@ -333,7 +365,7 @@
     const { pals, convoy } = state;
     $('visibleRow').hidden = !pals.list.length;
     $('visible').checked = state.visible;
-    const key = JSON.stringify([pals, convoy.people.map((p) => p.id), leaving, writing, state.visible, state.outbox]);
+    const key = JSON.stringify([state.mud, pals, convoy.people.map((p) => p.id), leaving, writing, state.visible, state.outbox]);
     if (key === palsShown) return;
     palsShown = key;
     const rows = [...pals.list].sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)).map((p) => {
@@ -404,7 +436,8 @@
       go.disabled = true;
     });
     const tricks = el('div', { className: 'tricks' }, 'Or a surprise:', ...['peel', 'pie', 'shrink', 'mud'].map((prank) => {
-      const b = el('button', { textContent: mailName({ prank }) });
+      const used = prank === 'mud' && !state.mud;
+      const b = el('button', { textContent: used ? 'Mud bomb: tomorrow' : mailName({ prank }), disabled: used });
       b.addEventListener('click', () => send({ kind: 'prank', prank }));
       return b;
     }));
@@ -439,7 +472,7 @@
     const n = convoy.people.length;
     $('status').textContent = convoy.state === 'on' ? (n ? `${n + 1} cars on the road` : 'Waiting for friends') : STATUS[convoy.state] || 'Connecting';
     $('shownCode').textContent = convoyCode;
-    const list = JSON.stringify([convoy.state, convoy.people, pals.asked, pals.offers, pals.list.map((p) => p.id)]);
+    const list = JSON.stringify([state.mud, convoy.state, convoy.people, pals.asked, pals.offers, pals.list.map((p) => p.id)]);
     if (list === builtFor) return;
     builtFor = list;
     $('friends').replaceChildren(
@@ -448,7 +481,8 @@
         if (p.visiting) li.append('Out visiting');
         else {
           for (const [act, label] of [['visit', 'Visit'], ['peel', 'Peel'], ['bump', p.robbed ? 'Get hat back' : 'Bump'], ['steal', 'Steal hat'], ['pie', 'Pie'], ['tow', 'Tow'], ['shrink', 'Shrink'], ['mud', 'Mud']]) {
-            const b = el('button', { textContent: label, disabled: (p.quiet && act !== 'visit') || (act === 'steal' && !p.hat) });
+            const used = act === 'mud' && !state.mud;
+            const b = el('button', { textContent: used ? 'Mud: tomorrow' : label, disabled: used || (p.quiet && act !== 'visit') || (act === 'steal' && !p.hat) });
             b.addEventListener('click', () => garage.act(act, p.id));
             li.append(b);
           }

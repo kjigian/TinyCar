@@ -295,7 +295,10 @@
         }
         else if (msg.kind === 'bonk') car.say('BONK!', 1, '#ffb3a8');
         else if (msg.kind === 'slip') car.say('WHOA!', 1.2, '#ffd23f');
-        else if (msg.kind === 'muddy') car.say('MY SCREEN!', 3, '#ffb3a8');
+        else if (msg.kind === 'muddy') {
+          car.say('MY SCREEN!', 3, '#ffb3a8');
+          if (mudAway && mudAway.id === who.id) mudAway = null;
+        }
         else if (msg.kind === 'wiped') car.say('ALL CLEAN!', 2, '#8df0a8');
         else car.say('MISSED!', 1.2, '#8df0a8');
         break;
@@ -585,11 +588,24 @@
     peels = peels.filter((p) => p.age < 30);
   }
 
+  // There's one mud bomb a day, so it only counts once their car has said it hit.
+  let mudAway = null;
+  function checkMud() {
+    if (!mudAway || world.time - mudAway.at < 8) return;
+    mudAway = null;
+    desk.mud(false);
+    mine.say("IT DIDN'T LAND, SO YOU STILL HAVE YOUR MUD BOMB", 4, '#8df0a8');
+  }
+
   function poke(kind, id) {
     const car = friends.get(id);
     if (!car || !car.target || world.time - lastPoke < POKE_GAP) return false;
     if (car.target.quiet) {
       car.say('QUIET MODE', 1.2);
+      return false;
+    }
+    if (kind === 'mud' && prefs.mudDay === new Date().toDateString()) {
+      mine.say('NO MUD LEFT UNTIL TOMORROW', 2, '#ffb3a8');
       return false;
     }
     if (Pranks.KINDS.includes(kind)) {
@@ -603,7 +619,12 @@
     }
     if (kind !== 'bump') desk.did('pranks');
     lastPoke = world.time;
-    return send({ t: 'poke', kind, to: id });
+    const sent = send({ t: 'poke', kind, to: id });
+    if (kind === 'mud' && sent) {
+      mudAway = { id, at: world.time };
+      desk.mud(true);
+    }
+    return sent;
   }
 
   // ---------- races ----------
@@ -882,6 +903,7 @@
     stepPeels(dt);
     thief.step(dt);
     pranks.step(dt);
+    checkMud();
     if (race) race.step(dt);
     // It waits until there's nothing else going on, then stays up for a bit.
     if (dare && !race && !invite && home() && !mine.napping) {
@@ -1027,7 +1049,7 @@
     }
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, cars: s.cars, inbox: s.inbox, outbox: s.outbox, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
+    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, cars: s.cars, inbox: s.inbox, outbox: s.outbox, mudDay: s.mudDay, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     chosen = Items.cleanLook(s.look);
     const look = thief.dressed(chosen);
     if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);

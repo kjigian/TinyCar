@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld('desk', {
   mailOpen: (id) => ipcRenderer.send('mail-open', id),
   raced: (ms) => ipcRenderer.send('raced', ms),
   best: (id, said) => ipcRenderer.send('best', id, said),
+  mud: (thrown) => ipcRenderer.send('mud', !!thrown),
   did: (what) => ipcRenderer.send('did', what),
   talk: (x) => ipcRenderer.send('talk', x),
   heard: (name, text) => ipcRenderer.send('heard', name, text),

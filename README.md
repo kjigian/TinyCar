@@ -28,6 +28,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
 - **Every car has a history:** its own miles, race wins, best Frog Hop, stolen hats and road trips, and 8 badges to earn.
   Friends see its miles and badges when they point at it
+- **Trying things on:** in the garage, one click selects a part. Double-click it, or press **Put it on**, to wear it
 - **Garage:** 678 parts to find, 23 combos, 5 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
@@ -78,7 +79,7 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
 - **Pranks:** a banana peel spins them out. A pie covers their car in cream until they pick it up and shake it off. The tow
   hook drags them behind you for 8 seconds, then slingshots them ahead, unless they pick the car up to break free.
   The shrink ray makes them tiny for a minute, squeaky horn included. The mud bomb covers their whole monitor until they
-  wipe it off with the mouse. Clicks go through it, and it slides off by itself after 25 seconds
+  wipe it off with the mouse. Clicks go through it, and it slides off by itself after 25 seconds. You get one a day
 - **Hat thief:** wear up to 3 stolen hats on top of your own. The owner gets theirs back by bumping you, and a banana
   peel makes you drop them all. Otherwise they go home after 10 minutes. It's only for show: nothing leaves anyone's garage
 - **Mail:** press Mail next to a friend in the garage to leave a note or a prank, or pick a part you have a spare of to

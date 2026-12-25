@@ -537,3 +537,29 @@ test('each car keeps its own record and tells you about a badge once', () => {
   assert.deepEqual(loot.newBadges(back), []);
   assert.deepEqual(loot.repair({ cars: { junk: { miles: 5 }, 'body.hatch': { miles: 'x', wins: -3 } }, badges: 4 }).cars, { 'body.hatch': { miles: 0, wins: 0, hop: 0, hats: 0, trips: 0 } });
 });
+
+test('the mud bomb: one a day, mailed ones count, and it comes back if it never got there', () => {
+  const save = loot.repair({});
+  const [mon, late, tue] = [new Date(2026, 11, 21, 9), new Date(2026, 11, 21, 23, 59), new Date(2026, 11, 22, 0, 1)];
+  const mud = (id) => ({ id: `mudmail${id}`, kind: 'prank', prank: 'mud' });
+  assert.ok(loot.mudReady(save, mon));
+  assert.ok(loot.throwMud(save, mon));
+  assert.ok(!loot.throwMud(save, late));
+  assert.ok(!loot.sendMail(save, 'luke', mud(1), late));
+  assert.equal(save.outbox.length, 0);
+  assert.ok(loot.sendMail(save, 'luke', { id: 'piemail1', kind: 'prank', prank: 'pie' }, late)); // the others are still free
+  assert.ok(!loot.mudReady(loot.repair(JSON.parse(JSON.stringify(save))), late)); // a restart doesn't help
+  loot.mudBack(save); // it missed
+  assert.ok(loot.sendMail(save, 'luke', mud(2), late));
+  assert.ok(!loot.throwMud(save, late));
+  loot.mailBack(save, (m) => m.id === 'mudmail2');
+  assert.ok(loot.throwMud(save, late));
+  assert.ok(loot.sendMail(save, 'luke', mud(3), tue)); // a new day
+  assert.ok(!loot.throwMud(save, tue));
+  // Yesterday's mail coming back doesn't hand out a second one today.
+  const old = loot.repair({});
+  loot.sendMail(old, 'luke', mud(4), mon);
+  loot.throwMud(old, tue);
+  loot.mailBack(old, () => true);
+  assert.ok(!loot.mudReady(old, tue));
+});

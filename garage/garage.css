@@ -303,6 +303,7 @@ td:last-child, th:last-child { text-align: right; }
 .pins canvas { width: 22px; height: 22px; image-rendering: pixelated; }
 #cars { margin-bottom: 14px; }
 #cars li { display: flex; justify-content: space-between; gap: 8px; }
+.acts .worn { font-weight: 600; }
 .acts { margin-top: 9px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .earn { position: relative; width: 290px; padding: 14px 16px 6px 14px; }
 progress { width: 100%; height: 14px; margin: 5px 0 10px; appearance: none; border: 2px solid var(--ink); background: #2d2b36; }

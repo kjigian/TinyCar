@@ -79,6 +79,7 @@ function repair(save) {
   if (!save.trips.some((t) => t.id === save.trip)) save.trip = null; // the one you're on
   save.tripSeen = save.tripSeen && Number.isInteger(save.tripSeen.legs) ? save.tripSeen : null; // the last stop you heard about
   save.tripsDone = Object.fromEntries(Object.entries(save.tripsDone || {}).filter(([, no]) => Number.isInteger(no)).slice(-60)); // id -> number, prize handed out
+  if (typeof save.mudDay !== 'string') save.mudDay = save.mudMail = null; // the day you last threw one, and which mail it was
   save.dry = Number.isInteger(save.dry) && save.dry > 0 ? save.dry : 0;
   return save;
 }
@@ -261,6 +262,19 @@ function present(save, rand = Math.random, now = new Date()) {
   return [{ ...grant(save, roll(rand, missing.length ? missing : all)), present: true }];
 }
 
+// ---------- the mud bomb ----------
+// One a day, thrown or mailed, whoever it's for. It comes back if it never landed.
+const mudReady = (save, now = new Date()) => save.mudDay !== now.toDateString();
+function throwMud(save, now = new Date()) {
+  if (!mudReady(save, now)) return false;
+  save.mudDay = now.toDateString();
+  save.mudMail = null;
+  return true;
+}
+function mudBack(save) {
+  save.mudDay = save.mudMail = null;
+}
+
 // ---------- mail between friends ----------
 // It waits in the sender's save until both are online, so a gift leaves your garage when you send it and
 // comes back if you change your mind. Every piece has its own id, so nothing arrives twice.
@@ -276,17 +290,24 @@ function cleanMail(m) {
   return m.kind === 'prank' && MAIL_PRANKS.includes(m.prank) ? { id: m.id, kind: 'prank', prank: m.prank } : null;
 }
 
-function sendMail(save, to, mail) {
+function sendMail(save, to, mail, now = new Date()) {
   const m = cleanMail(mail);
   if (!m || save.outbox.length >= MOST_MAIL || save.outbox.filter((x) => x.to === to).length >= MAIL_EACH) return false;
   if (m.kind === 'gift' && !giveAway(save, m.item)) return false;
+  if (m.prank === 'mud') {
+    if (!throwMud(save, now)) return false;
+    save.mudMail = m.id;
+  }
   save.outbox.push({ ...m, to });
   return true;
 }
 function mailBack(save, test) {
   const back = save.outbox.filter(test);
   save.outbox = save.outbox.filter((m) => !back.includes(m));
-  for (const m of back) if (m.kind === 'gift') save.owned[m.item] = (save.owned[m.item] || 0) + 1;
+  for (const m of back) {
+    if (m.kind === 'gift') save.owned[m.item] = (save.owned[m.item] || 0) + 1;
+    if (m.id === save.mudMail) mudBack(save);
+  }
   return back.length;
 }
 // True if it's safely here, whether or not it already was.
@@ -448,7 +469,7 @@ function surprise(save, rand = Math.random) {
 
 module.exports = {
   MAIL_PRANKS, sendMail, mailBack, mailIn, openMail,
-  tally, newBadges, onTrip, tripMiles, tripPick, tripNews, hopped, raced, friendScore, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
+  mudReady, throwMud, mudBack, tally, newBadges, onTrip, tripMiles, tripPick, tripNews, hopped, raced, friendScore, newDay, reward, MAX_OUTFITS, saveOutfit, wearOutfit, dropOutfit, surprise,
   DROP_EVERY, TRADE_COST, LUCKY_AFTER, repair, grant, roll, droppable, drive, findEmote, present, trade, giveAway, souvenir, equip, extras,
   totalExtras, count,
 };

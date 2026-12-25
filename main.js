@@ -353,6 +353,7 @@ function showGarageState() {
     playerId: save.playerId,
     scores: save.scores,
     outbox: save.outbox,
+    mud: loot.mudReady(save),
     cars: save.cars,
     trip: loot.onTrip(save),
     tripsDone: Object.values(save.tripsDone),
@@ -399,6 +400,7 @@ function menuState() {
   return {
     miles: save.miles,
     ...Object.fromEntries(SWITCHES.map((key) => [key, save[key]])),
+    mud: loot.mudReady(save),
     size: save.size,
     sizes: SIZES,
     scale: targetDisplay().scaleFactor,
@@ -566,9 +568,10 @@ function listen() {
   ipcMain.on('mail-send', (_e, to, mail) => {
     const friend = save.friends.find((f) => f.id === to);
     if (!friend || !mail) return;
+    const muddy = mail.prank === 'mud' && !loot.mudReady(save);
     const sent = loot.sendMail(save, to, { ...mail, id: crypto.randomBytes(8).toString('hex') });
     const online = pals.list.some((p) => p.id === to && p.online);
-    notice(!sent ? `${friend.name} has enough mail waiting. Try again once they've been on.` : online ? `Sent to ${friend.name}.` : `${friend.name} gets it the next time you're both on.`);
+    notice(muddy ? 'You get one mud bomb a day. Try again tomorrow.' : !sent ? `${friend.name} has enough mail waiting. Try again once they've been on.` : online ? `Sent to ${friend.name}.` : `${friend.name} gets it the next time you're both on.`);
     if (sent) changed();
   });
   ipcMain.on('mail-cancel', (_e, id) => loot.mailBack(save, (m) => m.id === id) && changed());
@@ -611,6 +614,13 @@ function listen() {
     if (arrived) loot.giveAway(save, item);
     changed();
     notice(arrived ? `${Items.ITEMS[item].name} delivered.` : "The gift didn't arrive, so you still have it. Try again in a moment.");
+  });
+
+  // Thrown, or it never landed and you get it back.
+  ipcMain.on('mud', (_e, thrown) => {
+    if (thrown) loot.throwMud(save);
+    else loot.mudBack(save);
+    changed();
   });
 
   // Small things the car did that count toward an achievement.

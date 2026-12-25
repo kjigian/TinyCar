@@ -105,7 +105,7 @@
     li.append(el('div', { className: 'chips' },
       act('visit', 'Visit', off),
       act('bump', p.robbed ? 'Bump to get your hat back' : 'Bump', off || (p.quiet && !p.robbed)),
-      ...PRANKS.map(([what, text]) => act(what, text, off || p.quiet)),
+      ...PRANKS.map(([what, text]) => (what === 'mud' && !state.mud ? act(what, 'Mud bomb: tomorrow', true) : act(what, text, off || p.quiet))),
       act('steal', p.hat ? `Steal the ${p.hat}` : 'No hat to steal', off || p.quiet || !p.hat)));
     return li;
   }
@@ -133,7 +133,7 @@
       }, { className: 'main' });
       $('convoy').replaceChildren(el('p', { textContent: status }), el('div', { className: 'row' }, el('output', { textContent: code }), copy, button('Leave', () => panel.leave(), { className: 'leave' })));
     });
-    draw('people', [people, photos, openFriend, paused], () => $('people').replaceChildren(...people.map((p) => person(p, people.length === 1))));
+    draw('people', [people, photos, openFriend, paused, state.mud], () => $('people').replaceChildren(...people.map((p) => person(p, people.length === 1))));
     const others = pals.filter((p) => !people.some((x) => x.id === p.id)).sort((a, b) => b.online - a.online);
     draw('pals', others, () => {
       $('palBox').hidden = !others.length;
