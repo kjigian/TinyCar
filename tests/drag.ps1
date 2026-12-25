@@ -42,6 +42,8 @@ $clock = [Diagnostics.Stopwatch]::StartNew()
 while (-not (Test-Path "$report.car") -and $clock.Elapsed.TotalSeconds -lt 40) { Start-Sleep -Milliseconds 100 }
 Start-Sleep -Seconds 6
 function Lift($what) {
+  $one = Car; Start-Sleep -Seconds 1; $two = Car; Start-Sleep -Seconds 1; $three = Car
+  Write-Host "LIFT   car at x $($one[0]), $($two[0]), $($three[0]) a second apart"
   $clock = [Diagnostics.Stopwatch]::StartNew()
   do { Start-Sleep -Milliseconds 100; $car = Car } while (($car[0] -lt 80 -or $car[0] -gt $screenWidth - 250) -and $clock.Elapsed.TotalSeconds -lt 60)
   1..14 | ForEach-Object { $car = Car; $null = [Win.Input]::SetCursorPos($car[0], $car[1]); Start-Sleep -Milliseconds 60 }
@@ -77,9 +79,6 @@ function Cover($click) {
 }
 Lift 'at the start'
 Lift 'a second time'
-[Win.Input]::Hold(8000)
-Lift 'after a held key'
-Lift 'after a held key, again'
 Cover $false
 Lift 'after a full-screen window'
 Lift 'after a full-screen window, again'

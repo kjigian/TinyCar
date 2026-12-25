@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        code: [new, old]
+        code: [new, awake]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -22,9 +22,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: node node_modules/electron/install.js
-      - if: matrix.code == 'old'
+      - if: matrix.code == 'awake'
         shell: pwsh
-        run: git checkout f9c949a -- main.js input.js smoke.js renderer panel
+        run: (Get-Content main.js -Raw).Replace("'WebRtcHideLocalIpsWithMdns'", "'WebRtcHideLocalIpsWithMdns,CalculateNativeWinOcclusion'") | Set-Content main.js; Select-String CalculateNative main.js
       - name: Drag
         shell: pwsh
         run: ./tests/drag.ps1
