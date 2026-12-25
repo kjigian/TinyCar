@@ -22,6 +22,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
   the hat floats up and then drops back onto the driver's head. Friends see all of it: a tall see-through window
   opens on their screen while the car is up high, unless they're in quiet mode
 - **Size:** a slider in the menu, under Settings, from half to double. The car is sharpest on the marks
+- **Volume:** a slider in the menu, under Settings. Your horn plays when you let go, so you can hear the level
 - **Tap counter:** in the menu, under Settings
 - **See through:** pick "See through for 10 s" in the menu when the car is in your way. Clicks go straight through it too
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the menu

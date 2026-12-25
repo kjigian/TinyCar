@@ -5,6 +5,7 @@ const Sound = (() => {
   let desk = null; // what everything is played through, so that a pile of horns can't get painfully loud
   let busyUntil = 0;
   let resting = 0;
+  let volume = 1;
 
   // One note: start and length in seconds, frequency gliding from f0 to f1.
   function note(at, len, f0, f1, { type = 'square', vol = 0.035, out }) {
@@ -258,14 +259,17 @@ const Sound = (() => {
     resting = setTimeout(() => (ctx.currentTime < busyUntil + 3 ? rest() : ctx.suspend()), 4000);
   }
 
+  const gain = () => volume ** 2; // ears hear this as even steps
   function open() {
     ctx = ctx || new AudioContext();
     ctx.resume();
     if (!desk || desk.to !== ctx.destination) {
       const limit = ctx.createDynamicsCompressor();
       Object.entries({ threshold: -10, knee: 6, ratio: 12, attack: 0.002, release: 0.12 }).forEach(([k, v]) => (limit[k].value = v));
-      limit.connect(ctx.destination);
-      desk = { to: ctx.destination, in: limit, rooms: {} };
+      const master = ctx.createGain(); // your volume, last of all
+      master.gain.value = gain();
+      limit.connect(master).connect(ctx.destination);
+      desk = { to: ctx.destination, in: limit, master, rooms: {} };
     }
     rest();
   }
@@ -280,20 +284,20 @@ const Sound = (() => {
   const until = (t) => (busyUntil = Math.max(busyUntil, t));
 
   // make({ out }) plays beeps.
-  function play(make, volume = 1) {
+  function play(make, loud = 1) {
     open();
     until(ctx.currentTime + 12); // moves can be long
     const out = ctx.createGain();
-    out.gain.value = volume;
+    out.gain.value = loud;
     out.connect(desk.in);
     make({ out });
   }
 
   // make(studio) plays instruments.
-  function perform(make, volume = 1) {
+  function perform(make, loud = 1) {
     open();
     const out = ctx.createGain();
-    out.gain.value = volume;
+    out.gain.value = loud;
     out.connect(desk.in);
     make(Studio(ctx, out, (name, echo) => {
       if (!desk.rooms[name]) {
@@ -311,6 +315,11 @@ const Sound = (() => {
     say: (id, word) => (WORDS[id] = word),
     addHorn: (id, loud, make, uses) => (HORNS[id] = { loud, make, uses }), // uses: a recording it needs
     addMove: (id, notes) => (MOVES[id] = (o) => notes.forEach(([at, len, f0, f1, type, vol]) => note(at, len, f0, f1, { ...o, type, vol }))),
+    // 0 to 1. Sounds that are already playing follow it.
+    setVolume(to) {
+      volume = to;
+      if (desk) desk.master.gain.setTargetAtTime(gain(), ctx.currentTime, 0.02);
+    },
     word: (id) => WORDS[id] || 'BEEP!',
     async horn(id, volume = 1) {
       const { loud, make, uses } = HORNS[id] || HORNS['horn.beep'];

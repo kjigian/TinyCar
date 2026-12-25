@@ -112,10 +112,10 @@ progress::-webkit-progress-value { background: var(--paint); }
 .setting input[type="checkbox"]:checked::before { left: 20px; }
 @media (prefers-reduced-motion: reduce) { .setting input::before { transition: none !important; } }
 .setting select { max-width: 190px; padding: 5px 8px; border: 2px solid var(--ink); border-radius: 6px; background: #fff; }
-.size { display: block; padding: 9px 0 8px; }
-.size > span { display: flex; justify-content: space-between; }
-.size output { font-weight: 600; font-variant-numeric: tabular-nums; }
-.size small { margin: 0; }
+.dial { display: block; padding: 9px 0 8px; }
+.dial > span { display: flex; justify-content: space-between; }
+.dial output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.dial small { margin: 0; }
 .track { position: relative; height: 34px; }
 .marks { position: absolute; inset: 9px 10px 0; } /* the thumb's middle stops 10px short of each end */
 .marks i { position: absolute; width: 2px; height: 20px; margin-left: -1px; background: var(--soft); }

@@ -52,6 +52,15 @@
   const rand = (n) => Math.floor(Math.random() * n);
   const newId = () => Array.from({ length: 12 }, () => rand(16).toString(16)).join('');
   const sound = (make) => !prefs.muted && make();
+  let trying = 0;
+  function setVolume(to) {
+    if (!Number.isFinite(to) || to === prefs.volume) return;
+    Sound.setVolume(to);
+    if (prefs.volume === undefined) return; // just starting up
+    // Your horn, once the slider rests, so you can hear what you picked.
+    clearTimeout(trying);
+    trying = setTimeout(() => sound(() => Sound.horn(mine.look.horn)), 250);
+  }
   const home = () => !visit || visit.phase === 'leaving';
   const crates = new Crates(world, mine, {
     ready: () => !visit && !race,
@@ -1051,7 +1060,8 @@
     }
     world.sets = s.sets !== false;
     taps = Math.max(taps, (s.stats && s.stats.taps) || 0);
-    prefs = { counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, cars: s.cars, inbox: s.inbox, outbox: s.outbox, mudDay: s.mudDay, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
+    setVolume(s.volume);
+    prefs = { volume: s.volume, counter: s.counter, muted: s.muted, quiet: s.quiet, miles: s.miles, name: s.name, trips: s.trips, trip: s.trip, scores: s.scores, cars: s.cars, inbox: s.inbox, outbox: s.outbox, mudDay: s.mudDay, raceBest: (s.stats && s.stats.raceBest) || 0, hopBest: (s.stats && s.stats.hopBest) || 0, owned: s.owned };
     chosen = Items.cleanLook(s.look);
     const look = thief.dressed(chosen);
     if (JSON.stringify(look) !== JSON.stringify(mine.look)) mine.setLook(look);
