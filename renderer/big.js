@@ -96,7 +96,7 @@ const Big = (() => {
       under: parts.under && ((car, t) => parts.under(view(car), t, car)),
       over: parts.over && ((car, t) => parts.over(view(car), t, car)),
     };
-    if (beeps) Sound.addBeeps(id, beeps); // everything else sounds as shows.js says
+    if (beeps && typeof Sound !== 'undefined') Sound.addBeeps(id, beeps); // the garage has no sound. The rest is in shows.js
   };
   const aura = (id, under, over) => {
     Moves.aura[id] = { under: under && ((car) => under(view(car), car.world.time, car)), over: over && ((car) => over(view(car), car.world.time, car)) };
