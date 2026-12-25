@@ -69,6 +69,9 @@
         paint(b, item.rarity);
         unpainted.push(item);
         b.addEventListener('click', () => choose(item));
+        b.addEventListener('mouseenter', () => look(item.id));
+        b.addEventListener('mouseleave', () => clearTimeout(looking));
+        b.addEventListener('focus', () => look(item.id));
         buttons[item.id] = b;
       }
     }
@@ -124,7 +127,20 @@
     tiles[next.id].firstChild.replaceWith(copyOf(art));
   }
 
+  // Resting the mouse on a new part takes its tag off. Crossing it on the way somewhere else doesn't.
+  let looking = null;
+  const kept = new Set(); // seen just now: these stay under "New parts", or the next tile would slide under the mouse
+  function look(id) {
+    clearTimeout(looking);
+    if (!state || !state.fresh.includes(id)) return;
+    looking = setTimeout(() => {
+      kept.add(id);
+      garage.seen(id);
+    }, 150);
+  }
+
   function showSlot() {
+    kept.clear();
     if (open === DRIVER) {
       $('parts').replaceChildren(...Object.values(drivers));
       $('parts').scrollTop = 0;
@@ -146,7 +162,7 @@
   function listParts() {
     if (!state) return;
     const show = $('show').value;
-    const items = inSlot(open).filter((i) => show === 'all' || (show === 'have' ? has(i.id) : show === 'need' ? !has(i.id) : show === 'season' ? season && i.season === season.id : state.fresh.includes(i.id) || i.id === picked));
+    const items = inSlot(open).filter((i) => show === 'all' || (show === 'have' ? has(i.id) : show === 'need' ? !has(i.id) : show === 'season' ? season && i.season === season.id : state.fresh.includes(i.id) || kept.has(i.id) || i.id === picked));
     const key = items.map((i) => i.id).join();
     if (key === listed) return;
     listed = key;
@@ -162,6 +178,7 @@
       else if (again && item.slot === 'topper') garage.equip('topper', null);
       if (item.slot === 'horn') garage.honkTest();
       if (Items.isBig(item.id)) queued = item.id; // try the move out in the bay
+      kept.add(item.id);
       garage.seen(item.id);
     }
     render();
