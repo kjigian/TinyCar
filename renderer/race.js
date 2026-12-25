@@ -65,7 +65,7 @@ class Race {
     if (!grade) return;
     const good = grade === 'PERFECT!' || grade === 'GOOD';
     this.call = { text: grade, until: this.clock + 0.7, color: grade === 'PERFECT!' ? '#8df0a8' : good ? '#ffffff' : '#ffb3a8' };
-    this.sound(() => Sound.shift(good));
+    this.sound(() => Sound.fx(good ? 'shift' : 'grind'));
   }
 
   heard(id, p, ms) {
@@ -82,7 +82,7 @@ class Race {
     const was = this.clock;
     this.clock += dt;
     if (this.phase === 'count') {
-      if (Math.floor(was) !== Math.floor(this.clock)) this.sound(() => Sound.tick(this.clock >= 0));
+      if (Math.floor(was) !== Math.floor(this.clock)) this.sound(() => Sound.fx(this.clock >= 0 ? 'go' : 'tick'));
       if (this.clock >= 0) this.phase = 'run';
     }
     if (this.phase === 'run') {

@@ -78,7 +78,7 @@ const Big = (() => {
   Moves.aura = {}; // drawn around the car whenever it isn't performing
 
   // Adds a move. `once` runs something a single time per show, at the first frame past its moment.
-  const show = (id, length, parts, notes) => {
+  const show = (id, length, parts, beeps) => {
     Moves[id] = {
       length,
       start(car) {
@@ -96,7 +96,7 @@ const Big = (() => {
       under: parts.under && ((car, t) => parts.under(view(car), t, car)),
       over: parts.over && ((car, t) => parts.over(view(car), t, car)),
     };
-    if (typeof Sound !== 'undefined') Sound.addMove(id, notes);
+    if (beeps) Sound.addBeeps(id, beeps); // everything else sounds as shows.js says
   };
   const aura = (id, under, over) => {
     Moves.aura[id] = { under: under && ((car) => under(view(car), car.world.time, car)), over: over && ((car) => over(view(car), car.world.time, car)) };
@@ -193,8 +193,7 @@ const Big = (() => {
       }
       if (t > 3.5 && t < 6.3) for (const side of [-1, 1]) v.word('JACKPOT!', v.W / 2 + side * (v.W * 0.25 + 36), v.H * 0.5, v.H > 90 ? 3 : 2, '#ffd23f', '#b32c42', t + side);
     },
-  }, [[0, 0.3, 200, 90, 'sawtooth', 0.05], ...run(26, (i) => [0.7 + i * 0.1, 0.05, i % 2 ? 660 : 550, i % 2 ? 660 : 550, 'square', 0.02]), [1.9, 0.18, 784, 784, 'triangle', 0.07], [2.6, 0.18, 988, 988, 'triangle', 0.07],
-    ...[1047, 1319, 1568, 2093, 1568, 2093, 2637, 2093, 2637, 3136].map((f, i) => [3.35 + i * 0.13, 0.2, f, f, 'triangle', 0.06]), ...run(24, (i) => [4.6 + i * 0.06, 0.05, 2400 + (i * 397) % 1400, 2600 + (i * 397) % 1400, 'sine', 0.03])]);
+  });
 
   const shard = (n) => remember(`shard${n}`, () => [rows('.w.', 'wCc', 'wCc', '.c.'), rows('..w.', '.wCc', '.wCc', 'wCcc', 'wCcb'), rows('w.', 'wc', 'Cc')][n]);
   wheel('iceage', 13, (u, v, d, a) => { const arm = abs(sin(a * 3)); return d > (arm < 0.35 ? 6.4 : 5) ? null : d > 4.2 && arm > 0.35 ? 'c' : arm < 0.22 || (abs(d - 3) < 0.55 && arm < 0.6) || d < 1.3 ? 'w' : '#6fb8ea'; }, { r: 5 },
@@ -269,8 +268,7 @@ const Big = (() => {
       if (t > 3.3 && t < 4.9) v.word('PERFECT 10!', v.mid, v.H * 0.66, v.H > 90 ? 3 : 2, '#ffffff', '#3f7fd6', t);
       if (t > 5.2 && t < 5.9) for (const side of [-1, 1]) v.rect('#ffffff', v.mid + side * between(t, 5.2, 5.9) * v.W, 0, 5, v.H * 0.7, 1 - between(t, 5.2, 5.9));
     },
-  }, [[0, 1.2, 1800, 2600, 'sine', 0.03], ...run(10, (i) => [0.7 + i * 0.13, 0.12, 900 + i * 180, 1200 + i * 180, 'triangle', 0.04]), [1.4, 0.6, 90, 70, 'sawtooth', 0.05], [2.4, 0.5, 110, 80, 'sawtooth', 0.05],
-    ...[784, 988, 1175, 1568].map((f, i) => [2.7 + i * 0.28, 0.4, f, f, 'triangle', 0.06]), ...run(16, (i) => [5.2 + i * 0.045, 0.09, 3400 - i * 130, 2200 - i * 90, 'triangle', 0.045])]);
+  });
 
   // ==================== toppers ====================
   topper('sun', [8, 7, (f) => draw(21, 21, null, ({ e, r }) => {
@@ -350,8 +348,7 @@ const Big = (() => {
         v.rect('#e8484f', x - r * 0.24, y - r * 0.36, r * 0.48, max(1, r * 0.1));
       }
     },
-  }, [...[262, 330, 392, 523, 659, 784].map((f, i) => [0.3 + i * 0.16, 0.5, f, f, 'triangle', 0.05]), ...[659, 523, 440, 392, 330, 262].map((f, i) => [1.6 + i * 0.2, 0.5, f, f, 'triangle', 0.045]), ...run(12, (i) => [3.3 + i * 0.13, 0.4, [1319, 1568, 1976, 2349][i % 4], [1319, 1568, 1976, 2349][i % 4], 'sine', 0.035]),
-    ...[262, 392, 523, 659, 784, 1047].map((f, i) => [5.8 + i * 0.17, 0.7, f, f, 'triangle', 0.055])]);
+  });
 
   const GLOW = [['#ff6b81', '#ffd0d8'], ['#ffd23f', '#fff3b8'], ['#59e3ff', '#dcf4fc'], ['#8df0a8', '#e6ffee'], ['#c77dff', '#f0ddff'], ['#ff8c2e', '#ffe0b8']];
   topper('finale', [4, 9, (f) => draw(19, 15, null, ({ a, r }) => {
@@ -436,7 +433,7 @@ const Big = (() => {
         froglet(v, x, -10 + up * 10 + (t > 5.9 ? abs(sin(t * 10 + i)) * 5 : 0), 1);
       }
     },
-  }, [...SHELLS.flatMap(([at], i) => [[at, 0.4, 500, 1500, 'sine', 0.025], [at + 0.45, 0.35, 120 - (i % 4) * 12, 40, 'sawtooth', 0.055], [at + 0.6, 0.3, 2600 + (i % 5) * 200, 1500, 'triangle', 0.012]]), [5.4, 0.55, 300, 1900, 'sine', 0.05], [5.95, 0.9, 110, 30, 'sawtooth', 0.09], ...[523, 659, 784, 1047, 1319].map((f, i) => [6.05 + i * 0.09, 0.7, f, f, 'triangle', 0.05])]);
+  });
 
   return { circle, ring, line, sky, burst, bolt, stars, flame, show, aura, spot, run, sign, TAU };
 })();

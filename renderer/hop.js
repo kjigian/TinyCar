@@ -68,7 +68,7 @@ class Hop {
     if (this.me.out) return this.sendCar(at.y > Hop.H * 0.52 ? 'fly' : 'car');
     const what = HopRules.press(this.me.body);
     if (what === 'hop') this.hopped(this.me);
-    else if (what === 'slam') this.sound(() => Sound.drop());
+    else if (what === 'slam') this.sound(() => Sound.fx('drop'));
     return this.report();
   }
 
@@ -81,7 +81,7 @@ class Hop {
   hopped(p) {
     p.squash = 0;
     this.puff(this.xOf(p), 3);
-    if (p === this.me) this.sound(() => Sound.hop());
+    if (p === this.me) this.sound(() => Sound.fx('hop'));
   }
 
   report(extra = {}) {
@@ -100,7 +100,7 @@ class Hop {
     this.nextCar = this.clock + 2.2;
     this.tell({ t: 'hop-car', k, kind });
     this.call(kind === 'fly' ? 'SENT IT HIGH' : 'SENT IT LOW', '#ffd23f');
-    this.sound(() => Sound.shift(true));
+    this.sound(() => Sound.fx('sent'));
   }
 
   more() {
@@ -108,7 +108,7 @@ class Hop {
     this.again.add(this.meId);
     if (this.solo) return this.begin(Hop.seed(), [this.meId]);
     this.tell({ t: 'hop-again' });
-    this.sound(() => Sound.tick(false));
+    this.sound(() => Sound.fx('tick'));
   }
 
   quit() {
@@ -126,7 +126,7 @@ class Hop {
     this.tumble(me);
     this.shake = 0.3;
     this.nextCar = this.clock + 0.9;
-    this.sound(() => Sound.splat());
+    this.sound(() => Sound.fx('splat'));
     this.report();
   }
 
@@ -161,7 +161,7 @@ class Hop {
         p.out = true;
         this.tumble(p);
         if (this.phase === 'run') this.call(`${p.name} IS OUT`, '#ffb3a8');
-        this.sound(() => Sound.splat(0.5));
+        this.sound(() => Sound.fx('splat', 0.5));
       }
     }
   }
@@ -187,7 +187,7 @@ class Hop {
     this.clock += dt;
     this.shake = Math.max(0, this.shake - dt);
     if (this.phase === 'count') {
-      if (Math.floor(was) !== Math.floor(this.clock)) this.sound(() => Sound.tick(this.clock >= 0));
+      if (Math.floor(was) !== Math.floor(this.clock)) this.sound(() => Sound.fx(this.clock >= 0 ? 'go' : 'tick'));
       if (this.clock >= 0) {
         this.phase = 'run';
         for (const p of this.players) p.heard = this.clock;
@@ -254,7 +254,7 @@ class Hop {
         HopRules.bounce(body);
         this.call('BOING!', '#8df0a8');
         this.puff(this.xOf(me), 6, '#ffffff', body.y);
-        this.sound(() => Sound.boing());
+        this.sound(() => Sound.fx('boing'));
         this.report();
       }
       if (k === this.k && HopRules.passed(item, x)) {
@@ -264,7 +264,7 @@ class Hop {
         this.closest = 99;
         if (me.score % 10 === 0) {
           this.call(`${me.score}!`, '#ffd23f');
-          this.sound(() => Sound.pop());
+          this.sound(() => Sound.fx('ten'));
         }
         for (const r of this.rivals) if (me.score === r.score + 1) this.call(`PAST ${r.name}'S BEST!`, '#8df0a8');
         if (me.score === this.best + 1 && this.best > 4) this.call('NEW BEST!', '#8df0a8');
@@ -291,7 +291,7 @@ class Hop {
     this.best = Math.max(this.best, score);
     const won = this.king === this.meId;
     this.onRound({ score, won, first: !this.solo && this.order.filter((p) => p.score === low.score).length === 1 && low === this.me });
-    if (won || (this.solo && this.record && score > 4)) this.sound(() => Sound.fanfare());
+    if (won || (this.solo && this.record && score > 4)) this.sound(() => Sound.fx('epic'));
   }
 
   // Next round as soon as everyone has clicked, or with whoever has after a few seconds.

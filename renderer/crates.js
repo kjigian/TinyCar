@@ -67,7 +67,7 @@ class Crates {
     if (!wait) return this.burst();
     crate.state = 'opening';
     crate.t = 0;
-    this.sound(() => Sound.rumble(wait));
+    this.sound(() => Sound.fx('rumble', 1, wait));
   }
 
   burst() {
@@ -79,7 +79,7 @@ class Crates {
     const legendary = crate.rarity === 'legendary';
     const cx = crate.x + 8 * S;
     world.confetti(cx, crate.y + 8 * S, legendary || set ? 90 : big ? 60 : crate.isNew ? 40 : 14);
-    this.sound(() => (big || set ? Sound.fanfare(legendary || !!set) : Sound.prize()));
+    this.sound(() => Sound.fx(legendary || set ? 'legendary' : big ? 'epic' : 'prize'));
     this.show = {
       ...crate, set, big, legendary, cx, t: 0, length: legendary || set ? 9 : big ? 7 : 5, nextFirework: 0.2,
       name: `${crate.isNew ? '' : 'SPARE '}${Items.ITEMS[crate.item].name}`.toUpperCase(),

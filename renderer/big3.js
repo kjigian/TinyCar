@@ -34,7 +34,7 @@
       }
       circle(v, INK, v.mid, cy, 5); circle(v, '#ffd23f', v.mid, cy, 4);
     },
-  }, [...[523, 659, 784, 659, 587, 698, 880, 698, 523, 659, 784, 1047].map((f, i) => [i * 0.3, 0.28, f, f, 'triangle', 0.05]), ...run(12, (i) => [i * 0.3, 0.12, i % 3 ? 262 : 131, i % 3 ? 262 : 131, 'square', 0.02])]);
+  });
 
   wheel('laser', 11, (u, v, d, a) => (d > 4.8 ? 'k' : d > 4 ? '#ff2f5f' : d > 3.2 ? 'k' : abs(sin(a * 1.5)) < 0.28 ? '#ff6b8a' : d < 1 ? 'w' : 'k'), {}, { gap: 12, bit: () => ({ y: 0, vy: 0, life: 0.6, size: 1, color: any(['#ff2f5f', '#ff9ab0']) }) });
   aura('wheels.laser', (v, t, car) => {
@@ -61,7 +61,7 @@
         }
       });
     },
-  }, [...run(18, (i) => [i * 0.2, 0.14, 1600 - (i % 4) * 260, 300, 'square', 0.022]), ...run(9, (i) => [i * 0.4, 0.14, 130, 46, 'sine', 0.13])]);
+  });
 
   const cog = (v, x, y, r, a, color, dark) => {
     const n = max(8, round(r * 0.8));
@@ -98,7 +98,7 @@
       const out = max(0, ...[2, 2.6, 3.2].map((at) => wave(between(t, at, at + 0.45))));
       if (out > 0.02) { const x = cx - r - 4 - out * 9; line(v, '#8b91a6', cx - r, cy + 8, x, cy + 8, 2); froglet(v, x, cy + 5, 1); if (out > 0.5) v.word('CUCKOO!', x - 14, cy + 20, 1, '#ffd23f', '#8a5f12', t); }
     },
-  }, [...run(15, (i) => [i * 0.25, 0.03, i % 2 ? 1900 : 1400, i % 2 ? 1900 : 1400, 'square', 0.03]), ...[2, 2.6, 3.2].flatMap((t) => [[t, 0.16, 988, 980, 'triangle', 0.08], [t + 0.2, 0.22, 784, 776, 'triangle', 0.08]])]);
+  });
 
   // ==================== toppers ====================
   topper('claw', (m) => { const shut = m.time % 3 < 0.5; return remember(`claw${shut}`, () => (shut ? rows('....kkk....', '....kSk....', '....kSk....', '..kkkkkkk..', '.kyyyyyyyk.', '.kkkkkkkkk.', '..kssSssk..', '..ksk.ksk..', '..kskkksk..', '...kskSk...', '....kkk....') : rows('....kkk....', '....kSk....', '....kSk....', '..kkkkkkk..', '.kyyyyyyyk.', '.kkkkkkkkk.', '.kssk.kssk.', 'kssk...kssk', 'ksk.....ksk', 'kssk...kssk', '.kk.....kk.'))); }, { floaty: -60 });
@@ -125,7 +125,7 @@
       bigClaw(v, v.mid + (t > 1.3 && t < 3.3 ? car.pose.dx : t >= 3.3 ? sin(8) * 9 : 0), y - 7, t > 1.1 && t < 3.3 ? 0.55 : 1);
       if (t > 3.5) v.word('SO CLOSE!', v.mid, v.H * 0.62, 2, '#ffd23f', '#b32c42', t);
     },
-  }, [...run(10, (i) => [i * 0.1, 0.07, 330 + (i % 2) * 60, 330 + (i % 2) * 60, 'square', 0.025]), [1.05, 0.12, 200, 120, 'sawtooth', 0.05], ...run(12, (i) => [1.3 + i * 0.09, 0.07, 300 + i * 40, 320 + i * 40, 'square', 0.025]), [3.3, 0.35, 900, 160, 'triangle', 0.07], [3.65, 0.25, 110, 40, 'sawtooth', 0.08], ...[392, 370, 349, 262].map((f, i) => [3.8 + i * 0.16, i > 2 ? 0.5 : 0.14, f, f, 'sawtooth', 0.035])]);
+  });
 
   const funnel = (v, x, y, high, wide, t, alpha = 1) => {
     for (let i = 0; i < high; i += 2) {
@@ -158,7 +158,7 @@
     },
     under(v, t) { funnel(v, v.mid, 0, v.H * 0.92 * ease(t / 0.6) * (1 - ease(between(t, 3.7, 4.2))), 38 * hold(t, 0.6, 4.2, 0.5), t, 0.9); orbit(false)(v, t); },
     over: orbit(true),
-  }, [...run(20, (i) => [i * 0.2, 0.24, 140 + 60 * sin(i), 170 + 60 * sin(i + 1), 'sawtooth', 0.03]), ...run(10, (i) => [i * 0.4, 0.4, 500 + 200 * sin(i * 1.7), 520 + 200 * sin(i * 1.7 + 1), 'sine', 0.04]), [1.6, 0.4, 170, 130, 'sawtooth', 0.05]]);
+  });
 
   topper('brain', [6, 6, (f) => { const p = [0, 0, 1, 1, 1, 0][f]; return draw(21, 17, ({ e }) => { e('p', 10, 9, 8 + p, 5.6 + p * 0.5); e('p', 6, 7, 4 + p, 3.6); e('p', 14, 7, 4 + p, 3.6); }, ({ r, d }) => { r('P', 10, 3, 1, 10); for (const [x, y, w] of [[4, 6, 4], [3, 9, 3], [6, 11, 3], [12, 6, 4], [15, 9, 3], [12, 11, 3], [7, 8, 2], [13, 8, 1]]) r('P', x, y, w); d('#ffd0e0', [[5, 4], [14, 4], [4, 8]], 2); if (f > 1) { const a = (f - 2) * 3; r('y', a, 1); r('y', 20 - a, 2); r('i', 18 - a, 0); } }); }],
     { tick: (car, dt, x, y) => random() < dt * (2 + car.speed * 6) && car.world.emit({ x: x + (random() - 0.5) * 22 * car.world.S, y: y + 12 * car.world.S, vx: car.v * 0.8, vy: 40, life: 0.8, size: 1, color: any(['#f48fb8', '#ffd23f', '#59e3ff']), front: true }) });
@@ -179,7 +179,7 @@
         v.art(Sprites.label(s, i % 2 ? '#ffd9e8' : '#ffffff'), v.mid + (i % 2 ? 1 : -1) * (24 + noise(i) * 34), v.tall + 16 + k * 26 * low(v), 1, min(1, (1 - k) * 4, k * 8));
       });
     },
-  }, [...run(14, (i) => [i * 0.28, 0.3, 300 + (i * 173) % 500, 380 + (i * 211) % 500, 'sine', 0.05]), [0, 3.8, 110, 116, 'sine', 0.07]]);
+  });
 
   // ==================== exhausts ====================
   exhaust('afterburner', rows('.kkkkkkkk', 'kSSSSSSSk', 'oKkkkkssk', 'yoKKKKssk', 'oKkkkkssk', 'kSSSSSSSk', '.kkkkkkkk'), [3, 16], ['o', 'y', '#8ab4f0'], { push: [150, 160], up: [-6, 12], life: 0.3 });
@@ -210,7 +210,7 @@
       const k = between(t, 1.6, 2.5); if (k > 0 && k < 1) v.rect('#ffffff', 0, v.H * 0.42 + 10, v.W * min(1, k * 2), 2, 0.7 * (1 - k));
     },
     over(v, t) { if (t > 2.05 && t < 3) v.word('BOOM!', v.mid, v.H * 0.5, v.H > 90 ? 3 : 2, '#ffd23f', '#c95f12', t); },
-  }, [[0, 0.7, 60, 240, 'sawtooth', 0.05], [0.7, 0.6, 1100, 90, 'sawtooth', 0.06], [1.55, 0.5, 300, 1900, 'sawtooth', 0.04], [1.95, 0.9, 100, 28, 'sawtooth', 0.1], [2.6, 0.9, 700, 90, 'sawtooth', 0.04]]);
+  });
 
   exhaust('bubblegum', rows('.ppp....', 'pwppkkkk', 'pppppPPk', 'ppppPwPk', 'pppPkPPk', '.PPPkkkk'), [1.2, 5], ['p', 'P'], { size: 2, grow: 4, up: [18, 20], push: [10, 20], life: 1.1 });
   aura('exhaust.bubblegum', (v, t, car) => {
@@ -241,7 +241,7 @@
         if (t < 3.9) v.word('POP!', v.mid, v.H * 0.6, v.H > 90 ? 4 : 3, '#f48fb8', '#8f2a58', t);
       }
     },
-  }, [...run(10, (i) => [i * 0.26, 0.28, 150 + i * 34, 185 + i * 34, 'sine', 0.07]), [3, 0.08, 1600, 200, 'square', 0.08], [3.02, 0.2, 300, 60, 'triangle', 0.12], [3.35, 0.3, 240, 90, 'triangle', 0.08]]);
+  });
 
   const flier = (v, x, y, i, open) => { if (open) v.art(Sprites.chute, x, y + 7, 0.75); froglet(v, x, y, i); };
   exhaust('frogcannon', rows('.kkkkkkk', 'kkKKyKKk', 'kSSSyKKk', 'k...kKKk', 'k...kKKk', 'kKKKyKKk', 'kkKKyKKk', '.kkkkkkk'), [0.35, 2], null, {}, (car, x, y, S) => {
@@ -274,7 +274,7 @@
         }
       });
     },
-  }, SHOTS.flatMap((at, i) => [[at, 0.14, 160, 50, 'sawtooth', 0.07], [at + 0.05, 0.4, 500 + i * 40, 1200 + i * 40, 'triangle', 0.03]]).concat(run(8, (i) => [3 + i * 0.22, 0.08, 520 + (i % 3) * 90, 380, 'square', 0.02])));
+  });
 
   const PAINT = ['#e8484f', '#ffd23f', '#3f7fd6', '#4fc9a4', '#f48fb8', '#8a63d2', '#ff8c2e'];
   exhaust('masterpiece', rows('..kkkkk.', 'kkwwwwwk', 'rkkkkkwk', 'yybbkSwk', 'gkkkkkwk', 'kkwwwwwk', '..kkkkk.'), [5, 18], PAINT, { push: [40, 90], up: [30, 80], fall: 380, size: 2, life: 0.9, front: true }, (car, x) => car.y < 3 && random() < 0.5 && car.world.emit({ x: x - random() * 14 * car.world.S, y: 0, size: 2 + floor(random() * 2), life: 2.2, color: any(PAINT) }));
@@ -299,7 +299,7 @@
       v.rect('#8fd0ec', v.mid - w / 2, y, w, h); v.rect('#fff3b8', v.mid - w / 2, y + h * 0.32, w, h * 0.16); circle(v, '#ffd23f', v.mid + w * 0.28, y + h * 0.76, 6 * k); for (let i = 0; i < 3; i++) circle(v, '#4fc9a4', v.mid - w * 0.3 + i * w * 0.3, y + h * 0.14, h * 0.17); v.rect('#6cc24a', v.mid - w / 2, y, w, h * 0.14);
     },
     over(v, t) { if (t > 2 && t < 4.2) { v.art(Sprites.label('FROG IN CAR', '#ffd23f'), v.mid, 0); if (t > 2.6) v.word('SOLD!', v.mid + 62, v.H * 0.55, v.H > 90 ? 3 : 2, '#e8484f', '#ffffff', t); } },
-  }, [...SPLATS.map((s, i) => [s.at, 0.09, 420 - (i % 5) * 50, 90, 'triangle', 0.07]), ...[523, 659, 784, 1047].map((f, i) => [1.5 + i * 0.1, 0.5, f, f, 'triangle', 0.05]), [2.6, 0.06, 900, 200, 'square', 0.06], [2.75, 0.1, 160, 70, 'square', 0.06]]);
+  });
 
   // ==================== horns ====================
   horn('highnote', 'LAAAAAAA', rows('.kkkkkkkk..', '.kCwCCCbk..', '.kCwCCCbk..', '.kvvvvvvk..', '..kvvvvk...', '...kvvk....', '....kk..y..', '....kk.....', '....kk..yy.', '..kkkkkk...', '..kCCCCk...', '..kkkkkk...'));
@@ -323,7 +323,7 @@
       for (let i = 0; i < 13; i++) { let [px, py] = [x, y]; const a = (i / 13) * TAU + noise(i) * 0.3; for (let n = 1; n <= 5 * k; n++) { const q = a + (noise(i * 7 + n) - 0.5) * 0.8; const nx = px + cos(q) * (11 + noise(i + n) * 9); const ny = py + sin(q) * (8 + noise(i + n) * 6); line(v, '#ffffff', px, py, nx, ny, 1, 0.95); line(v, INK, px + 1, py - 1, nx + 1, ny - 1, 1, 0.45); [px, py] = [nx, ny]; } }
       ring(v, '#ffffff', x, y, 13 * k, 10 * k, 1, 0.9); ring(v, '#ffffff', x, y, 27 * k, 20 * k, 1, 0.7);
     },
-  }, [[0, 1.2, 587, 1175, 'sine', 0.07], ...run(16, (i) => [1.2 + i * 0.06, 0.07, 1480 + (i % 2) * 70 + i * 22, 1550 + i * 22, 'sine', 0.08]), ...run(6, (i) => [1.85 + i * 0.07, 0.12, 3000 - i * 200, 1700, 'triangle', 0.05]), ...run(14, (i) => [2.72 + i * 0.04, 0.08, 3600 - i * 170, 1400, 'triangle', 0.04])]);
+  });
 
   horn('lighthouse', 'HOOOONK', rows('....kkk.....', '...krrrk....', 'hh.kkkkk..hh', 'hhhkhhhkhhhh', 'hh.kkkkk..hh', '...kwwwk....', '...krrrk....', '...kwwwk....', '..kkrrrkk...', '..kwwwwwk...', '..krrrrrk...', '.kkkkkkkkk..', 'kSSSSSSSSSk.'));
   show('horn.lighthouse', 5, {
@@ -347,7 +347,7 @@
       if (abs(sin(a)) < 0.35 && !back) circle(v, '#ffffff', x, h + 6, 11 * (1 - abs(sin(a)) * 2), 0.8 * on);
     },
     over(v, t) { const on = hold(t, 0.8, 4.9, 0.7); for (let i = 0; i < 18; i++) { const x = v.mid - 110 + ((i * 13 + t * 9) % 220); v.rect('#3f7fd6', x - 7, 0, 14, 3 * on + sin(t * 3 + i) * 1, 0.8); v.rect('#dcf4fc', x - 4, 3 * on, 6, 1, 0.9 * on); } if (t > 1.6 && t < 3) v.word('TOOT', v.mid - 130 + between(t, 0.5, 4.7) * 260, 30, 1, '#ffffff', '#3f7fd6', t); },
-  }, [[0.2, 1.4, 87, 86, 'sawtooth', 0.05], [0.2, 1.4, 65, 65, 'sine', 0.12], [1.7, 0.9, 196, 194, 'sawtooth', 0.035], [3, 1.4, 87, 86, 'sawtooth', 0.05], ...run(5, (i) => [i * 0.95, 0.5, 2100, 2080, 'sine', 0.012])]);
+  });
 
   horn('howl', 'AWOOOOOO', rows('...hhhhhh...', '..hhhhhhhh..', '.hhkhhhYhhh.', 'hhhkkhhhhhhh', 'hhkkkkhhhhhh', 'hkkkkkkhhYhh', 'hhhhkkkhhhhh', 'hhhhkkkkhhhh', '.hhhkkkkkhh.', '..hhkkkkkh..', '...hkkkkk...', '..kkkkkkkk..'));
   const wolf = (left) => remember(`wolf${left}`, () => { const src = rows('...K............', '..KKK...........', '.KKKKK..........', 'KKKKKKK.........', '..KKKKKK........', '...KKKKKK.......', '...KKKKKKKK.....', '....KKKKKKKK....', '....KKKKKKKKK...', '....KKKKKKKKKK..', '....KK.KKKKKKK.K', '....KK.KKKKKKKKK', '...KKK.KKKKKKKK.'); if (left) return src; const c = Sprites.canvas(16, 13); const g = c.getContext('2d'); g.translate(16, 0); g.scale(-1, 1); g.drawImage(src, 0, 0); return c; });
@@ -365,7 +365,7 @@
       for (let i = 0; i < 14; i++) v.rect('#ffffff', v.mid + (noise(i) - 0.5) * 210, v.H * (0.35 + noise(i + 4) * 0.55), 1, 1, on * (0.4 + 0.6 * abs(sin(t * 3 + i))));
     },
     over(v, t) { for (const [at, x, k] of [[1, 0, 2], [1.7, -62, 1], [2.1, 62, 1]]) if (t > at && t < at + 1.4) v.word('AWOOOO', v.mid + x, v.tall + 24 * low(v) + (k > 1 ? 14 : -4), k, '#ffffff', '#5a3fa8', t); },
-  }, [[0.9, 0.4, 330, 660, 'sine', 0.09], [1.3, 1, 660, 610, 'sine', 0.09], [2.3, 0.4, 610, 300, 'sine', 0.07], [1.7, 0.4, 262, 494, 'sine', 0.05], [2.1, 1, 494, 440, 'sine', 0.05], [2.1, 0.4, 294, 587, 'sine', 0.05], [2.5, 1.1, 587, 392, 'sine', 0.05]]);
+  });
 
   horn('gameshow', 'DING DING DING!', rows('.kkkkkkkkkk.', 'kryryryryryk', 'kykkkkkkkkrk', 'krkhhhhhhkyk', 'kykhkkkhhkrk', 'krkhhhkkhkyk', 'kykhhkkhhkrk', 'krkhhhhhhkyk', 'kykhhkkhhkrk', 'krkkkkkkkkyk', 'kyryryryryrk', '.kkkkkkkkkk.'));
   show('horn.gameshow', 4.6, {
@@ -383,7 +383,7 @@
       for (let i = 0; i < 46; i++) { const p = i / 46 * 4; const [x, y] = p < 1 ? [-w, p * h] : p < 2 ? [-w + (p - 1) * w * 2, h] : p < 3 ? [w, h - (p - 2) * h] : [w - (p - 3) * w * 2, 0]; v.rect((i + floor(t * 9)) % 3 ? '#d1921a' : '#fff3b8', v.mid + x - 2, y0 + y, 4, 4); }
     },
     over(v, t) { if (t > 1.7 && t < 4.2) v.word('WINNER!', v.mid, v.tall + 22 * low(v), v.H > 90 ? 3 : 2, '#ffd23f', '#e8484f', t); },
-  }, [...run(14, (i) => [i * 0.05, 0.05, 180 + (i % 2) * 40, 170, 'triangle', 0.06]), ...[523, 523, 523, 659, 784, 659, 784, 1047].map((f, i) => [0.9 + i * 0.13, i > 6 ? 0.8 : 0.12, f, f, 'sawtooth', 0.035]), ...run(12, (i) => [1.9 + i * 0.14, 0.1, i % 2 ? 2093 : 1568, i % 2 ? 2093 : 1568, 'triangle', 0.035])]);
+  });
 
   // ==================== trails ====================
   const BAD = ['#ff2fd0', '#2ff0ff', '#f6ff3f', '#000000', '#ffffff'];
@@ -451,7 +451,7 @@
     },
     under: twirl(false),
     over(v, t) { twirl(true)(v, t); if (t > 2.9) [-1, 0, 1].forEach((i) => { const up = hold(t - 2.9 - abs(i) * 0.1, 0.25, 1.2, 0.3); if (up > 0) { froglet(v, v.mid + 66 + i * 21, -12 + up * 12, 1); v.art(Sprites.label('10', '#ffffff'), v.mid + 66 + i * 21, -4 + up * 14); } }); },
-  }, [...[659, 784, 880, 1047, 880, 784, 988, 1175, 1319, 1175, 988, 1319].map((f, i) => [i * 0.28, 0.3, f, f, 'triangle', 0.05]), ...run(6, (i) => [i * 0.56, 0.5, i % 2 ? 330 : 262, i % 2 ? 330 : 262, 'sine', 0.06])]);
+  });
 
   trail('coaster', 5, [remember('railbit', () => rows('wwwww', 'rrrrr', '.kNk.', '.kNk.'))], { life: 2.6, icon: [remember('railicon', () => rows('....wwww....', '..wwrrrrww..', '.wrr....rrw.', 'wr..kNk...rw', 'r...kNk....r', '....kNk.....', '..kNkNkNk...'))] });
   // Up one side of the loop, over, and down the other. k runs from 0 to 1.
@@ -486,5 +486,5 @@
       for (let i = floor(gone * 34); i < 34 * drawn; i++) { const [x, y, a] = this.path(v, i / 34); v.rect(i % 2 === floor(t * 6) % 2 ? '#ffd23f' : '#fff3b8', x + sin(a) * 4 - 1, y - cos(a) * 4 + 1, 2, 2); }
     },
     over(v, t) { if (t > 1.7 && t < 2.9) v.word('WHEEEE!', v.mid, v.H * 0.36 + 8, 2, '#ffd23f', '#b32c42', t); },
-  }, [...run(8, (i) => [i * 0.1, 0.05, 220, 200, 'square', 0.035]), [0.9, 0.9, 400, 1300, 'triangle', 0.05], [1.8, 0.7, 1300, 1000, 'triangle', 0.05], [2.5, 0.8, 1100, 380, 'triangle', 0.05], ...run(24, (i) => [0.8 + i * 0.11, 0.05, 90, 70, 'sawtooth', 0.04])]);
+  });
 })();

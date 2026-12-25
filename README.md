@@ -43,10 +43,14 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 
 ### Sounds
 
-Horns are worked out as they play (`renderer/studio.js` has the instruments, `renderer/horns.js` the horns), so they
-take up almost no space. Sixteen real recordings, mostly animals, are in `renderer/recordings.js`. All are CC0 (public
-domain); thanks to Technopeasant, rubberduck, zeroisnotnull and AntumDeluge on OpenGameArt, and DrMaysta, JarredGibb,
-signorvaso, Anthousai, higginsdj, tehteho, Kingcornz and bacruz666 on Freesound.
+Almost everything is worked out as it plays, so it takes up very little space: `renderer/studio.js` has the instruments,
+`band.js` what they can do, and `horns.js`, `shows.js` (the epic and legendary moves) and `fx.js` (everything small) the
+sounds themselves. The early 3D cars and a few horns are plain beeps on purpose.
+
+The real recordings are in `renderer/recordings.js`. All are CC0 (public domain). Thanks to Technopeasant, rubberduck,
+zeroisnotnull, AntumDeluge, jasinski, Rango Mango, isaiah658 and syncopika on OpenGameArt, to DrMaysta, JarredGibb,
+signorvaso, Anthousai, higginsdj, tehteho, Kingcornz, bacruz666, sloppyjoe24, joepayne and martian on Freesound, and to
+Kenney (kenney.nl).
 
 ### Seasons
 

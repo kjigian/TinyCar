@@ -217,7 +217,7 @@ class Car {
     this.fits = {};
     this.bags = 3;
     this.past = [];
-    if (this.move && !Items.worn(this.look).includes(this.move.id)) this.move = this.pose = null;
+    if (this.move && !Items.worn(this.look).includes(this.move.id)) this.cutMove();
   }
 
   // Where the roof item goes on this car. The cone goes wherever a hat would.
@@ -275,6 +275,12 @@ class Car {
   // Mid-way through a legendary move, which needs the car to hold still.
   get onStage() {
     return !!this.move && Items.isLegendary(this.move.id);
+  }
+
+  // Stops the show early, sound and all.
+  cutMove() {
+    if (this.move && this.hush) this.hush();
+    this.move = this.pose = this.hush = null;
   }
 
   startMove(id) {

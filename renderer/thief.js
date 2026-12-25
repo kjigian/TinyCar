@@ -49,7 +49,7 @@ class Thief {
     this.send({ t: 'hat', what: 'gone', item, who: who.id });
     this.fly(item, mine, this.friends.get(who.id));
     mine.say(`${who.name} TOOK YOUR HAT! BUMP THEM!`, 5, '#ffb3a8');
-    this.sound(() => Sound.shift(false));
+    this.sound(() => Sound.fx('snatch'));
     this.changed();
   }
 
@@ -67,7 +67,7 @@ class Thief {
         this.show();
         this.fly(msg.item, car, mine);
         mine.say(`GOT ${who.name}'S HAT!`, 3, '#8df0a8');
-        this.sound(() => Sound.prize());
+        this.sound(() => Sound.fx('gotcha'));
         this.onSteal();
         this.changed();
       } else if (msg.who === this.id) this.send({ t: 'hat', what: 'back', item: msg.item, who: who.id }); // too late to matter

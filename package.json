@@ -8,7 +8,7 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/loot.test.js tests/input.test.js tests/horns.test.js",
+    "test": "node --test tests/loot.test.js tests/input.test.js tests/sounds.test.js",
     "build": "electron-builder --win --x64 --publish never"
   },
   "dependencies": {

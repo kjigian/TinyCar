@@ -18,7 +18,7 @@ class Post {
       let x = mine.x + mine.w + 130 + mine.v * 1.2;
       if (x > world.W - 60) x = world.W * 0.3;
       this.letter = { mail: next, x, y: world.H - 40 * S * 0.5, age: 0 };
-      this.sound(() => Sound.pop(0.6));
+      this.sound(() => Sound.fx('letter'));
     }
     const { letter } = this;
     letter.age += dt;
@@ -35,7 +35,7 @@ class Post {
     this.rest = 7;
     this.opened.add(letter.mail.id);
     world.burst(letter.x + 7 * world.S, letter.y + 14, 16, () => ({ vx: (Math.random() - 0.5) * 260, vy: 90 + Math.random() * 150, fall: 420, life: 1, size: 2, color: any(['#ffffff', '#e8484f', '#fff6e6', '#c3c9d8']), front: true }));
-    this.sound(() => Sound.prize());
+    this.sound(() => Sound.fx('unfold'));
     this.onOpen(letter.mail);
   }
 

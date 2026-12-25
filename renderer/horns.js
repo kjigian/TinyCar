@@ -2,48 +2,7 @@
 // an early 3D menu are plain beeps on purpose. The number evens out how loud they are.
 (() => {
   const horn = (id, loud, make, uses) => Sound.addHorn(`horn.${id}`, loud, make, uses);
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  const run = (n, make) => Array.from({ length: n }, (_, i) => make(i));
-
-  // ---------- things that several horns are made of ----------
-  // [times the pitch, loudness, seconds]
-  const BELL = [[0.5, 0.5, 3.4], [1, 1, 2.6], [1.19, 0.55, 1.9], [1.5, 0.3, 1.5], [2, 0.6, 1.4], [2.51, 0.25, 0.8], [2.66, 0.2, 0.7], [3.01, 0.25, 0.6], [4.1, 0.15, 0.4], [5.4, 0.1, 0.25]];
-  const SMALLBELL = [[1, 1, 1.1], [1.003, 0.5, 1], [2.76, 0.6, 0.6], [5.4, 0.35, 0.3], [8.9, 0.15, 0.15]];
-  const CHIME = [[1, 1, 2], [2.0, 0.25, 1.1], [2.76, 0.35, 0.9], [5.4, 0.18, 0.4], [8.9, 0.08, 0.15]];
-  const WOOD = [[1, 1, 0.5], [3.98, 0.35, 0.16], [9.9, 0.12, 0.06]];
-  const TINE = [[1, 1, 1.3], [3, 0.12, 0.4], [6.27, 0.3, 0.3], [9.1, 0.06, 0.1]];
-  const cymbal = (s, at, len, vol) => {
-    s.air(at, len, 9000, { type: 'highpass', shape: 'ring', vol });
-    s.air(at, len * 0.6, 5200, { q: 1.5, shape: 'ring', vol: vol * 0.8 });
-  };
-  const kick = (s, at, vol) => {
-    s.thump(at, 170, 48, 0.28, vol);
-    s.air(at, 0.02, 3000, { shape: 'ring', vol: vol * 0.3 });
-  };
-  const snare = (s, at, vol) => {
-    s.thump(at, 260, 170, 0.12, vol * 0.6);
-    s.air(at, 0.16, 3600, { type: 'highpass', shape: 'ring', vol: vol * 0.7 });
-  };
-  const clap = (s, at, vol, tone = 1) => {
-    for (const d of [0, 0.009, 0.019]) s.air(at + d, d ? 0.09 : 0.02, 1250 * tone, { q: 1.6, shape: 'ring', vol });
-  };
-  const crowd = (s, at, len, vol) => {
-    for (let t = 0; t < len; t += rnd(0.012, 0.03)) clap(s, at + t, vol * rnd(0.3, 1) * Math.min(1, 0.4 + t * 3, (len - t) * 2.5), rnd(0.75, 1.5));
-    s.air(at, len, 1500, { q: 0.4, vol: vol * 0.25, attack: 0.2, release: 0.5 });
-  };
-  const singers = (s, at, len, notes, o = {}) => notes.forEach((f) => {
-    for (const off of [-9, 8]) s.throat(at + rnd(0, 0.03), len, f, { v: 'a', attack: 0.12, release: 0.25, breath: 0.03, vib: [rnd(4.8, 5.8), 22, 0.2], off, jit: 9, size: f > 350 ? 1.15 : 1, vol: 0.1, sharp: 8, ...o });
-  });
-  const power = (s, at, len, f, vol, o = {}) => { // an electric guitar through a loud amp
-    const amp = s.box(['highpass', 90], ['drive', 14], ['peaking', 900, 0.8, 5], ['peaking', 2300, 1.2, 5], ['lowpass', 4200, 0.8], ['gain', vol]);
-    for (const by of o.one ? [1] : [1, 1.5, 2]) s.pluck(at, f * by, len, { vol: 0.5, bright: 0.85, to: amp });
-    if (o.sing) s.tone(at + 0.1, len - 0.1, f * 2, { wave: 'sawtooth', vol: 0.12, vib: [5.5, 35, 0.2], release: 0.3, to: amp });
-  };
-  const boom = (s, at, len, vol) => {
-    s.thump(at, 120, 32, len, vol);
-    s.air(at, len, [[0, 1400], [0.2, 320], [1, 70]], { type: 'lowpass', shape: 'ring', vol: vol * 1.2 });
-  };
-  const sparkle = (s, at, n, step, vol, lo = 2400) => run(n, (i) => s.ring(at + i * step + rnd(0, step * 0.5), lo * 2 ** rnd(0, 1.4), vol * rnd(0.4, 1), TINE));
+  const { rnd, run, BELL, SMALLBELL, CHIME, WOOD, TINE, cymbal, kick, snare, clap, crowd, singers, power, boom, sparkle } = Band;
 
   // ==================== horns, bells and gadgets ====================
   horn('beep', 0.265, (s) => {

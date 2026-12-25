@@ -32,16 +32,16 @@ class Pranks {
         this.tell('muddy');
         this.mud.start((wiped, seconds) => {
           mine.say(wiped ? `ALL CLEAN IN ${seconds} SECONDS!` : 'IT SLID OFF', 3, '#8df0a8');
-          this.sound(() => Sound.pop());
+          this.sound(() => Sound.fx('clean'));
           this.tell('wiped');
         });
       } else {
         this.tinyUntil = world.time + Pranks.LASTS.shrink;
         mine.say(`${who.name} SHRANK YOU!`, 4, '#ffb3a8');
-        mine.move = mine.pose = null;
+        mine.cutMove();
       }
       this.show();
-      this.sound(() => (kind === 'shrink' ? Sound.boing() : kind === 'mud' ? Sound.splat() : Sound.shift(false)));
+      this.sound(() => Sound.fx(kind === 'tow' ? 'hook' : kind));
     });
   }
 
@@ -93,7 +93,7 @@ class Pranks {
         this.pie = null;
         this.splat(mine, 40);
         mine.say(pie.shaken > Pranks.SHAKE ? 'ALL CLEAN!' : 'IT DRIED AND FELL OFF', 2, '#8df0a8');
-        this.sound(() => Sound.pop());
+        this.sound(() => Sound.fx('clean'));
         this.show();
       }
     }
@@ -111,7 +111,7 @@ class Pranks {
           mine.hop(430);
           mine.hat.loose = true;
           mine.say('SLINGSHOT!', 1.6, '#ffd23f');
-          this.sound(() => Sound.boing());
+          this.sound(() => Sound.fx('sling'));
         }
       }
     }
@@ -119,7 +119,7 @@ class Pranks {
       this.tinyUntil = 0;
       this.show();
       mine.say('BIG AGAIN!', 2, '#8df0a8');
-      this.sound(() => Sound.boing());
+      this.sound(() => Sound.fx('grow'));
     }
     for (const s of this.shots) {
       s.t += dt / Pranks.FLIGHT[s.kind];

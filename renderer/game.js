@@ -125,16 +125,16 @@
   const person = (id) => convoy && convoy.people.get(id);
 
   // ---------- your car ----------
-  function honk(car, own) {
+  function honk(car, own, loud = own ? 1 : 0.5) {
     const horn = car.look.horn;
     const [bg, fg] = own ? ['#ffffff', Sprites.INK] : ['#ffd23f', Sprites.INK];
     car.say(car.tiny ? 'MEEP!' : Sound.word(horn), 0.9, bg, fg);
-    if (own || !prefs.quiet) sound(() => (car.tiny ? Sound.squeak(own ? 1 : 0.5) : Sound.horn(horn, own ? 1 : 0.5)));
+    if (own || !prefs.quiet) sound(() => (car.tiny ? Sound.fx('squeak', loud) : Sound.horn(horn, loud)));
     if (car.look.topper === 'topper.duck') car.duckUntil = world.time + 0.25;
     if (car.combos.has('quack')) {
       sound(() => {
-        Sound.quack(0.3);
-        Sound.quack(0.5);
+        setTimeout(() => Sound.fx('quack'), 300);
+        setTimeout(() => Sound.fx('quack'), 500);
       });
     }
     if (car.combos.has('party')) world.confetti(car.cx, car.y + car.h, 30);
@@ -146,7 +146,7 @@
       world.burst(car.cx, car.y + car.h * 0.5, 44, (i) => ({ vx: Math.cos(i / 7) * (160 + i * 5), vy: Math.abs(Math.sin(i / 7)) * (160 + i * 5), size: 4, grow: -3, life: 0.9, color: any(['#59e3ff', '#f48fb8', '#ffffff', '#8a63d2']), front: true }));
     }
     if (car.combos.has('festival')) for (let i = 0; i < 5; i++) Parts.exhaust['exhaust.fireworks'].emit(car, car.x + car.w * (i / 2.5), car.y + 20);
-    if (car.combos.has('ducks')) sound(() => [0.25, 0.4, 0.55, 0.7].forEach((at) => Sound.quack(at)));
+    if (car.combos.has('ducks')) sound(() => [250, 400, 550, 700].forEach((at) => setTimeout(() => Sound.fx('quack'), at)));
     if (car.combos.has('farm')) world.burst(car.cx, car.y + 8, 22, () => ({ vx: (Math.random() - 0.5) * 380, vy: 120 + Math.random() * 190, fall: 420, life: 1.2, size: 2, color: any(['#ffd23f', '#d1921a', '#ffffff']), front: true }));
     if (car.combos.has('recital')) world.burst(car.cx, car.y + car.h * 0.6, 18, () => ({ vx: (Math.random() - 0.5) * 300, vy: 70 + Math.random() * 120, life: 1.6, art: any(Parts.ART.notes), front: true }));
     if (own) {
@@ -162,7 +162,7 @@
     if (!parts.length || mine.move) return false;
     const id = parts[(moveTurn += 1) % parts.length];
     mine.startMove(id);
-    sound(() => Sound.move(id));
+    mine.hush = sound(() => Sound.move(id));
     send({ t: 'fx', kind: 'move', item: id });
     return true;
   }
@@ -174,7 +174,7 @@
     if (world.time - lastEmote < 0.7) return;
     lastEmote = world.time;
     mine.emote(id);
-    sound(() => Sound.pop());
+    sound(() => Sound.fx('pop'));
     send({ t: 'fx', kind: 'emote', item: id });
   }
   function speak(text) {
@@ -223,7 +223,7 @@
   function madeFriends(friend) {
     desk.befriend(friend);
     mine.say(`YOU AND ${friend.name} ARE FRIENDS`, 5, '#8df0a8');
-    sound(() => Sound.prize());
+    sound(() => Sound.fx('prize'));
   }
 
   // ---------- convoy ----------
@@ -290,12 +290,12 @@
         else if (msg.kind === 'emote') {
           if (!prefs.quiet && !(car.feeling && world.time - car.feeling.from < 0.6)) {
             car.emote(msg.item);
-            sound(() => Sound.pop(0.5));
+            sound(() => Sound.fx('pop', 0.5));
           }
         }
         else if (msg.kind === 'backfire') car.backfire(false);
         else if (msg.kind === 'move') {
-          if (!prefs.quiet && Items.worn(car.look).includes(msg.item) && car.startMove(msg.item)) sound(() => Sound.move(msg.item, 0.5));
+          if (!prefs.quiet && Items.worn(car.look).includes(msg.item) && car.startMove(msg.item)) car.hush = sound(() => Sound.move(msg.item, 0.5));
         } else if (msg.kind === 'found') {
           const { name, rarity } = Items.ITEMS[msg.item];
           const { color, darkText } = Items.RARITY[rarity];
@@ -317,7 +317,7 @@
         car.spokeAt = world.time;
         car.feeling = null;
         car.say(msg.text, readingTime(msg.text));
-        sound(() => Sound.pop(0.4));
+        sound(() => Sound.fx('say'));
         desk.heard(who.name, msg.text);
         break;
       case 'poke':
@@ -554,7 +554,7 @@
       tripTalk = performance.now() + 5000;
       signs = [{ text: name, x: world.W * (0.3 + Math.random() * 0.4), until: world.time + 45 }];
       world.confetti(mine.cx, mine.y + mine.h, end ? 90 : 40);
-      sound(() => (end ? Sound.fanfare(true) : Sound.prize()));
+      sound(() => Sound.fx(end ? 'legendary' : 'prize'));
     }
   }
   function drawSigns() {
@@ -663,7 +663,7 @@
       const p = other !== me.id && convoy.people.get(other);
       if (p) players.push({ id: p.id, name: p.name, look: p.look });
     }
-    mine.move = mine.pose = null;
+    mine.cutMove();
     race = new Hop(world, id, players, me.id, {
       seed, sound, best: prefs.hopBest,
       rivals: Object.entries(prefs.scores || {}).filter(([, s]) => s.hop).map(([, s]) => ({ name: s.name, score: s.hop })),
@@ -780,7 +780,7 @@
         return;
       }
       if (dare && dare.until) return takeDare();
-      honk(mine, true);
+      honk(mine, true, mine.bigParts.length && !mine.move ? 0.45 : 1); // quieter when there's a show to hear
       if (!showOff() && !mine.airborne && !mine.move && !mine.combos.has('sleighride')) mine.hop(280);
       return;
     }
@@ -800,7 +800,7 @@
     if (!held) return;
     if (!mine.lifted && Math.hypot(x - held.startX, y - held.startY) > 6 && !(visit && visit.phase === 'leaving')) {
       mine.lifted = true;
-      mine.move = mine.pose = null; // picking the car up ends its move
+      mine.cutMove(); // picking the car up ends its move
     }
     if (!mine.lifted) return;
     sky.open();
@@ -1083,7 +1083,7 @@
     const names = id.map((g) => Goals.GOALS.find((x) => x.id === g).name.toUpperCase());
     mine.say(names.length > 1 ? `${names.length} ACHIEVEMENTS! PRIZES ARE COMING` : `ACHIEVEMENT: ${names[0]}`, 7, '#ffd23f');
     world.confetti(mine.cx, mine.y + mine.h, 50);
-    sound(() => Sound.fanfare());
+    sound(() => Sound.fx('epic'));
   }
   desk.onDrops((drops) => crates.add(drops));
   desk.onRunning(setRunning);
