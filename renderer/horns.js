@@ -562,6 +562,27 @@
     s.thump(0.6, 380, 180, 0.05, 0.4);
     s.room('room', 0.35);
   });
+  horn('foil', 0.171, (s) => { // a thumb, dragged down it
+    const k = rnd(0.94, 1.06);
+    const skin = s.box(['highpass', 380], ['peaking', 1300, 2.5, 9], ['peaking', 3000, 3, 6], ['lowpass', 6500], ['gain', 0.6]);
+    for (const [at, len, a, b, c] of [[0, 0.16, 640, 900, 700], [0.22, 0.42, 760, 1250, 560]]) {
+      s.tone(at, len, [[0, a * k], [0.4, b * k], [0.75, b * k * 0.92], [1, c * k]], { wave: 'sawtooth', trem: [[[0, 46], [1, 88]], 0.85], jit: 30, shape: [[0.1, 1], [0.8, 0.8], [1, 0]], vol: 0.3, to: skin });
+      s.tone(at, len, [[0, a * 0.5 * k], [0.4, b * 0.5 * k], [1, c * 0.5 * k]], { wave: 'square', trem: [[[0, 46], [1, 88]], 0.85], shape: [[0.1, 1], [0.8, 0.8], [1, 0]], vol: 0.12, to: skin });
+    }
+    run(14, (i) => s.air(0.02 + i * 0.045, 0.012, rnd(3500, 8500), { q: 1.5, shape: 'ring', vol: rnd(0.1, 0.35) })); // it crackles, being foil
+    s.thump(0.7, 330, 170, 0.12, 0.5); s.ring(0.7, 240, 0.12, [[1, 1, 0.16], [2.1, 0.5, 0.1], [3.4, 0.25, 0.06]]);
+    s.room('room', 0.2);
+  });
+  horn('print', 0.227, (s) => { // tok. tok. tok-tok-tok-tok, and the curtain goes up
+    const k = rnd(0.97, 1.03);
+    [0, 0.42, 0.72, 0.92, 1.05, 1.14, 1.21, 1.27].forEach((at, i) => {
+      const loud = i < 2 ? 1 : 0.5 + i * 0.06;
+      s.ring(at, 1180 * k * rnd(0.99, 1.01), 0.34 * loud, [[1, 1, 0.09], [2.42, 0.55, 0.045], [4.1, 0.25, 0.025]]);
+      s.air(at, 0.008, 2600, { q: 0.9, shape: 'ring', vol: 0.7 * loud });
+      s.thump(at, 620, 430, 0.03, 0.3 * loud);
+    });
+    s.room('hall', 0.4);
+  });
   horn('pop', 0.969, (s) => { // a cork, and what it was keeping in
     s.tone(0, 0.07, [[0, 340], [1, 900]], { shape: 'ring', vol: 0.6 });
     s.air(0, 0.025, 1300, { q: 0.7, shape: 'ring', vol: 0.9 });

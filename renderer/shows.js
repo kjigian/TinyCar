@@ -1143,6 +1143,110 @@
     s.room('open', 0.35);
   }, 'birds', 'splash', 'thunder');
 
+  // ==================== foil balloons: squeaks, crackles and a lot of helium ====================
+  const crinkle = (s, at, len, vol = 0.12) => { for (let t = 0; t < len; t += rnd(0.012, 0.05)) s.air(at + t, rnd(0.004, 0.014), rnd(3200, 9000), { q: 1.6, shape: 'ring', vol: vol * rnd(0.2, 1) }); };
+  const squeaky = (s, at, len, a, b, vol = 0.12) => s.tone(at, len, [[0, a], [0.5, b], [1, a * 0.9]], { wave: 'sawtooth', cut: 4200, trem: [rnd(50, 80), 0.8], jit: 25, shape: [[0.15, 1], [0.8, 0.8], [1, 0]], vol });
+  const bonk = (s, at, f = 260, vol = 0.3) => { s.thump(at, f * 1.4, f * 0.7, 0.13, vol); s.ring(at, f, vol * 0.4, [[1, 1, 0.2], [2.1, 0.5, 0.12], [3.3, 0.25, 0.07]]); crinkle(s, at, 0.09, vol * 0.5); };
+  show('body.lobster', 0.245, (s) => {
+    s.clip(0.4, 'bubbles', { vol: 0.35 });
+    s.air(0.3, 7, 420, { type: 'lowpass', trem: [0.7, 0.4], shape: [[0.1, 1], [0.9, 0.8], [1, 0]], vol: 0.16 });
+    B.tune(s, B.every([392, 0, 494, 587, 0, 494, 523, 0, 392, 0, 494, 587, 659, 587, 494, 0, 440, 392], 1.2, 0.3, 0.28), B.wood, 0.1); // a little samba, down here
+    for (let t = 1.2; t < 6.6; t += 0.3) { B.tick(s, t + 0.15, 0.09, 4200); }
+    for (const at of [2.5, 3.1, 3.7]) { squeaky(s, at - 0.24, 0.2, 500, 900, 0.09); bonk(s, at, 420, 0.5); B.tick(s, at, 0.5, 1800); }
+    squeaky(s, 4.5, 0.36, 420, 1000, 0.12); for (const d of [0, 0.03]) { bonk(s, 4.9 + d, 330, 0.65); B.tick(s, 4.9 + d, 0.6, 1500); }
+    for (let t = 1; t < 7; t += rnd(0.12, 0.4)) B.bubble(s, t, rnd(300, 900), 0.06);
+    s.room('hall', 0.3);
+  }, 'bubbles');
+  show('body.popbottle', 0.213, (s) => {
+    for (const [i, f] of [523, 587, 659].entries()) { B.glock(s, 0.82 + i * 0.93, f, 1, 0.12); B.trumpet(s, 0.82 + i * 0.93, f, 0.28, 0.06); squeaky(s, 0.9 + i * 0.93, 0.2, 600, 900, 0.04); }
+    s.air(0.7, 3, [[0, 900], [1, 3600]], { q: 0.8, trem: [[[0, 9], [1, 30]], 0.6], shape: [[0.97, 1], [1, 0]], vol: 0.2 }); // shaken
+    s.tone(1.6, 2.1, [[0, 200], [1, 880]], { wave: 'triangle', vib: [13, 50], shape: [[0.97, 1], [1, 0]], vol: 0.07 });
+    s.tone(3.7, 0.08, [[0, 300], [1, 1000]], { shape: 'ring', vol: 0.9 }); s.air(3.7, 0.05, 1200, { q: 0.6, shape: 'ring', vol: 1.2 }); s.thump(3.7, 170, 60, 0.2, 0.7);
+    s.air(3.72, 2.8, [[0, 5200], [1, 2600]], { q: 0.4, trem: [17, 0.3], shape: [[0.04, 1], [0.6, 0.6], [1, 0]], vol: 0.24 });
+    for (let t = 3.8; t < 6.6; t += rnd(0.03, 0.08)) B.bubble(s, t, rnd(700, 2200), 0.045);
+    s.clip(4, 'firework', { vol: 0.35 }); s.clip(5.1, 'firework', { vol: 0.25, rate: 1.15 });
+    for (const [at, notes, len] of [[4.2, [523, 659, 784], 0.18], [4.42, [523, 659, 784], 0.18], [4.64, [587, 740, 880], 0.18], [4.86, [659, 784, 1047], 0.9]]) for (const f of notes) B.trumpet(s, at, f, len, 0.045);
+    s.clip(4.9, 'applause', { vol: 0.35 });
+    s.room('hall', 0.35);
+  }, 'firework', 'applause');
+  show('body.paradefrog', 0.108, (s) => {
+    const beat = Math.PI / 5; // everyone's in step with the car
+    run(17, (i) => { const at = 0.63 + i * beat; if (at > 10.8) return; s.thump(at, 100, 44, 0.26, 0.65); s.air(at, 0.03, 500, { type: 'lowpass', shape: 'ring', vol: 0.3 }); for (const [d, v] of [[0.5, 1], [0.75, 0.6], [0.875, 0.7]]) B.snare(s, at + beat * d, 0.13 * v); if (i % 4 === 3) B.cymbal(s, at + beat * 0.5, 0.5, 0.07); });
+    const TUNE = [[0, 392, 1], [1, 523, 1], [2, 523, 0.5], [2.5, 587, 0.5], [3, 659, 1], [4, 784, 1.5], [5.5, 659, 0.5], [6, 587, 1], [7, 523, 1], [8, 440, 1], [9, 587, 0.5], [9.5, 659, 0.5], [10, 698, 1], [11, 659, 0.5], [11.5, 587, 0.5], [12, 523, 1], [13, 494, 1], [14, 523, 2]];
+    for (const [n, f, len] of TUNE) { const at = 0.63 + n * beat; B.trumpet(s, at, f, len * beat * 0.85, 0.075); B.trumpet(s, at, f * 0.75, len * beat * 0.85, 0.035); B.flute(s, at, f * 2, len * beat * 0.85, 0.02); }
+    run(8, (i) => s.brass(0.63 + i * 2 * beat, beat * 0.7, [131, 131, 98, 131, 110, 87, 98, 131][i], { bright: 3, vol: 0.12 }));
+    squeaky(s, 2.2, 0.3, 700, 1100, 0.05); squeaky(s, 5.2, 0.4, 260, 420, 0.07);
+    s.clip(6.35, 'croak', { vol: 0.9, rate: 0.55 });
+    s.clip(6.9, 'applause', { vol: 0.4 });
+    s.room('open', 0.35);
+  }, 'croak', 'applause');
+  show('body.slowleak', 0.155, (s) => {
+    squeaky(s, 0.2, 0.9, 380, 1500, 0.12); crinkle(s, 0.2, 1, 0.16);
+    // Off it goes. Closer, further, and round again.
+    const lips = s.box(['highpass', 160], ['peaking', 700, 1.2, 8], ['drive', 3], ['lowpass', 4200], ['gain', 0.5]);
+    run(6, (i) => { const at = 1.2 + i * 0.62; const f = 230 * rnd(0.85, 1.2) * (1 - i * 0.06); s.tone(at, 0.6, [[0, f * 0.8], [0.25, f * 1.6], [0.6, f * 1.1], [1, f * 0.7]], { wave: 'sawtooth', trem: [[[0, 34], [0.5, 58], [1, 26]], 0.9, 'square'], jit: 60, shape: [[0.1, 1], [0.7, 0.75], [1, 0.3]], vol: 0.36 * (1 - i * 0.08), to: lips }); });
+    s.air(1.2, 3.8, [[0, 4200], [0.3, 6000], [0.6, 3500], [1, 1800]], { q: 0.5, trem: [1.6, 0.6], shape: [[0.05, 1], [0.8, 0.6], [1, 0]], vol: 0.18 });
+    for (const at of [1.9, 2.5, 3.2, 3.8, 4.3]) bonk(s, at, rnd(260, 420), 0.18); // the others, being bumped into
+    s.tone(4.95, 0.4, [[0, 300], [1, 90]], { wave: 'sawtooth', trem: [22, 0.95, 'square'], shape: [[0.1, 1], [1, 0]], vol: 0.2, to: lips }); s.thump(5.35, 160, 70, 0.1, 0.35); crinkle(s, 5.3, 0.2, 0.2);
+    run(6, (i) => { const at = 5.7 + i * 0.567; squeaky(s, at, 0.1, 900 + i * 60, 1300 + i * 80, 0.05); s.air(at + 0.05, 0.26, [[0, 500], [0.5, 1100 + i * 120], [1, 600]], { q: 0.9, shape: [[0.3, 1], [1, 0]], vol: 0.5 }); s.thump(at + 0.02, 150, 80, 0.07, 0.35); });
+    s.tone(7.4, 1.7, [[0, 260], [1, 980]], { wave: 'sawtooth', cut: 2600, trem: [[[0, 16], [1, 60]], 0.7], shape: [[0.97, 1], [1, 0]], vol: 0.09 }); crinkle(s, 7.4, 1.6, 0.14); // that's plenty
+    s.clip(9.1, 'boom', { vol: 0.55, rate: 1.6 }); s.air(9.1, 0.12, 1600, { q: 0.3, shape: 'ring', vol: 1.4 }); s.thump(9.1, 210, 50, 0.25, 1);
+    for (const [i, f] of [523, 659, 784, 1047].entries()) B.glock(s, 9.5 + i * 0.09, f, 1, 0.08);
+    B.boing(s, 10.3, 220, 0.12, 0.45); for (const f of [523, 659, 784]) { B.trumpet(s, 10.4, f, 0.12, 0.04); B.trumpet(s, 10.58, f, 0.5, 0.04); }
+    s.room('room', 0.35);
+  }, 'boom');
+
+  // ==================== woodblock prints: drums, strings, bamboo and weather ====================
+  const strum = (s, at, f, len = 0.6, vol = 0.3) => { s.pluck(at, f, len, { vol, bright: 0.9 }); s.pluck(at + 0.004, f * 2, len * 0.5, { vol: vol * 0.25, bright: 0.95 }); s.air(at, 0.012, 2200, { q: 1, shape: 'ring', vol: vol * 0.6 }); }; // three strings and a big plectrum
+  const bamboo = (s, at, len, path, vol = 0.12) => { s.tone(at, len, path, { vol, attack: 0.09, release: 0.16, vib: [5, 45, 0.45] }); s.tone(at, len, path.map(([x, f]) => [x, f * 2]), { vol: vol * 0.16, attack: 0.1, release: 0.15 }); s.air(at, len, path.map(([x, f]) => [x, f * 1.5]), { q: 2.2, shape: [[0.06, 1], [0.2, 0.5], [0.85, 0.5], [1, 0]], vol: vol * 1.3 }); };
+  const block_ = (s, at, vol = 0.4) => { s.ring(at, 1180, vol * 0.6, [[1, 1, 0.09], [2.42, 0.5, 0.045]]); s.air(at, 0.008, 2600, { q: 0.9, shape: 'ring', vol }); };
+  show('body.rollingwave', 0.194, (s) => {
+    for (const [at, v, r] of [[0.4, 0.5, 0.95], [2.2, 0.6, 0.85], [4.2, 0.6, 0.9], [6, 0.45, 1]]) s.clip(at, 'wave', { vol: v, rate: r });
+    for (const at of [2.4, 4.4, 6.5]) s.clip(at, 'splash', { vol: 0.3, rate: 0.75 });
+    bamboo(s, 0.7, 1.5, [[0, 440], [0.12, 587], [0.7, 587], [1, 523]], 0.12); bamboo(s, 2.4, 1.1, [[0, 784], [0.5, 880], [1, 698]], 0.11); bamboo(s, 3.7, 1.7, [[0, 587], [0.3, 440], [0.8, 440], [1, 392]], 0.12); bamboo(s, 5.6, 1.6, [[0, 523], [0.2, 587], [1, 587]], 0.1);
+    for (const at of [1.4, 2.4, 2.65, 3.4, 4.4, 4.65, 4.9, 5.6, 6.5]) B.taiko(s, at, 0.42);
+    s.room('hall', 0.5);
+  }, 'wave', 'splash');
+  show('body.stormdrums', 0.218, (s) => {
+    B.rain(s, 0.3, 7.1, 0.07); B.wind(s, 0.2, 7, 0.09);
+    const HITS = [1.5, 2, 2.5, 2.75, 3, 3.75, 4.25, 4.75, 5, 5.25];
+    HITS.forEach((at, i) => { B.taiko(s, at, 0.62); if (i % 3 === 0) B.taiko(s, at + 0.01, 0.4); s.air(at, 0.3, [[0, 5200], [1, 700]], { q: 0.5, shape: 'ring', vol: 0.2 }); });
+    for (const at of [1.75, 2.25, 3.25, 3.5, 4, 4.5, 5.5, 5.62, 5.75]) block_(s, at, 0.16);
+    for (const d of [0, 0.02, 0.05]) B.taiko(s, 5.9 + d, 0.7);
+    s.clip(2.05, 'thunder', { vol: 0.28, rate: 1.2 }); s.clip(5.88, 'thunder', { vol: 0.75, rate: 0.9 });
+    s.room('hall', 0.55);
+  }, 'thunder');
+  show('body.nightpass', 0.147, (s) => {
+    B.rustle(s, 0.1, 0.7, 0.35); // paper
+    for (const [i, at] of [1.2, 2, 2.8, 3.6, 4.4].entries()) { s.air(at - 0.3, 0.3, [[0, 300], [1, 900]], { q: 0.8, shape: [[0.95, 1], [1, 0]], vol: 0.25 }); s.thump(at, 150, 52, 0.3, 0.85); s.air(at, 0.05, 900, { q: 0.6, shape: 'ring', vol: 0.7 }); block_(s, at, 0.25); s.air(at + 0.14, 0.34, [[0, 1500], [1, 4200]], { q: 1.2, trem: [40, 0.5], shape: [[0.3, 1], [1, 0]], vol: 0.18 }); strum(s, at, [147, 196, 220, 233, 294][i], 0.9, 0.26); }
+    // And then it's a race.
+    const RIFF = [294, 0, 294, 311, 392, 0, 440, 392, 466, 440, 392, 311, 294, 0, 220, 233, 294, 311, 392, 440, 466, 587, 440, 392, 466, 440, 392, 311, 294, 311, 294, 220];
+    RIFF.forEach((f, i) => { const at = 5 + i * 0.145; if (f) strum(s, at, f, 0.32, 0.27); });
+    run(16, (i) => { const at = 5 + i * 0.29; B.kick(s, at, 0.42); if (i % 2) B.taiko(s, at, 0.26); block_(s, at + 0.145, 0.12); });
+    B.motor(s, 5, 4.8, [[0, 90], [0.14, 210], [0.16, 130], [0.36, 240], [0.4, 150], [0.62, 250], [0.66, 150], [0.9, 230], [1, 80]], 0.07);
+    for (const [at, r, v] of [[5.5, 1, 0.3], [7.1, 0.92, 0.3], [8.7, 1.06, 0.26]]) s.clip(at, 'skid', { vol: v, rate: r });
+    bamboo(s, 6.2, 1.2, [[0, 587], [0.4, 698], [1, 587]], 0.06); bamboo(s, 8.1, 1.3, [[0, 784], [0.4, 880], [1, 587]], 0.06);
+    strum(s, 9.7, 294, 1.4, 0.3); strum(s, 9.72, 440, 1.4, 0.2);
+    s.thump(10.28, 210, 80, 0.16, 0.9); s.air(10.28, 0.05, 1300, { q: 0.6, shape: 'ring', vol: 0.6 }); // signed
+    block_(s, 10.7, 0.4); block_(s, 11, 0.3);
+    s.room('hall', 0.35);
+  }, 'skid');
+  show('body.catfish', 0.235, (s) => {
+    s.clip(0.3, 'birds', { vol: 0.22 });
+    B.tune(s, [[0.5, 587, 0.6], [0.95, 440, 0.6], [1.4, 392, 0.8]], B.harp, 0.12);
+    s.air(1.7, 6.6, [[0, 60], [0.2, 130], [0.8, 150], [1, 60]], { type: 'lowpass', trem: [6, 0.4], shape: [[0.2, 1], [0.85, 1], [1, 0]], vol: 1.3 });
+    s.throat(2, 1.5, [[0, 48], [0.4, 74], [1, 52]], { v: [[0, 'u'], [0.5, 'o'], [1, 'u']], size: 0.55, grit: 0.4, tear: 20, breath: 0.1, vol: 0.6 }); // he's up
+    B.rubble(s, 2.4, 5.6, 0.36);
+    run(16, (i) => { const at = 2.6 + i * 0.33; B.taiko(s, at, i % 4 === 0 ? 0.5 : 0.28); });
+    for (let t = 2.6; t < 7.9; t += rnd(0.05, 0.14)) B.wood(s, t, rnd(300, 760), 0.1, 0.06); // houses, clattering
+    bamboo(s, 3.2, 1.2, [[0, 880], [0.3, 932], [1, 698]], 0.06); bamboo(s, 5.2, 1.3, [[0, 932], [0.3, 880], [1, 587]], 0.06);
+    s.tone(7.55, 0.52, [[0, 1100], [1, 280]], { shape: [[0.9, 1], [1, 0]], vol: 0.07 });
+    s.clip(8.1, 'boom', { vol: 0.6, rate: 0.9 }); s.thump(8.1, 120, 36, 0.6, 1); B.wood(s, 8.12, 180, 0.4, 0.4);
+    s.clip(9, 'snore', { vol: 0.5, rate: 0.72 });
+    B.tune(s, [[9.5, 392, 0.8], [10, 440, 0.8], [10.5, 587, 1.2]], B.harp, 0.12);
+    s.room('open', 0.35);
+  }, 'birds', 'boom', 'snore');
+
   // ==================== early 3D: the beeps stay, and the bigger noises come through a small speaker ====================
   const console_ = (s) => s.box(['highpass', 160], ['drive', 2], ['lowpass', 3000], ['gain', 0.6]);
   show('body.polygon', 0.119, (s) => {

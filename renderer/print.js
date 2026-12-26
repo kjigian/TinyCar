@@ -70,7 +70,7 @@
   // A curly bit of cloud or foam. Round lobes along the top, flat at the bottom.
   const curl = (g, x, y, r, w = 0.6, color = SUMI, turn = 1) => { const p = new Path2D(); for (let i = 0; i <= 22; i++) { const q = i / 22; const a = turn * (q * 5.6 - 2.2); const s = r * (1 - q * 0.86); p.lineTo(x + Math.cos(a) * s, y + Math.sin(a) * s); } ink(g, p, w, color); };
   const CLOUD = 'M2 11C-1 10.6 -1 7 2.4 6.8C2.4 2.4 8 1 10.4 4C12.6 0 19 1 19.4 5C23 4 26 7.4 24 10.4C23.4 11.4 22 11.4 21 11Z';
-  const cloud = (k, color = PAPER, id = 'a') => cut(`cloud.${id}.${color}`, 26, 13, k, (g) => { block(g, CLOUD, color, { w: 0.6, fade: [5, 12, '#c8b898'] }); curl(g, 6.4, 7.6, 2.4, 0.5); curl(g, 14.6, 6.4, 3, 0.5, SUMI, -1); curl(g, 20.4, 8.4, 1.9, 0.5); });
+  const cloud = (k, color = PAPER, id = 'a') => cut(`cloud.${id}.${color}`, 26, 13, k, (g) => { block(g, CLOUD, color, { w: 0.6, fade: [5, 12, parseInt(color.slice(1, 3), 16) < 140 ? '#23263a' : '#c8b898'] }); curl(g, 6.4, 7.6, 2.4, 0.5); curl(g, 14.6, 6.4, 3, 0.5, SUMI, -1); curl(g, 20.4, 8.4, 1.9, 0.5); });
   // The red seal in the corner. It says who did it.
   const seal = (g, x, y, z = 1, text = 'カエル') => at(g, x, y, () => {
     g.scale(z, z);
