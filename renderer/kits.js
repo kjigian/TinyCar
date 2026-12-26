@@ -293,6 +293,38 @@
       },
     },
 
+    foil: {
+      tall: 17,
+      topper(g, s, k) {
+        // Three on strings, pulling in slightly different directions.
+        const { small, cord, GOLD, PINK, BLUE } = Styles.foil;
+        const w = Sprites.pace(s, 2.4, 6);
+        [[-4.4, -11, 'star', GOLD, 0.78], [4.4, -11.6, 'heart', PINK, 0.72], [0, -13.4, 'round', BLUE, 0.8]].forEach(([x, y, kind, color, z], i) => {
+          const [ax, ay] = [x + Math.sin(w + i * 2) * 0.8 - s.speed * 4, y + Math.cos(w * 0.8 + i) * 0.5 + s.speed * 2.4];
+          cord(g, `M0 -0.6Q${ax * 0.3} ${ay * 0.5} ${ax} ${ay + 4}`, 0.3);
+          at(g, ax, ay, () => { g.rotate(Math.sin(w + i * 2) * 0.12 - s.speed * 0.3); small(g, k, kind, color, z); });
+        });
+        ink(g, P('M-2 0V-1.6H2V0Z'), 0.9, '#7a4a10');
+        fill(g, P('M-2 0V-1.6H2V0Z'), GOLD);
+      },
+      trail: {
+        gap: 9, life: 2.2,
+        drop: (k, n) => baked(`kit.curl.${n % 6}`, 11, 8, k, (c) => {
+          const color = Styles.foil.RAINBOW[n % 6];
+          // One twist of ribbon: the back of it is darker.
+          const turns = (from, to, w, tone) => { const p = new Path2D(); for (let i = from; i <= to; i++) { const a = i * 0.42; p.lineTo(0.6 + i * 0.23 + Math.sin(a) * 1.7, 5 - Math.cos(a) * 2.2); } ink(c, p, w, tone); };
+          turns(0, 42, 1.7, 'rgba(60, 30, 80, 0.6)');
+          for (let i = 0; i < 42; i += 2) { const facing = Math.sin(i * 0.42 + 0.7) > 0; turns(i, i + 3, 1.2, Styles.foil.css(color, facing ? 1 : 0.62)); if (facing) turns(i, i + 2, 0.35, 'rgba(255, 255, 255, 0.75)'); }
+        }),
+      },
+      horn(c) {
+        // A thumb would do it, but a whole round one squeezed in the middle is louder.
+        const { foil } = Styles.foil;
+        foil(c, 'M2 9C1.6 3 8 0.6 11.4 5C12.4 6.4 13.4 6.4 14.4 5C18 0.8 24.4 3 24 9C24.4 15 18 17.2 14.4 13C13.4 11.6 12.4 11.6 11.4 13C8 17.2 1.6 15 2 9Z', '#ff5a9a', { seam: 0.6, wrinkle: 1.6 });
+        for (const d of ['M12.9 3L12.9 0', 'M9.6 1.6L8.6 -0.8', 'M16.2 1.6L17.2 -0.8', 'M12.9 15L12.9 18', 'M9.6 16.4L8.6 18.8', 'M16.2 16.4L17.2 18.8']) { ink(c, P(d), 1.6, 'rgba(60, 30, 80, 0.7)'); ink(c, P(d), 0.9, '#ffe25a'); }
+      },
+    },
+
     chalk: {
       tall: 16,
       topper(g, s, k) {
@@ -550,7 +582,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], retro: [7, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], foil: [4, 1.25], retro: [7, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

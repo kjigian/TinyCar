@@ -161,6 +161,7 @@ const Drivers = (() => {
       ink(g, oval(x + w * 0.38, y + h * 0.3, w * 0.72, h * 0.8), w * 0.3, 'rgba(30, 24, 34, 0.12)');
       g.restore();
     },
+    foil: (g, p, box, c) => Styles.foil.foil(g, p, c.length === 7 ? c : '#cccccc', { seam: 0.32, wrinkle: 0.4, puff: 0.7 }),
     chalk(g, p, box, c) { // rubbed in with the side of the chalk, on slate
       const { slate, rub, line } = Styles.chalk;
       const l = light(c);
@@ -184,7 +185,7 @@ const Drivers = (() => {
       g.fill(p);
     },
   };
-  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230', toon: '#17141a', chalk: '#1f2c2a' };
+  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230', toon: '#17141a', chalk: '#1f2c2a', foil: '#1c1830' };
 
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];

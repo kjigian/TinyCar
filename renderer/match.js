@@ -323,6 +323,11 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    foil(g, s) {
+      // Blown up like everything else, with the colours printed on.
+      only(g, s, () => {});
+      Styles.foil.foil(g, (q) => put(q, s, plain(s.mask, '#ffffff')), '#c8c8d8', { seam: Math.min(s.w, s.h) < 8 ? 0.4 : 0.55, puff: Math.min(1, Math.min(s.w, s.h) / 12), wrinkle: 0.7, print: (q) => put(q, s, s.flat) });
+    },
     chalk(g, s) {
       // Slate cut to shape, each colour rubbed on, and a white line round everything.
       const board = plain(s.mask, '#2c3d3a');
