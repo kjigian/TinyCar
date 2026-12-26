@@ -152,9 +152,16 @@
     const made = ghosts.get(front) || {};
     if (!made[color]) {
       const k = front.k || 1;
-      const c = Sprites.canvas(Math.ceil(front.width / k), Math.ceil(front.height / k));
+      const smooth = front.body; // the art styles have no picture ready, so take one: twice as fine, with room for the bits that stick out
+      const c = smooth ? Sprites.canvas((front.width + 18) * 2, (front.height + 12) * 2) : Sprites.canvas(Math.ceil(front.width / k), Math.ceil(front.height / k));
       const g = c.getContext('2d');
-      g.drawImage(front, 0, 0, c.width, c.height);
+      if (smooth) {
+        c.k = 2;
+        g.scale(2, 2);
+        g.translate(9, 12);
+        Styles.paint(g, smooth, { time: 0.4, speed: 0, look: 1, mood: 'ok' }, 2);
+        g.setTransform(1, 0, 0, 1, 0, 0);
+      } else g.drawImage(front, 0, 0, c.width, c.height);
       g.globalCompositeOperation = 'source-in';
       g.fillStyle = color;
       g.fillRect(0, 0, c.width, c.height);
@@ -168,8 +175,10 @@
     gap: 15, icon: [rows('..iiii...', '.iiiiiii.', 'iiiiiiiii', '.ii...ii.'), rows('..vvvv...', '.vvvvvvv.', 'vvvvvvvvv', '.vv...vv.')],
     emit(car) {
       if (abs(car.v) < 110 || !car.body.front) return null;
-      const art = ghost(car.body.front, ['#59e3ff', '#8ab4f0', '#8a63d2', '#f48fb8'][turn++ % 4]);
-      return { x: car.x - car.v * 0.02, y: car.y + 4 * car.world.S, vx: car.v * 0.12, life: 0.55, alpha: 0.5, art };
+      const { front, hd } = car.body;
+      if (hd && !front.body) Object.defineProperty(front, 'body', { value: car.body });
+      const art = ghost(front, ['#59e3ff', '#8ab4f0', '#8a63d2', '#f48fb8'][turn++ % 4]);
+      return { x: car.x - car.v * 0.02 - (hd ? 9 * car.world.S : 0), y: car.y + 4 * car.world.S, vx: car.v * 0.12, life: 0.55, alpha: 0.5, art };
     },
   };
 

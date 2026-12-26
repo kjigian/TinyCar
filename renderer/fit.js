@@ -21,6 +21,7 @@ const Fit = (() => {
       const h = body.front.height;
       let c = body.front;
       let k = 1;
+      let up = 0; // rows above the car's own top line that belong to it too: some roofs go up there
       if (body.over && !body.hd) { // lights, ladders and the like count as part of the car
         c = canvas(w, h);
         const g = c.getContext('2d');
@@ -29,15 +30,21 @@ const Fit = (() => {
       }
       if (body.hd) {
         k = 2;
-        c = canvas(w * k, h * k);
+        up = 12;
+        c = canvas(w * k, (h + up) * k);
         const g = c.getContext('2d');
         g.scale(k, k);
+        g.translate(0, up);
         Styles.paint(g, body, { time: 0.4, speed: 0, look: 1, mood: 'ok' }, k);
       }
-      const { data } = c.getContext('2d').getImageData(0, 0, w * k, h * k);
-      const solid = (x, y) => data[(Math.floor(y * k) * w * k + Math.floor((x + 0.5) * k)) * 4 + 3] > 110;
+      const { data } = c.getContext('2d').getImageData(0, 0, w * k, (h + up) * k);
+      const solid = (x, y) => data[(Math.floor((y + up) * k) * w * k + Math.floor((x + 0.5) * k)) * 4 + 3] > 110;
       const tops = Array.from({ length: w }, (_, x) => {
-        for (let y = 0; y < h; y += 1 / k) if (solid(x, y)) return Math.floor(y);
+        for (let y = 0; y < h; y += 1 / k) {
+          if (!solid(x, y)) continue;
+          if (!y) while (y > -up && solid(x, y - 1 / k)) y -= 1 / k; // only what's joined on, not smoke or notes going past
+          return Math.floor(y);
+        }
         return 99;
       });
       const there = tops.map((y, x) => (y < h - 3 ? x : -1)).filter((x) => x >= 0);

@@ -363,13 +363,22 @@ const Match = (() => {
         const shape = s.mask.getContext('2d').getImageData(0, 0, W, H).data;
         const deep = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => shape[i * 4 + 3] / 255), W, H, M * 1.3);
         const TONES = [[26, 23, 29], [92, 87, 84], [160, 153, 143], [216, 209, 194], [252, 247, 234]];
+        // Film saw red as dark and blue as pale. Then each part gets the full range, or a mint wheel is just a white one.
+        const seen = Float32Array.from({ length: W * H }, (_, i) => clamp01((s.rgb[i * 3] * 0.2 + s.rgb[i * 3 + 1] * 0.6 + s.rgb[i * 3 + 2] * 0.2) / 255));
+        const order = [];
+        for (let i = 0; i < W * H; i += 5) if (shape[i * 4 + 3] > 200 && seen[i] > 0.15) order.push(seen[i]);
+        order.sort((a, b) => a - b);
+        const below = (v) => { let [a, b] = [0, order.length]; while (a < b) { const m = (a + b) >> 1; if (order[m] < v - 0.004) a = m + 1; else b = m; } return a / Math.max(1, order.length); };
+        const rank = Float32Array.from({ length: 256 }, (_, v) => below(v / 255));
         for (let i = 0; i < W * H; i++) {
-          const l = clamp01((light(s.rgb[i * 3], s.rgb[i * 3 + 1], s.rgb[i * 3 + 2]) - 0.14) / 0.72) * 4;
+          const plainly = clamp01((seen[i] - 0.14) / 0.76);
+          const l = clamp01(seen[i] < 0.15 ? 0 : plainly * 0.6 + (0.12 + rank[Math.round(seen[i] * 255)] * 0.95) * 0.4) * 4;
+          const join = clamp01((0.6 - s.best[i]) * 7) * (s.w * s.h < 90 ? 0.3 : 0.8); // a line of ink where two colours meet
           const n = Math.min(3, Math.floor(l));
           const f = clamp01((l - n - 0.5) * 5 + 0.5); // steps, with the corners rubbed off
           const y = Math.floor(i / W) / H;
           const spray = l < 0.6 ? 1 : 1 - clamp01((0.94 - deep[i]) * 1.1) * 0.5 * clamp01(y * 1.7 - 0.2);
-          for (let c = 0; c < 3; c++) img.data[i * 4 + c] = mix(TONES[n][c], TONES[n + 1][c], f) * spray;
+          for (let c = 0; c < 3; c++) img.data[i * 4 + c] = mix(mix(TONES[n][c], TONES[n + 1][c], f) * spray, [26, 23, 29][c], join);
           img.data[i * 4 + 3] = 255;
         }
         t.getContext('2d').putImageData(img, 0, 0);
@@ -519,14 +528,14 @@ const Match = (() => {
     const k = Math.min(8, Math.max(2, Math.ceil(unit)));
     if (!made.has(img)) made.set(img, {});
     const mine = made.get(img);
-    const id = `${slot}.${style}`;
+    const id = slot === 'bit' ? null : `${slot}.${style}`; // loose bits come in all sorts, so there's no last pose to hold
     if (!mine[style] || mine[style].k !== k) {
       const now = performance.now();
       if (now - tick > 14) {
         tick = now;
         spent = 0;
       }
-      const old = last.get(id);
+      const old = id && last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
       const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt' && style !== 'chalk'; // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
@@ -541,7 +550,7 @@ const Match = (() => {
       spent += performance.now() - now;
     }
     if (last.size > 200) last.clear();
-    last.set(id, mine[style]);
+    if (id) last.set(id, mine[style]);
     return mine[style];
   }
 
@@ -554,5 +563,39 @@ const Match = (() => {
     g.imageSmoothingEnabled = before;
   }
 
-  return { art, stamp, PAD };
+  // A loose speck: a spark, a crumb, a bubble. r is half its width in canvas pixels.
+  const specks = new Map();
+  function speck(g, style, x, y, r, color, ring) {
+    const id = `${style}${color}`;
+    if (!specks.has(id)) {
+      if (specks.size > 400) specks.clear();
+      const t = Sprites.canvas(1, 1).getContext('2d', { willReadFrequently: true });
+      t.fillStyle = color;
+      t.fillRect(0, 0, 1, 1);
+      let c = [...t.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      const l = light(...c);
+      if (style === 'toon' || style === 'manga') c = style === 'manga' ? (l > 0.4 ? [255, 255, 255] : [20, 18, 28]) : [[58, 54, 58], [168, 161, 150], [221, 214, 198], [255, 250, 240]][Math.min(3, Math.floor(l * 4))];
+      if (style === 'chalk') c = c.map((v) => mix(v, 255, 0.25));
+      const inked = style === 'toon' || style === 'manga' || style === 'comic';
+      specks.set(id, { fill: `rgb(${c.map(Math.round)})`, edge: inked ? '#17141a' : style === 'chalk' ? 'rgba(44, 61, 58, 0.8)' : `rgb(${c.map((v) => Math.round(v * 0.62))})`, thick: inked ? 0.5 : 0.28 });
+    }
+    const { fill, edge, thick } = specks.get(id);
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    if (ring) {
+      g.lineWidth = Math.max(1, r * 0.3);
+      g.strokeStyle = fill;
+      g.stroke();
+      return;
+    }
+    if (r > 2.2) {
+      g.lineWidth = Math.min(r * thick, 3);
+      g.strokeStyle = edge;
+      g.stroke();
+    }
+    g.fillStyle = fill;
+    g.fill();
+  }
+
+  return { art, stamp, speck, PAD };
 })();

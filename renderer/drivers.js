@@ -165,9 +165,9 @@ const Drivers = (() => {
       const { slate, rub, line } = Styles.chalk;
       const l = light(c);
       slate(g, p, '#2c3d3a', 0.75);
-      const [r, gr, b] = lighter(c, l < 0.24 ? 0.12 : 0.3).match(/[\d.]+/g).map(Number);
-      const hex = `#${[r, gr, b].map((v) => Math.round(v / 16) * 16).map((v) => Math.min(255, v).toString(16).padStart(2, '0')).join('')}`; // few enough colours to keep a brush for each
-      rub(g, p, hex, l < 0.24 ? 0.4 : 0.82);
+      const [r, gr, b] = hex(lighter(c, l < 0.24 ? 0.12 : 0.3));
+      const tone = `#${[r, gr, b].map((v) => Math.round(v / 16) * 16).map((v) => Math.min(255, v).toString(16).padStart(2, '0')).join('')}`; // few enough colours to keep a brush for each
+      rub(g, p, tone, l < 0.24 ? 0.4 : 0.82);
       line(g, p, 0.5, l < 0.24 ? '#b8c4c0' : '#f7f6ee');
     },
     felt(g, p, [x, y, w, h], c) { // cut from felt: fuzzy round the edge, with the wool showing
@@ -195,9 +195,9 @@ const Drivers = (() => {
       FILL[style](g, p, box, color, n, take);
     });
     for (const [color, strokes] of s.flat || []) {
-      for (const [a, b, c, d] of strokes) ink(g, P(`M${x + a} ${y + b}L${x + c} ${y + d}`), 0.5, style === 'manga' || style === 'marble' ? line : color);
+      for (const [a, b, c, d] of strokes) ink(g, P(`M${x + a} ${y + b}L${x + c} ${y + d}`), 0.5, style === 'manga' || style === 'marble' || style === 'toon' ? line : color);
     }
-    if (s.cheeks && style !== 'manga' && style !== 'marble') {
+    if (s.cheeks && style !== 'manga' && style !== 'marble' && style !== 'toon') {
       g.fillStyle = s.cheeks;
       for (const k of [-1, 1]) g.fill(oval(x + k * 3, y + 1.6, 0.8, 0.55));
     }

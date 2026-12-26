@@ -17,6 +17,7 @@ class World {
     this.time = 0;
     this.pointer = { x: -999, y: -999 };
     this.bits = [];
+    this.skin = null;
     this.sky = 0; // how high the car can go while the tall window is open, in place of H
     this.sets = true; // art-style skins bring their own scenery
   }
@@ -48,9 +49,16 @@ class World {
     return Math.round((n * this.dpr) / this.unit) * this.unit;
   }
 
+  // Anything let go or drawn in here belongs to this car, so it's made of the same stuff.
+  dressed(car, draw) {
+    this.skin = (car.body.hd && car.body.style) || null;
+    draw();
+    this.skin = null;
+  }
+
   emit(bit) {
     if (this.bits.length < 800) {
-      this.bits.push({ vx: 0, vy: 0, fall: 0, grow: 0, size: 1, life: 0.6, age: 0, alpha: 1, ...bit });
+      this.bits.push({ vx: 0, vy: 0, fall: 0, grow: 0, size: 1, life: 0.6, age: 0, alpha: 1, skin: this.skin, ...bit });
     }
   }
 
@@ -100,6 +108,10 @@ class World {
       const x = this.snap(b.x);
       const y = ground - this.snap(b.y);
       if (b.flip) b.art = b.flip[Math.floor(b.age * 9) % b.flip.length]; // flapping
+      if (b.art && !b.art.k && b.skin && b.art.width * b.art.height < 900) { // made of whatever the car it came off is made of
+        Match.stamp(g, b.art, b.skin, x, y - b.art.height * unit, unit, 'bit');
+        continue;
+      }
       if (b.art) {
         // Smooth art comes with its own sharpness, k; pixel art is one pixel to the art pixel.
         const s = unit / (b.art.k || 1);
@@ -109,6 +121,10 @@ class World {
         continue;
       }
       const n = Math.max(1, Math.round(b.size + k * b.grow));
+      if (b.skin) {
+        Match.speck(g, b.skin, x + (n * unit) / 2, y - ((b.ring ? n + 2 : n) * unit) / 2, (Math.max(1, b.size + k * b.grow) * unit) / 2, b.color, b.ring);
+        continue;
+      }
       if (b.ring) {
         g.fillStyle = b.color;
         g.fillRect(x + unit, y - (n + 2) * unit, n * unit, unit);
@@ -130,7 +146,7 @@ class World {
   }
 
   // `style`: made of clay, stone or whatever else the car is, instead of pixels.
-  stamp(img, x, y, unit = this.unit, style = null, slot = '') {
+  stamp(img, x, y, unit = this.unit, style = this.skin, slot = 'bit') {
     if (style) return Match.stamp(this.g, img, style, x, y, unit, slot);
     return this.g.drawImage(img, x, y, img.width * unit, img.height * unit);
   }
@@ -461,7 +477,7 @@ class Car {
     const size = this.tiny ? Math.max(1, Math.floor(world.unit / 2)) / world.unit : 1;
     this.small = Math.abs(size - this.small) < 0.02 ? size : this.small + (size - this.small) * Math.min(1, dt * 9);
     if (this.small < 0.95) return this.stepMove(dt); // too small to make a mess
-    this.smoke(dt, v);
+    world.dressed(this, () => this.smoke(dt, v));
     if (onRoad) this.wheelBits(dt, v);
     if (this.habit.body.tick && !this.lifted) this.habit.body.tick(this, dt, v);
     if (look.topper === 'topper.disco' && !this.cone && v > 110 && Math.random() < dt * 9) {
@@ -475,7 +491,7 @@ class Car {
     if (this.combos.has('solar') && Math.random() < dt * 5) {
       world.emit({ x: this.x + (Math.random() * 1.6 - 0.3) * this.w, y: this.y + Math.random() * this.h * 1.6, vx: this.v * 0.8, life: 0.8, art: Sprites.star });
     }
-    if (!this.lifted) this.leaveTrail(dt, v, onRoad);
+    if (!this.lifted) world.dressed(this, () => this.leaveTrail(dt, v, onRoad));
 
     this.past.push({ x: this.x, y: this.y, t: world.time });
     while (this.past.length > 1 && world.time - this.past[0].t > 1.2) this.past.shift();
@@ -629,7 +645,7 @@ class Car {
       const x = this.x + 3 * S - debt.trail * Math.sign(this.v);
       if (own.gap) {
         const bit = (!own.road || onRoad) && own.emit && own.emit(this, x);
-        if (bit) world.emit(bit);
+        if (bit) world.emit(look.trail === 'trail.glitch' ? { ...bit, skin: null } : bit); // that one's meant to be broken pixels
         continue;
       }
       if (kit) {
@@ -686,7 +702,7 @@ class Car {
     if (!pose) {
       const glow = this.lifted || this.napping ? [] : Items.worn(this.look).map((id) => Moves.aura[id]).filter(Boolean);
       for (const a of glow) if (a.under) a.under(this);
-      if (this.habit.trail.draw && !this.lifted) this.habit.trail.draw(this);
+      if (this.habit.trail.draw && !this.lifted) this.world.dressed(this, () => this.habit.trail.draw(this));
       if (this.habit.exhaust.draw && !this.napping) this.habit.exhaust.draw(this);
       this.paint();
       for (const a of glow) if (a.over) a.over(this);
