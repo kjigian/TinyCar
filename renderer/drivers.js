@@ -151,6 +151,16 @@ const Drivers = (() => {
       g.fill(p);
       ink(g, p, 0.2, 'rgba(255, 255, 255, 0.55)');
     },
+    toon(g, p, [x, y, w, h], c) { // black, white and two greys, with ink round it
+      ink(g, p, 1.3, '#17141a');
+      const l = light(c);
+      g.fillStyle = l > 0.72 ? '#faf5e8' : l > 0.5 ? '#ddd6c6' : l > 0.24 ? '#a8a196' : '#4a454a';
+      g.fill(p);
+      g.save();
+      g.clip(p);
+      ink(g, oval(x + w * 0.38, y + h * 0.3, w * 0.72, h * 0.8), w * 0.3, 'rgba(30, 24, 34, 0.12)');
+      g.restore();
+    },
     felt(g, p, [x, y, w, h], c) { // cut from felt: fuzzy round the edge, with the wool showing
       g.save();
       g.setLineDash([0.16, 0.34]);
@@ -165,7 +175,7 @@ const Drivers = (() => {
       g.fill(p);
     },
   };
-  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230' };
+  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230', toon: '#17141a' };
 
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];

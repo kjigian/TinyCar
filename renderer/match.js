@@ -323,6 +323,31 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    toon(g, s) {
+      // Four tones of film, a heavy ink line, and a shine top left.
+      sticker(g, s, 0.9);
+      const line = plain(s.mask, '#17141a');
+      for (let i = 0; i < 12; i++) put(g, s, line, Math.cos((i / 6) * Math.PI) * 0.34, Math.sin((i / 6) * Math.PI) * 0.34);
+      only(g, s, (q) => {
+        const { width: W, height: H } = s.flat;
+        const t = Sprites.canvas(W, H);
+        const img = t.getContext('2d').createImageData(W, H);
+        const shape = s.mask.getContext('2d').getImageData(0, 0, W, H).data;
+        const deep = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => shape[i * 4 + 3] / 255), W, H, M * 1.3);
+        const TONES = [[26, 23, 29], [92, 87, 84], [160, 153, 143], [216, 209, 194], [252, 247, 234]];
+        for (let i = 0; i < W * H; i++) {
+          const l = clamp01((light(s.rgb[i * 3], s.rgb[i * 3 + 1], s.rgb[i * 3 + 2]) - 0.14) / 0.72) * 4;
+          const n = Math.min(3, Math.floor(l));
+          const f = clamp01((l - n - 0.5) * 5 + 0.5); // steps, with the corners rubbed off
+          const y = Math.floor(i / W) / H;
+          const spray = l < 0.6 ? 1 : 1 - clamp01((0.94 - deep[i]) * 1.1) * 0.5 * clamp01(y * 1.7 - 0.2);
+          for (let c = 0; c < 3; c++) img.data[i * 4 + c] = mix(TONES[n][c], TONES[n + 1][c], f) * spray;
+          img.data[i * 4 + 3] = 255;
+        }
+        t.getContext('2d').putImageData(img, 0, 0);
+        put(q, s, t);
+      });
+    },
     felt(g, s) {
       // Every patch of colour is cut from its own felt and sewn down along its edge.
       const tint = Sprites.canvas(s.flat.width, s.flat.height);

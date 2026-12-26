@@ -293,6 +293,47 @@
       },
     },
 
+    toon: {
+      tall: 17,
+      topper(g, s) {
+        // Somebody's hand. It would like you to have a nice day.
+        const { hose, glove, cel, DARK } = Styles.toon;
+        const w = Sprites.pace(s, 5, 12);
+        const lean = Math.sin(w) * 2.6 - s.speed * 4;
+        hose(g, 0, -1.4, lean * 0.6, -8.4, Math.sin(w - 0.8) * 0.3, 1.5);
+        glove(g, lean * 0.6, -7.6, 0.72, 'wave', Math.sin(w) * 0.42 - s.speed * 0.3);
+        ink(g, P('M-3.4 0V-1.2Q0 -3.4 3.4 -1.2V0Z'), 2.1, '#fffaf0');
+        cel(g, 'M-3.4 0V-1.2Q0 -3.4 3.4 -1.2V0Z', DARK, { w: 0.4, shade: 0 });
+      },
+      trail: {
+        gap: 12, life: 2.4,
+        drop: (k, n) => baked(`kit.daisy.${n % 4}`, 11, 13, k, (c) => {
+          const { halo, cel, pie, smile, INK, CREAM, GREY, PALE } = Styles.toon;
+          halo(c, 0.6, (g) => {
+            const lean = [-1.4, 1.2, -0.4, 1.8][n % 4];
+            ink(g, P(`M5.5 13.6Q${5.5 - lean} 10 ${5.5 + lean * 0.3} 6`), 1, INK);
+            for (const d of [-1, 1]) cel(g, `M5.5 12.4Q${5.5 + d * 3} ${10 + d * lean * 0.4} ${5.5 + d * 4} 11.8Q${5.5 + d * 2.4} 13.4 5.5 12.4Z`, GREY, { w: 0.4, shade: 0 });
+            for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU + n * 0.3; cel(g, oval(5.5 + lean * 0.3 + Math.cos(a) * 3, 5 + Math.sin(a) * 3, 1.5), n % 2 ? CREAM : PALE, { w: 0.4, shade: 0 }); }
+            cel(g, oval(5.5 + lean * 0.3, 5, 2.7), CREAM, { w: 0.4, shade: 0 });
+            for (const d of [-1, 1]) pie(g, 5.5 + lean * 0.3 + d * 0.95, 4.4, 0.6, 0.95);
+            smile(g, 5.5 + lean * 0.3, 5.8, 1.1, 0.6);
+          });
+        }),
+      },
+      horn(c) {
+        // Brass, a squeeze bulb, and a view of its tonsils.
+        const { halo, cel, INK, CREAM, GREY, PALE, DARK, pie } = Styles.toon;
+        halo(c, 0.7, (g) => {
+          cel(g, 'M9 7.6H15C18 7.4 20 4.6 21.6 1C25 5 25 13 21.6 17C20 13.4 18 10.6 15 10.4H9Z', PALE, { box: [9, 1, 16, 16], shade: 0.26, w: 0.7 });
+          cel(g, oval(21.8, 9, 2.2, 7.6), DARK, { w: 0.5, shade: 0 });
+          g.fillStyle = GREY; g.fill(oval(21.9, 13, 1.2, 2.4));
+          cel(g, 'M9.4 5.6C5 3 1 5.6 1 9C1 12.4 5 15 9.4 12.4Z', DARK, { w: 0.7, shade: 0, shine: [[4, 7, 1.3, 0.7, -0.5]] });
+          for (const x of [13.2, 16.8]) pie(g, x, 5.4 - (x > 15 ? 1.2 : 0), 1.4, 2);
+          void INK; void CREAM;
+        });
+      },
+    },
+
     felt: {
       tall: 13,
       topper(g, s, k) {
@@ -453,7 +494,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], retro: [7, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], retro: [7, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

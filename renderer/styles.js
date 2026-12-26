@@ -1616,12 +1616,15 @@ const Styles = (() => {
       if (!body.seat) return;
       driverAt(g, body.style, body.seat[0], body.seat[1], s, take, k);
     };
+    g.save();
+    if (style.pose) style.pose(g, s, body); // some styles never stand quite still
     if (body.behind) body.behind(g, s, body.size, k);
     if (body.open && !body.foremost) driver();
     lay(g, shape);
     if (body.window) inside(g, body.window, driver);
     if (body.live) body.live(g, s, k);
     if (body.foremost) driver();
+    g.restore();
   }
 
   function wheel(g, name, angle, s, k) {
