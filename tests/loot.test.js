@@ -64,8 +64,8 @@ test('damaged saves and hostile looks are cleaned', () => {
   assert.equal(Items.cleanLook({ body: '__proto__', horn: 5 }).body, 'body.hatch');
   assert.equal(Items.cleanName('<b>Frog!!</b> the great one'), 'BFROGB THE');
 });
-test('717 parts to find, and never more than 60 crates in a row without an epic or better', () => {
-  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 717);
+test('756 parts to find, and never more than 60 crates in a row without an epic or better', () => {
+  assert.equal(Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter').length, 756);
   assert.equal(Object.values(Items.RARITY).reduce((n, r) => n + r.weight, 0), 100);
   const s = fresh();
   let dry = 0;

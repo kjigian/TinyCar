@@ -536,6 +536,32 @@
     run(26, (i) => s.air(0.4 + i * 0.024 + rnd(0, 0.02), 0.012, rnd(4000, 9000), { q: 2, shape: 'ring', vol: 0.12 * (1 - i / 30) })); // confetti comes down
     s.room('room', 0.35);
   });
+  horn('felt', 0.572, (s) => { // a big metal zip, up and back down again
+    for (const [at, len, a, b] of [[0, 0.36, 700, 3100], [0.46, 0.27, 2900, 800]]) {
+      const n = Math.round(len * 115);
+      run(n, (i) => s.air(at + (i / n) * len, 0.007, a * (b / a) ** (i / n) * rnd(0.94, 1.06), { q: 5, shape: 'ring', vol: 0.75 * (0.5 + 0.5 * Math.sin((i / n) * Math.PI)) }));
+      s.air(at, len, [[0, a * 1.4], [1, b * 1.4]], { q: 1.4, shape: [[0.2, 1], [0.9, 0.8], [1, 0]], vol: 0.13 });
+      s.ring(at + len, 2500, 0.05, [[1, 1, 0.07], [2.3, 0.5, 0.05]]); // the tab hits the end
+    }
+    s.room('room', 0.25);
+  });
+  horn('toon', 0.0487, (s) => { // ah, OO, gah: a motor against a tin plate, coming out of a brass bell
+    const bell = s.box(['highpass', 420], ['peaking', 1150, 2.2, 13], ['peaking', 2500, 2.4, 11], ['drive', 5], ['highpass', 300], ['lowpass', 6200], ['gain', 0.45]);
+    const say = [[0, 120], [0.07, 330], [0.22, 350], [0.28, 460], [0.34, 585], [0.66, 590], [0.74, 440], [0.86, 320], [1, 130]];
+    const loud = [[0.05, 0.7], [0.22, 0.6], [0.32, 1], [0.66, 1], [0.76, 0.5], [0.88, 0.55], [1, 0]];
+    s.tone(0, 1.08, say, { wave: 'sawtooth', jit: 16, trem: [say.map(([x, f]) => [x, f / 11]), 0.28], shape: loud, vol: 0.4, to: bell }); // eleven teeth, one of them short
+    s.tone(0, 1.08, say.map(([x, f]) => [x, f * 2.01]), { wave: 'square', jit: 20, shape: loud, vol: 0.13, to: bell });
+    s.air(0, 1.08, say.map(([x, f]) => [x, f * 7]), { q: 0.8, trem: [say.map(([x, f]) => [x, f / 5.5]), 0.8], shape: loud, vol: 0.14, to: bell });
+    s.room('room', 0.2);
+  });
+  horn('chalk', 0.25, (s) => { // skips twice, then finds the note. Kept short, for everyone's sake
+    const k = rnd(0.94, 1.06);
+    for (const at of [0, 0.09]) { s.air(at, 0.05, 3000, { q: 1, shape: 'ring', vol: 0.5 }); s.thump(at, 420, 210, 0.04, 0.35); }
+    s.air(0.17, 0.42, [[0, 2600], [1, 3900]], { q: 0.9, trem: [31, 0.6], shape: [[0.1, 1], [0.8, 0.7], [1, 0]], vol: 0.22 });
+    for (const [by, vol] of [[1, 0.13], [1.52, 0.035], [2, 0.03]]) s.tone(0.22, 0.34, [[0, 1500 * k * by], [0.2, 1840 * k * by], [0.7, 2060 * k * by], [1, 1700 * k * by]], { vol, vib: [38, 45], trem: [31, 0.5], shape: [[0.12, 1], [0.75, 0.8], [1, 0]] });
+    s.thump(0.6, 380, 180, 0.05, 0.4);
+    s.room('room', 0.35);
+  });
   horn('pop', 0.969, (s) => { // a cork, and what it was keeping in
     s.tone(0, 0.07, [[0, 340], [1, 900]], { shape: 'ring', vol: 0.6 });
     s.air(0, 0.025, 1300, { q: 0.7, shape: 'ring', vol: 0.9 });

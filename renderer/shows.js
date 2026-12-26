@@ -946,6 +946,203 @@
     s.room('hall', 0.35);
   }, 'page', 'sword');
 
+  // ==================== felt and yarn: small, soft and close by ====================
+  const sock = (s, at, words, f, vol = 0.16) => run(words, (i) => { // talks with a hand in its mouth
+    s.throat(at + i * 0.13, 0.11, [[0, f * rnd(0.9, 1.2)], [1, f * rnd(0.8, 1.15)]], { v: ['a', 'o', 'e', 'u'][Math.floor(rnd(0, 4))], size: 1.25, breath: 0.12, sharp: 5, vol });
+    s.thump(at + i * 0.13, 190, 120, 0.03, vol * 0.5);
+  });
+  const stitch = (s, at, vol = 0.2) => { // through, and pulled tight
+    s.thump(at, 330, 170, 0.04, vol);
+    s.air(at + 0.05, 0.16, [[0, 1500], [1, 3300]], { q: 2, trem: [70, 0.6], shape: [[0.7, 1], [1, 0]], vol: vol * 0.7 });
+  };
+  show('body.sockpuppet', 0.475, (s) => {
+    s.air(0.05, 0.5, [[0, 700], [1, 1900]], { q: 0.8, trem: [23, 0.4], shape: [[0.3, 1], [1, 0]], vol: 0.25 }); // curtain
+    B.tune(s, B.every([392, 523, 494, 523, 659, 0, 587, 523, 440, 494, 523, 0, 392, 523, 587, 659, 523], 0.7, 0.27, 0.25), B.pizz, 0.2);
+    for (const [at, n, f] of [[1.6, 3, 330], [2.3, 5, 230], [3.3, 2, 420], [3.7, 4, 330], [4.5, 5, 230]]) sock(s, at, n, f);
+    B.glock(s, 5.3, 1047, 1, 0.08);
+    s.clip(5.4, 'applause', { vol: 0.35, rate: 1.1 });
+    s.air(7, 0.45, [[0, 1900], [1, 600]], { q: 0.8, trem: [23, 0.4], shape: [[0.3, 1], [1, 0]], vol: 0.25 });
+    s.room('room', 0.35);
+  }, 'applause');
+  show('body.patchbear', 0.275, (s) => {
+    s.air(0.2, 1.45, [[0, 300], [1, 1100]], { q: 3, trem: [[[0, 9], [1, 26]], 0.7], shape: [[0.95, 1], [1, 0]], vol: 0.3 }); // the seams, straining
+    s.tone(0.2, 1.45, [[0, 130], [1, 420]], { wave: 'triangle', vib: [17, 60], shape: [[0.95, 1], [1, 0]], vol: 0.12 });
+    s.thump(1.7, 260, 60, 0.3, 0.8); s.air(1.7, 0.3, 1200, { q: 0.4, shape: 'ring', vol: 0.8 });
+    run(14, (i) => s.air(2 + i * 0.22, 0.09, rnd(700, 1500), { q: 1.5, shape: [[0.4, 1], [1, 0]], vol: 0.06 })); // stuffing, landing
+    B.tune(s, B.every([523, 659, 784, 659, 698, 880, 784, 0, 659, 784, 1047, 988, 1047], 2.5, 0.25, 0.4), B.glock, 0.045);
+    run(8, (i) => stitch(s, 2.75 + i * 0.29, 0.28));
+    s.air(5, 0.5, [[0, 900], [1, 3600]], { q: 2.4, trem: [60, 0.6], shape: [[0.8, 1], [1, 0]], vol: 0.3 }); // and pull
+    s.thump(5.9, 210, 90, 0.14, 0.6); for (const f of [523, 659, 1047]) B.glock(s, 5.95, f, 1, 0.06);
+    s.throat(6.25, 0.55, [[0, 150], [0.4, 215], [1, 160]], { v: [[0, 'u'], [1, 'o']], size: 0.85, breath: 0.1, vol: 0.3 }); // much better
+    s.room('room', 0.3);
+  });
+  show('body.yarnball', 0.141, (s) => {
+    s.air(0, 0.6, 500, { type: 'lowpass', trem: [13, 0.6], shape: [[0.3, 1], [1, 0]], vol: 0.4 });
+    run(40, (i) => { const at = 0.65 + i * 0.137; B.tick(s, at, i % 2 ? 0.16 : 0.24, i % 2 ? 1900 : 2500); }); // needles, going like mad
+    B.tune(s, B.every([330, 392, 494, 440, 392, 494, 587, 523, 494, 587, 659, 587, 494, 440, 494, 523, 587, 659, 784, 740], 0.65, 0.274, 0.26), B.harp, 0.13);
+    s.clip(6.15, 'meow', { vol: 0.55, rate: 1.05 });
+    s.tone(6.7, 2.5, [[0, 880], [1, 180]], { wave: 'triangle', vib: [11, 70], shape: [[0.1, 1], [0.9, 0.7], [1, 0]], vol: 0.09 }); // all of it, back again
+    s.air(6.7, 2.5, [[0, 3200], [1, 900]], { q: 1.6, trem: [44, 0.7], shape: [[0.1, 1], [0.9, 0.8], [1, 0]], vol: 0.24 });
+    B.boing(s, 9.2, 240, 0.12, 0.5);
+    s.room('room', 0.3);
+  }, 'meow');
+  const whale = (s, at, len, k, vol) => { // the slow ones, from a long way down
+    const p = [[0, 150 * k], [0.25, 310 * k], [0.45, 265 * k], [0.7, 420 * k], [1, 190 * k]];
+    for (const [by, v] of [[1, 1], [2, 0.35], [3, 0.12]]) s.tone(at, len, p.map(([x, f]) => [x, f * by]), { vib: [4.4, 40], shape: [[0.25, 1], [0.8, 0.8], [1, 0]], vol: vol * v });
+  };
+  show('body.quiltwhale', 0.273, (s) => {
+    B.pad(s, 0.2, 10.4, [131, 196, 247, 330], 0.022);
+    for (const at of [1.6, 1.95]) B.flap(s, at, 0.5); // the sky being shaken out
+    B.whoosh(s, 1.7, 0.9, 0.3, 250, 1300);
+    B.tune(s, B.every([659, 784, 988, 784, 880, 784, 659, 0, 587, 659, 784, 988, 880, 784, 740, 784, 0, 988, 1175, 988, 880, 784, 659], 2.4, 0.33, 0.6), B.glock, 0.045);
+    whale(s, 3, 1.8, 1.25, 0.09);
+    whale(s, 4.6, 2.9, 0.6, 0.17); // his mother
+    s.clip(7.35, 'splash', { vol: 0.45, rate: 0.62 });
+    s.clip(7.5, 'wave', { vol: 0.25, rate: 0.9 });
+    whale(s, 8.6, 1.4, 1.4, 0.08);
+    B.sparkle(s, 8.9, 10, 0.12, 0.02);
+    s.room('hall', 0.7);
+  }, 'splash', 'wave');
+
+  // ==================== 1930s: one microphone, a long way from the drums ====================
+  const reel = (s, len) => { // everything goes through this, with the needle down first
+    const to = s.box(['highpass', 330], ['peaking', 1500, 0.8, 5], ['drive', 2.2], ['lowpass', 3700], ['gain', 0.8]);
+    s.air(0, len, 2600, { q: 0.4, shape: [[0.03, 1], [0.95, 1], [1, 0]], vol: 0.012 });
+    for (let t = 0; t < len; t += rnd(0.05, 0.3)) s.air(t, 0.003, rnd(1800, 5000), { q: 1, shape: 'ring', vol: rnd(0.02, 0.12) });
+    return to;
+  };
+  const HALF = Math.PI / 6.4; // one step, for everyone in a cartoon
+  const bar = (n) => n * HALF;
+  const horn2 = (s, at, f, len, vol, to) => s.brass(at, len, f, { bright: 6, attack: 0.02, release: 0.05, vol, to });
+  const tuba = (s, at, f, len, vol, to) => { s.brass(at, len, f, { bright: 3, attack: 0.02, release: 0.06, vol, to }); s.tone(at, len, f * 2, { wave: 'triangle', attack: 0.02, release: 0.06, vol: vol * 0.7, to }); };
+  const swish = (s, at, vol, to) => s.air(at, 0.07, 6000, { type: 'highpass', shape: 'ring', vol, to });
+  const piano = (s, at, f, vol, to) => { s.pluck(at, f, 0.35, { vol, bright: 0.7, to }); s.ring(at, f, vol * 0.35, [[1, 1, 0.3], [2, 0.5, 0.2], [3, 0.3, 0.12]], { to }); };
+  const slide = (s, at, len, a, b, vol, to) => { s.tone(at, len, [[0, a], [1, b]], { vib: [7, 30], attack: 0.03, release: 0.05, vol, to }); s.air(at, len, [[0, a * 1.02], [1, b * 1.02]], { q: 6, vol: vol * 0.5, to }); };
+  show('body.bonerattler', 0.0957, (s) => {
+    const to = reel(s, 7.4);
+    const xylo = (at, f, vol = 0.3) => { s.ring(at, f, vol, [[1, 1, 0.3], [3, 0.4, 0.1], [6, 0.15, 0.05]], { to }); s.air(at, 0.01, 2400, { shape: 'ring', vol: vol * 0.5, to }); };
+    const TUNE = [440, 0, 523, 440, 659, 0, 622, 659, 523, 0, 440, 523, 494, 415, 330, 0, 440, 523, 659, 880, 831, 659, 494, 415, 440];
+    TUNE.forEach((f, i) => { const at = bar(2) + i * HALF * 0.5 + (i % 2) * 0.05; if (f && at < 6.9) { xylo(at, f * 2, 0.26); xylo(at, f, 0.12); } });
+    run(12, (i) => { const at = bar(2 + i); if (at > 7) return; tuba(s, at, [110, 82, 110, 82, 131, 98, 123, 82, 110, 82, 123, 110][i], 0.2, 0.12, to); run(3, (n) => s.ring(at + HALF * 0.5 + n * 0.03, rnd(1500, 2300), 0.07, [[1, 1, 0.05], [2.7, 0.5, 0.03]], { to })); }); // knees
+    slide(s, 3.8, 0.7, 520, 1500, 0.09, to); slide(s, 4.5, 0.65, 1500, 520, 0.09, to); // there goes his head
+    s.clip(6.4, 'laugh', { vol: 0.25, rate: 1.5, to });
+    s.room('hall', 0.25);
+  }, 'laugh');
+  show('body.papermoon', 0.0625, (s) => {
+    const to = reel(s, 7.8);
+    slide(s, 0.6, 0.8, 330, 880, 0.05, to);
+    const uke = (at, notes) => notes.forEach((f, i) => s.pluck(at + i * 0.018, f, 0.4, { vol: 0.2, bright: 0.55, to }));
+    const CH = [[262, 330, 392, 523], [220, 330, 392, 523], [294, 349, 440, 523], [247, 349, 392, 587]];
+    run(26, (i) => { const at = 1.2 + i * 0.245; if (at < 7.2) uke(at, i % 2 ? CH[Math.floor(i / 4) % 4].slice(1) : CH[Math.floor(i / 4) % 4]); });
+    for (const [at, len, f, v] of [[1.7, 0.75, 392, 'u'], [2.5, 0.4, 440, 'o'], [2.95, 0.95, 523, 'u'], [4, 0.4, 494, 'a'], [4.45, 0.4, 440, 'o'], [4.9, 1.1, 392, 'u']]) s.throat(at, len, [[0, f * 0.94], [0.12, f], [1, f]], { v, size: 0.95, vib: [5.4, 38, 0.3], breath: 0.06, sharp: 7, attack: 0.07, release: 0.12, vol: 0.4, to }); // the moon, who takes it very seriously
+    run(14, (i) => s.ring(5.6 + i * 0.055, 1047 * 2 ** ([0, 2, 4, 7, 9, 12, 14][i % 7] / 12), 0.06, B.TINE, { to }));
+    uke(7.2, [262, 330, 392, 523, 659]);
+    s.room('hall', 0.3);
+  });
+  show('body.bigband', 0.128, (s) => {
+    const to = reel(s, 10.8);
+    run(18, (i) => s.air(0.1 + i * 0.05, 0.07, 3200, { type: 'highpass', shape: 'ring', vol: 0.05 + i * 0.01, to })); // roll up
+    s.air(0.9, 0.8, [[0, 600], [1, 1700]], { q: 0.8, shape: [[0.3, 1], [1, 0]], vol: 0.2, to });
+    const from = bar(3);
+    const swing = (n) => from + n * HALF + (n % 1 ? HALF * 0.16 : 0); // the second half of each step comes late
+    const N = 13;
+    const ROOT = [87, 110, 131, 147, 117, 147, 131, 131, 87, 110, 131, 147, 131];
+    run(N, (i) => { tuba(s, swing(i), ROOT[i], 0.22, 0.1, to); s.thump(swing(i), 130, 60, 0.12, 0.35, { to }); swish(s, swing(i), 0.1, to); swish(s, swing(i + 0.5), 0.07, to); if (i % 2) { s.air(swing(i), 0.09, 2200, { shape: 'ring', vol: 0.25, to }); [349, 440, 523].forEach((f) => piano(s, swing(i), f, 0.07, to)); } });
+    const RIFF = [[0, 523, 0.4], [0.5, 587, 0.2], [1, 698, 0.7], [2, 0], [2.5, 698, 0.2], [3, 784, 0.3], [3.5, 698, 0.2], [4, 587, 0.8], [5.5, 523, 0.2], [6, 587, 0.3], [6.5, 698, 0.2], [7, 880, 0.9], [8, 1047, 0.4], [8.5, 880, 0.2], [9, 784, 0.3], [9.5, 698, 0.2], [10, 784, 0.3], [10.5, 880, 0.2], [11, 1047, 0.4], [11.5, 1175, 0.2], [12, 1047, 0.4]];
+    for (const [n, f, len] of RIFF) if (f) for (const by of [1, 0.794, 0.63]) horn2(s, swing(n), f * by, len * HALF * 1.3, by === 1 ? 0.075 : 0.035, to);
+    run(4, (i) => piano(s, swing(5 + i * 0.25), [1397, 1175, 1047, 880][i], 0.09, to));
+    for (const f of [175, 349, 440, 523, 698, 1047]) horn2(s, 8.12, f, 0.75, 0.055, to); // and
+    s.air(8.12, 1.2, 5000, { type: 'highpass', shape: 'ring', vol: 0.2, to }); s.thump(8.12, 140, 45, 0.3, 0.7, { to });
+    s.clip(8.3, 'applause', { vol: 0.5, to });
+    for (const [at, f] of [[9.4, 698], [9.6, 880], [9.8, 1047]]) piano(s, at, f, 0.13, to);
+    for (const f of [175, 349, 698]) piano(s, 10.05, f, 0.13, to);
+    s.room('hall', 0.25);
+  }, 'applause');
+  show('body.bigtop', 0.0753, (s) => {
+    const to = reel(s, 11.4);
+    const organ = (at, f, len, vol) => { for (const [by, loud, off] of [[1, 1, -7], [1, 0.8, 8], [2, 0.5, 0], [4, 0.18, 4]]) s.tone(at, len, f * by, { wave: 'triangle', attack: 0.015, release: 0.03, off, vol: vol * loud, to }); };
+    const MARCH = [784, 740, 784, 880, 784, 659, 523, 0, 587, 554, 587, 659, 587, 494, 392, 0, 784, 740, 784, 1047, 988, 880, 784, 698, 659, 784, 587, 698, 523, 659, 523];
+    MARCH.forEach((f, i) => { const at = 0.5 + i * HALF * 0.33; if (f && at < 5.3) organ(at, f, 0.13, 0.05); });
+    run(10, (i) => { const at = 0.5 + i * HALF; if (at > 5.2) return; s.thump(at, 105, 48, 0.2, 0.55, { to }); tuba(s, at, [131, 98][i % 2], 0.17, 0.09, to); organ(at + HALF * 0.5, 330, 0.09, 0.03); organ(at + HALF * 0.5, 392, 0.09, 0.03); s.air(at + HALF * 0.5, 0.18, 5200, { type: 'highpass', shape: 'ring', vol: 0.07, to }); });
+    s.clip(2.1, 'elephant', { vol: 0.32, rate: 1.1, to });
+    slide(s, 5.3, 0.75, 400, 1500, 0.09, to); s.thump(6.05, 230, 80, 0.15, 0.6, { to }); // in he goes
+    s.air(6.1, 1, 4200, { q: 0.7, trem: [37, 0.7], shape: [[0.1, 0.5], [0.95, 1], [1, 0]], vol: 0.22, to });
+    run(17, (i) => s.air(6.1 + i * 0.056, 0.06, 3000, { type: 'highpass', shape: 'ring', vol: 0.05 + i * 0.012, to }));
+    s.clip(7.1, 'boom', { vol: 0.9, rate: 1.25, to });
+    slide(s, 7.25, 0.65, 500, 1800, 0.08, to); slide(s, 7.9, 0.75, 1800, 300, 0.08, to);
+    s.thump(8.7, 160, 50, 0.3, 0.8, { to }); s.air(8.7, 1, 4800, { type: 'highpass', shape: 'ring', vol: 0.25, to });
+    for (const f of [262, 392, 523, 659, 784]) horn2(s, 8.75, f, 0.7, 0.05, to); // ta-da
+    s.clip(8.8, 'applause', { vol: 0.45, to });
+    for (const [at, f] of [[9.75, 523], [9.95, 494], [10.15, 466]]) horn2(s, at, f, 0.17, 0.07, to);
+    s.ring(10.6, 1047, 0.13, [[1, 1, 0.3], [2.8, 0.4, 0.1]], { to }); s.tone(10.55, 0.07, [[0, 340], [1, 900]], { shape: 'ring', vol: 0.3, to }); // no, wait
+    s.room('hall', 0.25);
+  }, 'elephant', 'boom', 'applause');
+
+  // ==================== chalkboard: taps, scrapes, and an empty classroom ====================
+  const scrape = (s, at, len, vol = 0.2, f = 2900) => { // one line, starting with a tap
+    s.thump(at, 480, 240, 0.03, vol * 0.8);
+    s.air(at, 0.012, f * 1.1, { q: 1.5, shape: 'ring', vol: vol * 1.2 });
+    s.air(at, len, [[0, f], [0.5, f * 1.25], [1, f * 0.9]], { q: 0.9, trem: [rnd(38, 55), 0.55], shape: [[0.15, 1], [0.8, 0.7], [1, 0]], vol: vol * 0.8 });
+  };
+  const scribble = (s, at, len, vol = 0.16, quick = 0.1) => { for (let t = 0; t < len; t += quick * rnd(0.8, 1.5)) scrape(s, at + t, quick * rnd(0.5, 0.95), vol * rnd(0.5, 1), rnd(2300, 3700)); };
+  show('body.starchart', 0.221, (s) => {
+    B.pad(s, 0.3, 7.2, [110, 220, 277, 330], 0.028);
+    run(12, (i) => B.glock(s, 0.42 + i * 0.05, 1109 * 2 ** ([0, 2, 5, 7, 9, 12][i % 6] / 12), 1, 0.035));
+    run(14, (i) => { scrape(s, 0.9 + i * 0.12, 0.1, 0.16); B.glock(s, 1.15 + i * 0.12, [554, 659, 740, 831, 988, 1109, 1319][i % 7], 1, 0.03); });
+    s.clip(3.35, 'lion', { vol: 0.3, rate: 0.8 });
+    for (const at of [3.9, 4.35, 4.8]) B.stomp(s, at, 0.22);
+    s.tone(2.7, 2.4, [[0, 660], [0.4, 990], [0.7, 740], [1, 880]], { vib: [9, 50], shape: [[0.2, 1], [0.8, 0.8], [1, 0]], vol: 0.035 }); // swimming along, no idea
+    s.thump(5.25, 210, 70, 0.14, 0.9); s.air(5.25, 0.06, 1500, { q: 0.7, shape: 'ring', vol: 0.8 });
+    B.sparkle(s, 5.28, 18, 0.05, 0.035);
+    for (const at of [5.6, 5.85, 6.1]) { s.thump(at, 170, 90, 0.07, 0.25); s.air(at, 0.05, 900, { q: 0.8, shape: 'ring', vol: 0.2 }); }
+    s.room('hall', 0.6);
+  }, 'lion');
+  show('body.sciencefair', 0.192, (s) => {
+    scribble(s, 0.3, 0.6, 0.15);
+    s.air(0.9, 1.7, [[0, 90], [1, 260]], { type: 'lowpass', trem: [[[0, 7], [1, 24]], 0.5], shape: [[0.95, 1], [1, 0]], vol: 0.9 });
+    s.tone(1.2, 1.4, [[0, 900], [1, 2500]], { shape: [[0.95, 1], [1, 0]], vib: [9, 30], vol: 0.035 }); // the gauge doesn't like it
+    s.clip(2.6, 'boom', { vol: 0.75, rate: 1.1 });
+    s.air(2.6, 3.9, [[0, 1100], [0.3, 1900], [1, 700]], { q: 0.4, trem: [5.3, 0.25], shape: [[0.03, 1], [0.7, 0.8], [1, 0]], vol: 0.28 });
+    s.air(3, 4.4, 6800, { type: 'highpass', trem: [21, 0.3], shape: [[0.2, 1], [0.7, 0.8], [1, 0]], vol: 0.09 }); // fizz
+    for (let t = 2.8; t < 7; t += rnd(0.04, 0.1)) B.bubble(s, t, rnd(350, 1300), 0.07);
+    for (const [i, f] of [784, 784, 740].entries()) { s.thump(4.35 + i * 0.25, 300, 160, 0.05, 0.4); B.glock(s, 4.38 + i * 0.25, f, 1, 0.09); }
+    for (const [at, f, len] of [[5.4, 523, 0.1], [5.53, 523, 0.1], [5.66, 523, 0.1], [5.8, 659, 0.55]]) for (const by of [1, 1.26, 1.5]) B.trumpet(s, at, f * by, len, 0.045);
+    s.clip(5.9, 'applause', { vol: 0.25 });
+    s.room('hall', 0.35);
+  }, 'boom', 'applause');
+  show('body.equation', 0.272, (s) => {
+    for (const r of [0, 1, 2]) scribble(s, 0.5 + r * 0.45, 3.2, 0.13, 0.115 + r * 0.02); // three hands at once
+    run(13, (i) => B.pizz(s, 0.6 + i * 0.27, [147, 165, 175, 196, 220, 233, 262, 277, 294, 330, 349, 370, 392][i], 0.2, 0.2)); // it's getting somewhere
+    run(6, (i) => scrape(s, 4.3 + i * 0.1, 0.09, 0.28));
+    scrape(s, 5, 0.65, 0.26, 2500); scrape(s, 5.5, 0.55, 0.26, 2800);
+    s.thump(6.12, 190, 70, 0.16, 0.9); s.air(6.12, 0.05, 1300, { q: 0.6, shape: 'ring', vol: 0.6 });
+    for (const f of [294, 370, 440, 587, 740]) { B.glock(s, 6.2, f * 2, 1, 0.04); B.trumpet(s, 6.2, f, 0.45, 0.03); } // proved
+    run(10, (i) => s.air(6.9 + i * 0.143, 0.15, i % 2 ? [[0, 500], [0.5, 1300], [1, 600]] : [[0, 700], [0.5, 1700], [1, 500]], { q: 0.7, shape: [[0.4, 1], [1, 0]], vol: 0.55 })); // oh
+    for (const at of [8.32, 8.4]) { s.thump(at, 260, 120, 0.06, 0.4); s.air(at, 0.1, 1100, { q: 0.5, shape: 'ring', vol: 0.25 }); }
+    s.tone(7.55, 0.5, [[0, 392], [1, 185]], { wave: 'triangle', vib: [7, 40], release: 0.1, vol: 0.09 });
+    run(9, (i) => scrape(s, 8.5 + i * 0.125, 0.12, 0.24, 2600 + i * 90));
+    B.boing(s, 9.7, 260, 0.13, 0.45);
+    for (const [i, f] of [587, 740, 880, 1175].entries()) B.glock(s, 9.75 + i * 0.07, f, 1, 0.09);
+    s.room('room', 0.55);
+  });
+  show('body.sidewalk', 0.195, (s) => {
+    s.clip(0.3, 'birds', { vol: 0.2 });
+    run(6, (i) => { for (const n of [0, 1, 2, 3, 4]) scrape(s, 0.6 + i * 0.26 + n * 0.12, 0.11, 0.13, 1900 + i * 180); });
+    B.rubble(s, 2.6, 1.3, 0.55);
+    run(6, (i) => s.tone(2.9 + i * 0.13, 0.3, [[0, 700], [1, 200]], { shape: 'ring', vol: 0.05 }));
+    B.pad(s, 3.2, 4.6, [196, 294, 370, 440, 587], 0.022); // it's very deep, for a drawing
+    B.tune(s, B.every([587, 740, 880, 1175, 988, 880, 740, 587, 659, 740, 988, 880], 3.7, 0.29, 0.8), B.harp, 0.13);
+    B.drops(s, 3.6, 3.6, 0.05);
+    s.clip(4.45, 'splash', { vol: 0.55, rate: 0.95 });
+    B.whoosh(s, 4.7, 1.5, 0.22, 300, 1500);
+    s.clip(6.35, 'splash', { vol: 0.7, rate: 0.8 });
+    s.clip(7.05, 'thunder', { vol: 0.5, rate: 1.1 });
+    B.rain(s, 7.2, 3.7, 0.13); B.drops(s, 7.4, 3.2, 0.06);
+    B.flap(s, 7.72, 0.5); // brolly
+    B.tune(s, [[8.4, 440, 0.6], [8.75, 370, 0.6], [9.1, 330, 0.6], [9.5, 294, 1]], B.harp, 0.14);
+    s.room('open', 0.35);
+  }, 'birds', 'splash', 'thunder');
+
   // ==================== early 3D: the beeps stay, and the bigger noises come through a small speaker ====================
   const console_ = (s) => s.box(['highpass', 160], ['drive', 2], ['lowpass', 3000], ['gain', 0.6]);
   show('body.polygon', 0.119, (s) => {
