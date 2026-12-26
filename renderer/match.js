@@ -323,6 +323,34 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    print(g, s) {
+      // Paper cut to shape, inks from the period, colours a little out of register, and a carved line on top.
+      const sheet = plain(s.mask, '#f3e8cf');
+      for (let i = 0; i < 16; i++) put(g, s, sheet, Math.cos((i / 8) * Math.PI) * 0.72, Math.sin((i / 8) * Math.PI) * 0.72);
+      const line = plain(s.mask, '#231f26');
+      for (let i = 0; i < 12; i++) put(g, s, line, Math.cos((i / 6) * Math.PI) * 0.26 + 0.06, Math.sin((i / 6) * Math.PI) * 0.26 + 0.1);
+      only(g, s, (q) => {
+        const { width: W, height: H } = s.flat;
+        const t = Sprites.canvas(W, H);
+        const img = t.getContext('2d').createImageData(W, H);
+        for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+          const i = y * W + x;
+          const j = Math.min(H - 1, Math.max(0, y - 1)) * W + Math.max(0, x - 2); // the colour block slipped
+          const c = [s.rgb[j * 3], s.rgb[j * 3 + 1], s.rgb[j * 3 + 2]];
+          const l = light(...c);
+          const wiped = 1 - 0.3 * clamp01((y / H - 0.35) * 1.5);
+          const wood = 1 + (Math.sin(y * 1.1 + noise(x * 0.04, y * 0.09) * 7) * 0.035 + (hash(x, y) - 0.5) * 0.06);
+          const edge = clamp01((0.6 - s.best[i]) * 7) * (s.w * s.h < 90 ? 0.4 : 0.85);
+          for (let n = 0; n < 3; n++) {
+            const soft = mix(c[n], [243, 232, 207][n], l > 0.85 ? 0.75 : 0.2) * (l < 0.2 ? 1 : 0.94);
+            img.data[i * 4 + n] = mix(soft * wiped * wood, [35, 31, 38][n], edge);
+          }
+          img.data[i * 4 + 3] = 255;
+        }
+        t.getContext('2d').putImageData(img, 0, 0);
+        put(q, s, t);
+      });
+    },
     foil(g, s) {
       // Blown up like everything else, with the colours printed on.
       only(g, s, () => {});

@@ -132,7 +132,7 @@
       // Something the size of a building, coming down the avenue. x is its middle.
       guests: [['duck', 0.5, 62, 0.9], ['cake', 1.7, 58, 1], ['frog', 2.9, 46, 1], ['bear', 4.7, 60, 0.95]],
       giant(g, k, kind, t, v) {
-        const f = Math.min(8, Math.ceil(k * 1.8));
+        const f = Math.min(5, Math.ceil(k * 1.2));
         const swing = Math.sin(t * 1.7);
         if (kind === 'frog') { // the same one, further away, and bigger
           at(g, -10, 9, () => { g.rotate(swing * 0.1); g.translate(-24, -5); lay(g, thing(f, 'leg', 34, 16, (c) => { foil(c, { line: 'M27 5C18 13 11 13 6 9', w: 6 }, '#2fa84a'); foil(c, 'M8 12C2 16 -5 15 -8 10C-4 10 -3.4 8 -6 5C-1 3 6 5 8 8Z', '#2fa84a', { seam: 0.6 }); })); });
@@ -227,6 +227,7 @@
           for (let i = 0; i < 24; i++) { const a = (i / 24) * TAU + t * 0.14; g.fillStyle = i % 2 ? 'rgba(255, 255, 255, 0.05)' : 'rgba(0, 0, 0, 0)'; g.beginPath(); g.moveTo(v.cx, v.H * 0.5); g.lineTo(v.cx + Math.cos(a) * v.W, v.H * 0.5 + Math.sin(a) * v.W); g.lineTo(v.cx + Math.cos(a + TAU / 24) * v.W, v.H * 0.5 + Math.sin(a + TAU / 24) * v.W); g.fill(); }
           g.globalAlpha = on;
           for (let i = 0; i < v.W / 24; i++) { const y = 7 + hash(i, 1) * 9 + Math.sin(t * 1.6 + i) * 1.6; const x = i * 24 + 12; const near = t > this.go && t < this.drop ? (() => { const [cx, cy] = this.where(v, t); return Math.max(0, 1 - Math.hypot(v.cx + cx - x, cy - y) / 34); })() : 0; cord(g, `M${x} ${y + 4}Q${x + 2} ${y + 14} ${x - 1} ${y + 21}`, 0.25); at(g, x + near * 5 * (i % 2 ? 1 : -1), y - near * 5, () => { g.rotate(Math.sin(t * 2 + i) * 0.1 + near * 0.6 * (i % 2 ? 1 : -1)); small(g, k, ['round', 'star', 'heart'][i % 3], RAINBOW[(i * 5) % 6], 1.15); }); }
+          for (let i = 0; i < v.W / 21; i++) { const x = i * 21 + 8; const jump = t > this.burst ? Math.abs(Math.sin((t - this.burst) * 7 + i)) * 7 * Math.max(0, 1 - (t - this.burst) / 1.6) : 0; at(g, x, v.H + 1 - jump, () => { const z = 0.75 + hash(i, 3) * 0.5; g.scale(z, z); g.translate(-8, -15); lay(g, thing(k, `gift${i % 4}`, 16, 16, (c) => { const col = [BLUE, GREEN, PINK, ORANGE][i % 4]; foil(c, 'M1 5H15V15H1Z', col, { puff: 0.7 }); foil(c, { line: 'M8 5V15', w: 2 }, GOLD, { seam: 0.3, puff: 0.5 }); for (const d of [-1, 1]) foil(c, oval(8 + d * 3, 3, 3, 1.9, -d * 0.5), GOLD, { seam: 0.35, puff: 0.6 }); })); }); }
           if (t > this.pump - 0.5 && t < this.burst + 0.1) {
             // A foot pump, and a frog who's never skipped leg day.
             const n = ((t - this.pump) / ((this.burst - this.pump) / 6)) % 1;
