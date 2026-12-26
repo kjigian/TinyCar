@@ -161,6 +161,15 @@ const Drivers = (() => {
       ink(g, oval(x + w * 0.38, y + h * 0.3, w * 0.72, h * 0.8), w * 0.3, 'rgba(30, 24, 34, 0.12)');
       g.restore();
     },
+    chalk(g, p, box, c) { // rubbed in with the side of the chalk, on slate
+      const { slate, rub, line } = Styles.chalk;
+      const l = light(c);
+      slate(g, p, '#2c3d3a', 0.75);
+      const [r, gr, b] = lighter(c, l < 0.24 ? 0.12 : 0.3).match(/[\d.]+/g).map(Number);
+      const hex = `#${[r, gr, b].map((v) => Math.round(v / 16) * 16).map((v) => Math.min(255, v).toString(16).padStart(2, '0')).join('')}`; // few enough colours to keep a brush for each
+      rub(g, p, hex, l < 0.24 ? 0.4 : 0.82);
+      line(g, p, 0.5, l < 0.24 ? '#b8c4c0' : '#f7f6ee');
+    },
     felt(g, p, [x, y, w, h], c) { // cut from felt: fuzzy round the edge, with the wool showing
       g.save();
       g.setLineDash([0.16, 0.34]);
@@ -175,7 +184,7 @@ const Drivers = (() => {
       g.fill(p);
     },
   };
-  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230', toon: '#17141a' };
+  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230', toon: '#17141a', chalk: '#1f2c2a' };
 
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];

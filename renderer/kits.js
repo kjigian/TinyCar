@@ -293,6 +293,62 @@
       },
     },
 
+    chalk: {
+      tall: 16,
+      topper(g, s, k) {
+        // Noughts and crosses. It plays itself, and has never once won.
+        const { sketch, line, WHITE, YELLOW, PINK, BLUE } = Styles.chalk;
+        const GAMES = [[4, 0, 8, 2, 1, 7, 6, 3, 5], [0, 4, 8, 1, 7, 6, 2, 5, 3], [4, 2, 0, 8, 5, 3, 1, 7, 6]]; // every one a draw
+        const sway = Math.sin(Sprites.pace(s, 3, 13)) * (0.05 + s.speed * 0.1);
+        g.rotate(sway);
+        ink(g, P('M-2.4 0L-1 -4M2.4 0L1 -4'), 1.9, '#3a2418');
+        ink(g, P('M-2.4 0L-1 -4M2.4 0L1 -4'), 1.1, '#b5793f');
+        ink(g, P('M-6 -15.4H6V-3.4H-6Z'), 1.9, '#4a2c1c');
+        ink(g, P('M-6 -15.4H6V-3.4H-6Z'), 1.2, '#b5793f');
+        g.fillStyle = '#2c3d3a';
+        g.fill(P('M-6 -15.4H6V-3.4H-6Z'));
+        line(g, 'M-1.8 -14.6V-4.2M1.8 -14.6V-4.2M-5.2 -11.2H5.2M-5.2 -7.6H5.2', 0.55, WHITE);
+        const turn = s.time * 1.7;
+        const game = GAMES[Math.floor(turn / 14) % 3];
+        const now = turn % 14;
+        game.forEach((cell, i) => {
+          const q = Math.min(1, (now - i) * 2.4);
+          if (q <= 0) return;
+          const [x, y] = [(cell % 3) * 3.6 - 3.6, Math.floor(cell / 3) * 3.6 - 13];
+          g.save();
+          g.globalAlpha *= Math.min(1, 14 - now); // wiped clean, and straight on to the next
+          if (i % 2) { const p = new Path2D(); p.arc(x, y, 1.05, -1.4, -1.4 + TAU * q); line(g, p, 0.75, BLUE); } else { line(g, `M${x - 1} ${y - 1}L${x - 1 + 2 * Math.min(1, q * 2)} ${y - 1 + 2 * Math.min(1, q * 2)}`, 0.75, PINK); if (q > 0.5) line(g, `M${x + 1} ${y - 1}L${x + 1 - 2 * (q * 2 - 1)} ${y - 1 + 2 * (q * 2 - 1)}`, 0.75, PINK); }
+          g.restore();
+        });
+        void sketch; void k; void YELLOW;
+      },
+      trail: {
+        gap: 12.4, life: 2.6,
+        drop: (k, n) => baked(`kit.hop.${n % 10}`, 12, 7, k, (c) => {
+          const { drawn, sketch, word, line, WHITE, YELLOW, PINK, BLUE, GREEN, ORANGE } = Styles.chalk;
+          const i = 9 - (n % 10); // counts up in the direction you're going... once you turn round
+          const color = [WHITE, YELLOW, PINK, BLUE, GREEN, ORANGE][i % 6];
+          drawn(c, 0, (g) => {
+            sketch(g, 'M2.4 0.6H11.4L9.8 6.4H0.4Z', color, { fill: color, much: 0.2, w: 0.7, out: 0.6 });
+            if (i === 6) { g.fillStyle = '#8f98a8'; ink(g, oval(6, 4, 1.5, 1), 0.7, '#1f2c2a'); g.fill(oval(6, 4, 1.5, 1)); g.fillStyle = 'rgba(255, 255, 255, 0.6)'; g.fill(oval(5.6, 3.6, 0.6, 0.3)); }
+            else word(g, String(i + 1), 5.9, 3.8, 5, color, { max: 6 });
+            void line;
+          }, 0.5);
+        }),
+      },
+      horn(c) {
+        // The board, the chalk, and the exact angle you shouldn't hold it at.
+        const { drawn, line, chalk, WHITE, YELLOW, PINK } = Styles.chalk;
+        ink(c, P('M1.4 3H17V17H1.4Z'), 2.2, '#4a2c1c');
+        ink(c, P('M1.4 3H17V17H1.4Z'), 1.4, '#b5793f');
+        c.fillStyle = '#2c3d3a';
+        c.fill(P('M1.4 3H17V17H1.4Z'));
+        drawn(c, 0, (g) => line(g, 'M3 14.4L5 11.6L6.6 14L8.6 9.6L10.4 12.6L12.4 7.4L13.6 9.6L14.6 7.2', 1, WHITE), 0.4);
+        chalk(c, 14.6, 7, WHITE, -0.75, 1.05);
+        for (const [d, color] of [['M19.6 9.6L22 11.4', YELLOW], ['M18.8 12L20.4 15', PINK], ['M12.6 1.4L12 -1', YELLOW], ['M21.4 7L25 7.4', PINK]]) { ink(c, P(d), 1.7, '#1f2c2a'); ink(c, P(d), 1, color); }
+      },
+    },
+
     toon: {
       tall: 17,
       topper(g, s) {
@@ -494,7 +550,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], retro: [7, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], retro: [7, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

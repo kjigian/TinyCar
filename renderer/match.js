@@ -323,6 +323,34 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    chalk(g, s) {
+      // Slate cut to shape, each colour rubbed on, and a white line round everything.
+      const board = plain(s.mask, '#2c3d3a');
+      for (let i = 0; i < 12; i++) put(g, s, board, Math.cos((i / 6) * Math.PI) * 0.75, Math.sin((i / 6) * Math.PI) * 0.75);
+      const chalked = plain(s.mask, '#f7f6ee');
+      for (let i = 0; i < 12; i++) put(g, s, chalked, Math.cos((i / 6) * Math.PI) * 0.22, Math.sin((i / 6) * Math.PI) * 0.22);
+      only(g, s, (q) => {
+        const { width: W, height: H } = s.flat;
+        const t = Sprites.canvas(W, H);
+        const img = t.getContext('2d').createImageData(W, H);
+        const shape = s.mask.getContext('2d').getImageData(0, 0, W, H).data;
+        const deep = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => shape[i * 4 + 3] / 255), W, H, M * 0.5);
+        for (let i = 0; i < W * H; i++) {
+          const [x, y] = [i % W, Math.floor(i / W)];
+          const c = [s.rgb[i * 3], s.rgb[i * 3 + 1], s.rgb[i * 3 + 2]];
+          const l = clamp01(light(...c));
+          const grain = hash(x, y) * 0.5 + noise(x * 0.35, y * 0.35) * 0.5;
+          const stroke = 0.75 + 0.25 * Math.sin((x * 0.8 + y) * 0.42 + noise(x * 0.07, y * 0.07) * 5);
+          const much = clamp01((0.1 + clamp01(l * 1.5) * 0.95) * stroke * (grain > 0.27 ? 1 : 0.45));
+          // White where it starts, and a thinner white where one colour meets another.
+          const edge = Math.max(clamp01((0.8 - deep[i]) * 6), clamp01((0.62 - s.best[i]) * 6) * 0.55) * (grain > 0.24 ? 1 : 0.4);
+          for (let n = 0; n < 3; n++) img.data[i * 4 + n] = mix(mix([44, 61, 58][n], mix(c[n], 255, 0.2), much), [247, 246, 238][n], edge);
+          img.data[i * 4 + 3] = 255;
+        }
+        t.getContext('2d').putImageData(img, 0, 0);
+        put(q, s, t);
+      });
+    },
     toon(g, s) {
       // Four tones of film, a heavy ink line, and a shine top left.
       sticker(g, s, 0.9);
@@ -500,7 +528,7 @@ const Match = (() => {
       }
       const old = last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt'; // their edges are thinner than a pixel, so they're added later
+      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt' && style !== 'chalk'; // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);
