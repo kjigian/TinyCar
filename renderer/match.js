@@ -353,8 +353,11 @@ const Match = (() => {
     },
     foil(g, s) {
       // Blown up like everything else, with the colours printed on.
-      only(g, s, () => {});
-      Styles.foil.foil(g, (q) => put(q, s, plain(s.mask, '#ffffff')), '#c8c8d8', { seam: Math.min(s.w, s.h) < 8 ? 0.4 : 0.55, puff: Math.min(1, Math.min(s.w, s.h) / 12), wrinkle: 0.7, print: (q) => put(q, s, s.flat) });
+      const mean = [0, 0, 0, 0];
+      for (let i = 0; i < s.solid.length; i += 7) if (s.shape(i) > 0.9) { for (let n = 0; n < 3; n++) mean[n] += s.rgb[i * 3 + n]; mean[3] += 1; }
+      const rim = `#${mean.slice(0, 3).map((v) => Math.round(mix(v / Math.max(1, mean[3]), 215, 0.35)).toString(16).padStart(2, '0')).join('')}`;
+      const small = Math.min(1, Math.min(s.w, s.h) / 14);
+      Styles.foil.foil(g, (q) => put(q, s, plain(s.mask, '#ffffff')), rim, { seam: 0.35 + small * 0.2, puff: small, wrinkle: 0.3 + small * 0.2, print: (q) => put(q, s, s.flat) });
     },
     chalk(g, s) {
       // Slate cut to shape, each colour rubbed on, and a white line round everything.
@@ -570,7 +573,7 @@ const Match = (() => {
       }
       const old = id && last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt' && style !== 'chalk'; // their edges are thinner than a pixel, so they're added later
+      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt' && style !== 'chalk' && style !== 'print'; // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);
