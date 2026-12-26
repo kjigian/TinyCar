@@ -293,6 +293,48 @@
       },
     },
 
+    felt: {
+      tall: 13,
+      topper(g, s, k) {
+        // A ball of yarn, two needles, and as much scarf as there's been time for.
+        const { ball, needle, knitted, yarn } = Styles.felt;
+        const w = Sprites.pace(s, 3, 13);
+        const reach = 9 + s.speed * 13;
+        const drop = 1 - s.speed * 0.75;
+        const spine = (q) => [-3 - q * reach, -6 + q * q * 5.6 * drop + Math.sin(w - q * 4) * q * (1 + s.speed * 1.6)];
+        for (let i = 11; i >= 0; i--) {
+          const [a, b] = [spine(i / 12), spine((i + 1) / 12)];
+          const p = P(`M${a[0] + 0.15} ${a[1] - 2.1}L${b[0]} ${b[1] - 2.1}L${b[0]} ${b[1] + 2.1}L${a[0] + 0.15} ${a[1] + 2.1}Z`);
+          ink(g, p, 0.7, '#5a2440');
+          fill(g, p, ['#ffc84a', '#5ad0b8', '#f0487a'][Math.floor(i / 2) % 3]);
+          fill(g, p, 'rgba(255, 255, 255, 0.001)');
+          for (let n = 0; n < 5; n++) { const x = (a[0] + b[0]) / 2; const y = (a[1] + b[1]) / 2 - 1.6 + n * 0.8; ink(g, P(`M${x - 0.4} ${y - 0.3}L${x} ${y + 0.25}L${x + 0.4} ${y - 0.3}`), 0.22, 'rgba(50, 10, 40, 0.45)'); }
+        }
+        const [ex, ey] = spine(1);
+        for (let i = 0; i < 5; i++) yarn(g, `M${ex} ${ey - 1.7 + i * 0.85}l${-2.2} ${Math.sin(w - 4 + i) * 0.5}`, 0.4, '#fff4de');
+        const click = Math.sin(Sprites.pace(s, 5, 18)) * 0.09;
+        needle(g, 1, -4, 0.62 + click, 9, '#5ad0f0');
+        needle(g, -1, -4, -0.42 - click, 9, '#ffd84a');
+        at(g, 0, -4.6, () => ball(g, k, 4.6, s.time * 0.2 + (s.run || 0), 'topper'));
+      },
+      trail: {
+        gap: 9, life: 2.6,
+        drop: (k, n) => baked(`kit.strand.${n % 4}`, 11, 7, k, (c) => {
+          const d = ['M-0.4 6C3 6 7.4 6.4 7.4 3.4C7.4 0.6 3 0.6 3 3.4C3 6.2 6 6 9.4 6', 'M-0.4 6C2 4.6 4 7 6 5.6S8 6 9.4 6', 'M-0.4 6C4 6 8 5.4 7.6 2.6C7.2 0 2.6 0.4 3.4 3C4 5.6 7 6 9.4 6', 'M-0.4 6C1.6 7 2.6 4.4 4.6 5.4S7.6 6.4 9.4 6'][n % 4];
+          Styles.felt.yarn(c, d, 0.9, '#f0487a');
+        }),
+      },
+      horn(c) {
+        // Half done up.
+        const { patch } = Styles.felt;
+        patch(c, 'M1 2L13 6.6L25 2V7L13.4 9L25 11V16L13 11.4L1 16Z', '#4a78c8', { lift: 0.6 });
+        for (let i = 0; i < 7; i++) for (const s of [-1, 1]) { const x = 13.6 + i * 1.75; fill(c, P(`M${x} ${9 - s * 1.5}h1.1v${s * 1.3}h-1.1Z`), '#e8c060'); }
+        for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const x = 2 + i * 1.9; fill(c, oval(x, 9 + s * (5.4 - i * 0.86), 0.62), '#e8c060'); }
+        fill(c, P('M11.4 7.2H15V10.8H11.4Z'), '#a87a24'); fill(c, P('M11.8 7.6H14.6V10.2H11.8Z'), '#ffe08a');
+        ink(c, oval(11, 13.4, 1.4, 2.2), 0.9, '#a87a24'); ink(c, oval(11, 13.4, 1.4, 2.2), 0.4, '#ffe08a');
+      },
+    },
+
     paper: {
       tall: 16,
       topper(g, s, k) {
@@ -411,7 +453,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], retro: [7, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], retro: [7, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

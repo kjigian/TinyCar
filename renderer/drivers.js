@@ -151,8 +151,21 @@ const Drivers = (() => {
       g.fill(p);
       ink(g, p, 0.2, 'rgba(255, 255, 255, 0.55)');
     },
+    felt(g, p, [x, y, w, h], c) { // cut from felt: fuzzy round the edge, with the wool showing
+      g.save();
+      g.setLineDash([0.16, 0.34]);
+      ink(g, p, 1.15, lighter(c, 0.12));
+      g.restore();
+      ink(g, p, 0.4, darker(c, 0.45));
+      const lit = g.createLinearGradient(x, y, x, y + h);
+      [lighter(c, 0.16), c, darker(c, 0.18)].forEach((v, i) => lit.addColorStop(i / 2, v));
+      g.fillStyle = lit;
+      g.fill(p);
+      g.fillStyle = Styles.felt.wool(g, g.getTransform().a);
+      g.fill(p);
+    },
   };
-  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22' };
+  const LINE = { clay: '#33221f', manga: '#14121c', comic: '#14121c', marble: '#7b8198', aero: '#12324a', leaded: '#23222c', paper: '#2a1a22', felt: '#2b2230' };
 
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];

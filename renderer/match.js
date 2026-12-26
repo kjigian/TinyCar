@@ -180,6 +180,32 @@ const Match = (() => {
     });
   }
 
+  // Walks round the outside of the biggest thing above `level`, and gives back every step.
+  function around(map, W, H, level) {
+    const WAYS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
+    const on = (x, y) => x >= 0 && y >= 0 && x < W && y < H && map[y * W + x] > level;
+    const done = new Uint8Array(W * H);
+    let best = [];
+    for (let y = 0; y < H; y += 3) for (let x = 0; x < W; x++) {
+      if (!on(x, y) || on(x - 1, y) || done[y * W + x]) continue;
+      const line = [[x, y]];
+      let [cx, cy, way] = [x, y, 6];
+      for (let n = 0; n < 6000; n++) {
+        let turn = 0;
+        for (; turn < 8; turn++) { const [dx, dy] = WAYS[(way + 6 + turn) % 8]; if (on(cx + dx, cy + dy)) break; }
+        if (turn === 8) break;
+        way = (way + 6 + turn) % 8;
+        cx += WAYS[way][0];
+        cy += WAYS[way][1];
+        done[cy * W + cx] = 1;
+        line.push([cx, cy]);
+        if (cx === x && cy === y) break;
+      }
+      if (line.length > best.length) best = line;
+    }
+    return best;
+  }
+
   const MADE = {
     clay(g, s) {
       const small = Math.min(s.w, s.h);
@@ -297,6 +323,70 @@ const Match = (() => {
         put(q, s, t);
       });
     },
+    felt(g, s) {
+      // Every patch of colour is cut from its own felt and sewn down along its edge.
+      const tint = Sprites.canvas(s.flat.width, s.flat.height);
+      {
+        const q = tint.getContext('2d');
+        q.drawImage(s.flat, 0, 0);
+        q.globalCompositeOperation = 'source-atop';
+        q.fillStyle = 'rgba(40, 14, 40, 0.42)';
+        q.fillRect(0, 0, tint.width, tint.height);
+      }
+      for (let i = 0; i < 12; i++) put(g, s, tint, Math.cos((i / 6) * Math.PI) * 0.3, Math.sin((i / 6) * Math.PI) * 0.3 + 0.1);
+      // Loose fibres round the outside, in the colour of whatever they came off.
+      const { width: W, height: H } = s.flat;
+      const on = s.mask.getContext('2d').getImageData(0, 0, W, H).data;
+      g.lineCap = 'round';
+      g.lineWidth = 0.13;
+      for (let y = 1; y < H - 1; y += 2) for (let x = 1; x < W - 1; x += 2) {
+        const i = y * W + x;
+        if (on[i * 4 + 3] < 128) continue;
+        const [gx, gy] = [on[(i - 1) * 4 + 3] - on[(i + 1) * 4 + 3], on[(i - W) * 4 + 3] - on[(i + W) * 4 + 3]];
+        const far = Math.hypot(gx, gy);
+        if (far < 60) continue;
+        const r = hash(x, y);
+        const [px, py] = [x / M - PAD, y / M - PAD];
+        const l = 0.35 + r * 0.6;
+        g.strokeStyle = `rgba(${[0, 1, 2].map((n) => Math.round(mix(s.rgb[i * 3 + n], 255, r * 0.25))).join()}, 0.75)`;
+        g.beginPath();
+        g.moveTo(px, py);
+        g.lineTo(px - (gx / far) * l * -1 + (r - 0.5) * 0.7, py - (gy / far) * l * -1 + (hash(y, x) - 0.5) * 0.7);
+        g.stroke();
+      }
+      only(g, s, (q) => {
+        const t = Sprites.canvas(W, H);
+        const img = t.getContext('2d').createImageData(W, H);
+        const deep = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => on[i * 4 + 3] / 255), W, H, M * 0.7);
+        for (let i = 0; i < W * H; i++) {
+          const [x, y] = [i % W, Math.floor(i / W)];
+          const inner = clamp01((s.best[i] - 0.5) * 2);
+          const seam = clamp01((0.34 - inner) * 4) * 0.34 + clamp01((0.86 - deep[i]) * 3) * 0.32;
+          const lit = 0.88 + inner * 0.16 - (y / H - 0.5) * 0.24;
+          const speck = (noise(x * 0.75, y * 0.75) - 0.5) * 24 + (noise(x * 0.24 + 9, y * 0.24) - 0.5) * 16;
+          const c = [s.rgb[i * 3], s.rgb[i * 3 + 1], s.rgb[i * 3 + 2]];
+          const up = light(...c) < 0.2 ? 26 : 6; // black felt is never quite black
+          for (let n = 0; n < 3; n++) img.data[i * 4 + n] = mix((c[n] + up) * lit + speck, [44, 20, 44][n], seam);
+          img.data[i * 4 + 3] = 255;
+        }
+        t.getContext('2d').putImageData(img, 0, 0);
+        put(q, s, t);
+        q.fillStyle = Styles.felt.wool(q, q.getTransform().a);
+        q.fillRect(-1, -1, s.w + 2, s.h + 2);
+      });
+      // Running stitches, just inside the outline, if there's room for any.
+      if (Math.min(s.w, s.h) < 6) return;
+      const room = Styles.blurred(Float32Array.from({ length: W * H }, (_, i) => (on[i * 4 + 3] > 128 ? 1 : 0)), W, H, M * 0.95);
+      const line = around(room, W, H, 0.93);
+      const long = M * 1.05;
+      let [run, from] = [0, 0];
+      for (let i = 1, n = 0; i < line.length; i++) {
+        run += Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]);
+        if (run < (n % 2 ? long * 0.75 : long)) continue;
+        if (n % 2 === 0) Styles.felt.tick(g, line[from][0] / M - PAD, line[from][1] / M - PAD, line[i][0] / M - PAD, line[i][1] / M - PAD, undefined, 0.36);
+        [run, from, n] = [0, i, n + 1];
+      }
+    },
     retro(g, s) {
       // The picture as a texture on a thin slab, seen from the same angle as the car.
       const { width: W, height: H } = s.flat;
@@ -385,7 +475,7 @@ const Match = (() => {
       }
       const old = last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro'; // their edges are thinner than a pixel, so they're added later
+      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt'; // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);
