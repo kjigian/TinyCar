@@ -282,11 +282,9 @@
     s.clip(0, 'soprano', { rate: 1.2 });
     s.clip(2.75, 'shatter', { vol: 0.7 }); // there goes the window
   }, ['soprano', 'shatter']);
-  horn('yodel', 0.349, (s) => {
-    const O = { size: 1.05, breath: 0.02, jit: 5, attack: 0.015, release: 0.03, vol: 0.28 };
-    for (const [at, len, f, v] of [[0, 0.2, 294, 'o'], [0.21, 0.15, 494, 'uh'], [0.38, 0.2, 370, 'e'], [0.59, 0.15, 587, 'i'], [0.76, 0.17, 440, 'a'], [0.94, 0.85, 880, 'i']]) s.throat(at, len, [[0, f * 0.97], [0.1, f], [1, f]], { ...O, v, ...(len > 0.5 ? { vib: [5.5, 28, 0.3], release: 0.2 } : {}) });
-    s.room('open', 0.75);
-  });
+  horn('yodel', 0.19, (s) => {
+    s.clip(0, 'yodel');
+  }, 'yodel');
   horn('choir', 0.0985, (s) => {
     s.clip(0, 'angels');
     s.room('hall', 0.4);

@@ -47,12 +47,12 @@ Almost everything is worked out as it plays, so it takes up very little space: `
 `band.js` what they can do, and `horns.js`, `shows.js` (the epic and legendary moves) and `fx.js` (everything small) the
 sounds themselves. The early 3D cars and a few horns are plain beeps on purpose.
 
-The real recordings are in `renderer/recordings.js`. All are CC0 or public domain. Thanks to Technopeasant, rubberduck,
+The real recordings are in `renderer/recordings.js`. All but one are CC0 or public domain. Thanks to Technopeasant, rubberduck,
 zeroisnotnull, AntumDeluge, jasinski, Rango Mango, isaiah658, syncopika, qubodup, eXpl0it3r and EZduzziteh on OpenGameArt,
 to DrMaysta, JarredGibb, signorvaso, Anthousai, higginsdj, tehteho, Kingcornz, bacruz666, sloppyjoe24, joepayne, martian,
 canucklovingbrit, Breviceps, hmsschoolwork2 and freemaster2 on Freesound, to Info-farmer on Wikimedia Commons, to
 sparklecatta-lang for the beatbox, to the U.S. Army Band and the U.S. Air Force Band for the carol and the soprano, and
-to Kenney (kenney.nl).
+to Kenney (kenney.nl). The yodel is by Samuel_Copier_Country on Pixabay, used under the Pixabay Content License.
 
 ### Seasons
 
