@@ -97,7 +97,7 @@ const Sound = (() => {
     // What a horn says. How it sounds is in horns.js.
     say: (id, word) => (WORDS[id] = word),
     // loud evens them out. uses: recordings it needs.
-    addHorn: (id, loud, make, uses) => (HORNS[id] = { loud, make, uses: uses && [uses] }),
+    addHorn: (id, loud, make, uses) => (HORNS[id] = { loud, make, uses: uses && [uses].flat() }),
     addFx: (name, loud, make, uses) => (FX[name] = { loud, make, uses }),
     addShow(id, loud, make, uses) {
       SHOWS[id] = { loud, uses, make: (s) => make({ ...s, plain: () => BEEPS[id].forEach(([at, len, f0, f1, type, vol]) => s.note(at, len, f0, f1, { type, vol })) }) };

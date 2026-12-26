@@ -165,10 +165,9 @@
     s.clip(0, 'cow');
     s.room('open', 0.1);
   }, 'cow');
-  horn('cat', 0.384, (s) => {
-    const k = rnd(0.94, 1.08);
-    s.throat(0, 0.95, [[0, 350 * k], [0.26, 500 * k], [0.6, 495 * k], [1, 470 * k]], { v: [[0, 'm'], [0.2, 'i'], [0.45, 'ae'], [0.75, 'a'], [1, 'u']], size: 1.8, shape: [[0.12, 0.45], [0.4, 1], [0.7, 0.8], [1, 0]], breath: 0.02, jit: 10, vol: 0.28, sharp: 13 });
-  });
+  horn('cat', 0.146, (s) => {
+    s.clip(0, 'meow', { rate: rnd(0.96, 1.08) });
+  }, 'meow');
   horn('dog', 0.326, (s) => {
     const rate = rnd(0.9, 1.1);
     s.clip(0, 'dog', { rate });
@@ -219,12 +218,9 @@
     s.clip(0, 'rooster');
     s.room('open', 0.12);
   }, 'rooster');
-  horn('ribbit', 0.401, (s) => {
-    for (const at of [0, 0.62]) {
-      s.throat(at, 0.09, [[0, 243], [1, 60]], { v: [[0, 'o'], [1, 'ae']], size: 1.84, trem: [52, 1], grit: 0.59, breath: 0.27, attack: 0.01, release: 0.02, sharp: 13, vol: 0.4 });
-      s.throat(at + 0.11, 0.245, [[0, 60], [0.6, 80], [1, 80]], { v: [[0, 'uh'], [1, 'ae']], size: 1.84, trem: [23.5, 0.87], breath: 0.27, attack: 0.008, release: 0.03, sharp: 13, vol: 0.42 });
-    }
-  });
+  horn('ribbit', 0.174, (s) => {
+    for (const at of [0, 0.55, 1.1]) s.clip(at, 'croak');
+  }, 'croak');
   horn('whale', 0.177, (s) => {
     for (const [at, len, p] of [[0, 1.3, [[0, 150], [0.4, 210], [1, 420]]], [1.2, 1.5, [[0, 520], [0.2, 610], [0.6, 300], [1, 120]]]]) {
       s.tone(at, len, p, { vol: 0.16, attack: 0.25, release: 0.4, vib: [4.5, 30, 0.2], jit: 6 });
@@ -240,13 +236,11 @@
     s.throat(0.42, 0.24, [[0, 900], [1, 1500]], { v: 'i', size: 1.4, grit: 0.5, breath: 0.05, vol: 0.1 });
     s.room('hall', 0.25);
   });
-  horn('elephant', 0.0576, (s) => {
-    const p = [[0, 330], [0.14, 620], [0.45, 720], [0.8, 600], [1, 380]];
-    const to = s.box(['peaking', 1500, 1, 10], ['drive', 5], ['peaking', 2900, 1.5, 7], ['lowpass', 5500], ['gain', 0.5]);
-    for (const by of [1, 1.006, 0.5]) s.tone(0, 1.15, p.map(([x, f]) => [x, f * by]), { wave: 'sawtooth', jit: 34, trem: [47, 0.35], shape: [[0.1, 0.9], [0.5, 1], [0.8, 0.7], [1, 0]], vol: 0.13, to });
-    s.air(0, 1.15, [[0, 900], [0.4, 2300], [1, 900]], { q: 1.4, shape: [[0.1, 0.9], [0.8, 0.7], [1, 0]], vol: 0.13 });
-    s.room('open', 0.35);
-  });
+  horn('elephant', 0.164, (s) => {
+    s.clip(0, 'elephant');
+    s.clip(0.8, 'elephant', { rate: 0.94 });
+    s.room('open', 0.3);
+  }, 'elephant');
   horn('monkey', 0.187, (s) => {
     const k = rnd(0.95, 1.06);
     run(3, (i) => s.throat(i * 0.21, 0.13, [[0, 330 * k], [0.5, 440 * k], [1, 350 * k]], { v: 'u', size: 1.2, breath: 0.12, attack: 0.02, vol: 0.32 }));
@@ -255,25 +249,20 @@
       s.air(0.68 + i * 0.17 + 0.11, 0.05, 1900, { q: 1, vol: 0.06 }); // a gulp of air between shouts
     });
   });
-  horn('lion', 0.132, (s) => {
-    const k = rnd(0.95, 1.05);
-    const to = s.box(['drive', 6], ['lowpass', 6000], ['gain', 0.5]);
-    s.throat(0, 1.86, [[0, 134 * k], [0.25, 185 * k], [0.6, 168 * k], [1, 50 * k]], { v: [[0, 'u'], [0.25, 'o'], [0.7, 'o'], [1, 'u']], size: 1.1, grit: 0.67, tear: 29, breath: 0.05, sharp: 9, jit: 14, shape: [[0.15, 0.7], [0.3, 1], [0.7, 0.65], [1, 0]], vol: 0.7, to });
-  });
+  horn('lion', 0.13, (s) => {
+    s.clip(0, 'lion');
+    s.room('open', 0.3);
+  }, 'lion');
   horn('howl', 0.0923, (s) => {
     s.clip(0, 'wolf');
     s.room('open', 0.5);
   }, 'wolf');
 
   // ==================== people ====================
-  horn('sneeze', 0.153, (s) => {
-    s.throat(0, 0.2, [[0, 210], [1, 300]], { v: 'a', breath: 0.3, buzz: 0.6, attack: 0.05, vol: 0.18 });
-    s.throat(0.27, 0.16, [[0, 260], [1, 390]], { v: 'a', breath: 0.35, buzz: 0.6, attack: 0.04, vol: 0.2 });
-    s.air(0.56, 0.09, 3300, { q: 0.9, shape: [[0.1, 1], [1, 0.6]], vol: 0.55 }); // "ch"
-    s.throat(0.62, 0.32, [[0, 420], [0.2, 380], [1, 170]], { v: [[0, 'i'], [0.3, 'u'], [1, 'u']], breath: 0.6, grit: 0.4, attack: 0.008, shape: [[0.05, 1], [0.4, 0.6], [1, 0]], vol: 0.5 });
-    s.air(0.6, 0.35, [[0, 3000], [1, 900]], { q: 0.6, shape: 'ring', vol: 0.4 });
-    s.room('room', 0.35);
-  });
+  horn('sneeze', 0.144, (s) => {
+    s.clip(0, 'sneeze');
+    s.room('room', 0.25);
+  }, 'sneeze');
   horn('burp', 0.363, (s) => {
     s.clip(0, 'burp');
   }, 'burp');
@@ -283,48 +272,32 @@
       s.thump(at + 0.105, 180, 90, 0.05, 0.16); // the throat snaps shut
     }
   });
-  horn('snore', 0.416, (s) => {
-    s.throat(0, 1.04, [[0, 58], [1, 66]], { v: 'o', size: 1.2, grit: 0.8, tear: 68, breath: 0.05, jit: 26, sharp: 5.9, shape: [[0.3, 0.7], [0.85, 1], [1, 0]], vol: 0.35 });
-    s.air(0, 1.04, 312, { q: 3.5, trem: [[[0, 26], [1, 21]], 1, 'square'], shape: [[0.2, 0.6], [0.8, 1], [1, 0]], vol: 0.04 });
-    s.air(1.24, 0.75, [[0, 1500], [1, 800]], { q: 1, shape: [[0.1, 1], [1, 0]], vol: 0.08 });
-    s.tone(1.3, 0.6, [[0, 1250], [0.4, 1420], [1, 820]], { vol: 0.012, attack: 0.1, release: 0.3, vib: [6, 30] });
-  });
-  horn('opera', 0.1, (s) => {
-    s.throat(0, 0.4, [[0, 420], [0.3, 440], [1, 440]], { v: 'a', size: 1.18, breath: 0.015, vib: [5.8, 55], vol: 0.2, attack: 0.05 });
-    s.throat(0.38, 1.7, [[0, 440], [0.07, 880], [1, 880]], { v: [[0, 'o'], [0.15, 'a'], [1, 'a']], size: 1.2, breath: 0.012, vib: [5.8, 85, 0.25], attack: 0.05, release: 0.25, vol: 0.26 });
-    s.room('hall', 0.6);
-  });
-  horn('highnote', 0.135, (s) => {
-    s.throat(0, 0.4, [[0, 700], [1, 880]], { v: 'o', size: 1.2, breath: 0.01, vol: 0.18, attack: 0.06 });
-    s.throat(0.38, 1.5, [[0, 880], [0.08, 1568], [1, 1568]], { v: 'a', size: 1.35, breath: 0.01, vib: [6.2, 80, 0.15], attack: 0.05, release: 0.06, sharp: 6, vol: 0.3 });
-    s.air(1.86, 0.06, 5000, { type: 'highpass', shape: 'ring', vol: 0.5 }); // there goes the window
-    run(22, (i) => s.ring(1.86 + rnd(0, 0.05) + i * 0.022, rnd(2600, 8200), 0.05 * (1 - i / 30), [[1, 1, 0.35], [1.7, 0.6, 0.2], [2.9, 0.3, 0.1]]));
-    s.room('hall', 0.6);
-  });
+  horn('snore', 0.267, (s) => {
+    s.clip(0, 'snore');
+  }, 'snore');
+  horn('opera', 0.121, (s) => {
+    s.clip(0, 'soprano');
+  }, 'soprano');
+  horn('highnote', 0.108, (s) => {
+    s.clip(0, 'soprano', { rate: 1.2 });
+    s.clip(2.75, 'shatter', { vol: 0.7 }); // there goes the window
+  }, ['soprano', 'shatter']);
   horn('yodel', 0.349, (s) => {
     const O = { size: 1.05, breath: 0.02, jit: 5, attack: 0.015, release: 0.03, vol: 0.28 };
     for (const [at, len, f, v] of [[0, 0.2, 294, 'o'], [0.21, 0.15, 494, 'uh'], [0.38, 0.2, 370, 'e'], [0.59, 0.15, 587, 'i'], [0.76, 0.17, 440, 'a'], [0.94, 0.85, 880, 'i']]) s.throat(at, len, [[0, f * 0.97], [0.1, f], [1, f]], { ...O, v, ...(len > 0.5 ? { vib: [5.5, 28, 0.3], release: 0.2 } : {}) });
     s.room('open', 0.75);
   });
-  horn('choir', 0.166, (s) => {
-    singers(s, 0, 2.2, [131, 196, 262, 330, 392, 523], { attack: 0.35, release: 0.7, v: [[0, 'o'], [0.3, 'a'], [1, 'a']] });
-    s.room('hall', 0.9);
-  });
-  horn('carol', 0.227, (s) => {
-    const G = { c: 523, d: 587, e: 659, g: 784 };
-    [['e', 0, 1], ['e', 1, 1], ['e', 2, 2], ['e', 4, 1], ['e', 5, 1], ['e', 6, 2], ['e', 8, 1], ['g', 9, 1], ['c', 10, 1.5], ['d', 11.5, 0.5], ['e', 12, 3]].forEach(([n, at, len]) => {
-      const low = { c: 392, d: 494, e: 523, g: 659 }[n];
-      for (const [f, off] of [[G[n], -7], [G[n], 8], [low, 0], [G[n] / 2, 5]]) s.throat(at * 0.16, len * 0.155, f, { v: 'a', size: f > 450 ? 1.2 : 1, off, breath: 0.03, vib: [5.4, 18, 0.15], attack: 0.025, release: 0.05, vol: 0.13 });
-    });
-    s.room('hall', 0.45);
-  });
-  horn('hoho', 0.298, (s) => {
-    [0, 0.34, 0.7].forEach((at, i) => {
-      s.air(at, 0.09, 700, { q: 0.8, vol: 0.14 }); // the H
-      s.throat(at + 0.05, i > 1 ? 0.42 : 0.22, [[0, 124 - i * 5], [0.2, 152 - i * 7], [1, 86 - i * 4]], { v: [[0, 'uh'], [0.3, 'o'], [1, 'o']], size: 0.92, breath: 0.08, grit: 0.06, jit: 12, sharp: 6, attack: 0.03, release: 0.09, vol: 0.4 });
-    });
-    s.room('room', 0.4);
-  });
+  horn('choir', 0.0985, (s) => {
+    s.clip(0, 'angels');
+    s.room('hall', 0.4);
+  }, 'angels');
+  horn('carol', 0.164, (s) => {
+    s.clip(0, 'carolers');
+  }, 'carolers');
+  horn('hoho', 0.159, (s) => {
+    s.clip(0, 'santa');
+    s.room('room', 0.25);
+  }, 'santa');
   horn('evillaugh', 0.342, (s) => {
     s.clip(0, 'laugh', { rate: rnd(0.9, 0.97) });
     s.room('hall', 0.35);
@@ -342,25 +315,16 @@
     for (const f of [73, 78, 110]) s.brass(0.72, 1.1, f, { attack: 0.02, bright: 14, release: 0.6, vol: 0.12 });
     s.room('hall', 0.55);
   });
-  horn('clap', 1.29, (s) => {
-    crowd(s, 0, 1.7, 0.13);
-    s.room('room', 0.5);
-  });
-  horn('beatbox', 0.506, (s) => {
-    const boots = (at) => {
-      s.thump(at, 150, 52, 0.17, 0.42);
-      s.air(at, 0.03, 700, { q: 1, shape: 'ring', vol: 0.3 });
-    };
-    const ts = (at, len, vol) => s.air(at, len, 7200, { q: 0.9, shape: 'ring', vol });
-    const cat = (at) => {
-      s.air(at, 0.12, 1900, { q: 0.9, shape: 'ring', vol: 0.5 });
-      s.throat(at, 0.07, [[0, 260], [1, 150]], { v: 'a', breath: 0.5, attack: 0.004, vol: 0.18 });
-    };
-    for (const at of [0, 0.62, 0.78, 1.24]) boots(at);
-    for (const at of [0.155, 0.465, 0.93, 1.08]) ts(at, 0.05, 0.3);
-    for (const at of [0.31, 0.93]) cat(at);
-    ts(1.4, 0.22, 0.32);
-  });
+  horn('clap', 0.368, (s) => {
+    s.clip(0, 'applause');
+  }, 'applause');
+  horn('beatbox', 0.197, (s) => {
+    for (const at of [0, 0.62, 0.78, 1.24]) s.clip(at, 'mouthkick');
+    for (const at of [0.155, 0.465, 0.93, 1.085]) s.clip(at, 'mouthhat', { vol: 0.6 });
+    for (const at of [0.31, 0.93]) s.clip(at, 'mouthsnare', { vol: 0.9 });
+    s.clip(1.4, 'mouthopen', { vol: 0.7 });
+    s.room('room', 0.2);
+  }, ['mouthkick', 'mouthhat', 'mouthsnare', 'mouthopen']);
 
   // ==================== instruments ====================
   horn('trombone', 0.417, (s) => {
