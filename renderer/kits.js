@@ -332,6 +332,8 @@
       horn(c) {
         // Two blocks of oak on a cord, just as they meet.
         const { block, key, TAN, BROWN, RED, GOLD } = Styles.print;
+        c.translate(2.4, 3.4);
+        c.scale(0.82, 0.82);
         key(c, 'M4 4C8 -3 18 -3 22 4', 1.1, RED);
         for (const d of [-1, 1]) at(c, 13 + d * 4.6, 9.6, () => { c.rotate(d * 0.32); block(c, 'M-2.6 -7H2.6V7.4H-2.6Z', d < 0 ? '#b8763e' : TAN, { w: 0.8, fade: [-6, 8, BROWN] }); key(c, 'M-1 -5V5M0.8 -4V6', 0.35); });
         for (const d of ['M13 0.6V-2.4', 'M10.4 1.4L9 -1', 'M15.6 1.4L17 -1']) { ink(c, P(d), 1.8, '#f3e8cf'); key(c, d, 0.9, GOLD); }
@@ -627,7 +629,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], foil: [4, 1.25], print: [6, 1.6], retro: [7, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], foil: [4, 1.25], print: [6, 1.25], retro: [7, 1.7] }[style];
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;
