@@ -602,6 +602,118 @@
     return undefined;
   }
 
+  // ---------- the room ----------
+  // One block here is three pixels on screen. Only drawn again when the window changes size.
+  const bricks = Object.assign(new Image(), { src: '../assets/pics/shop.wall.webp' });
+  function drawRoom() {
+    const { clientWidth, clientHeight } = $('car');
+    if (!clientWidth || !bricks.complete) return;
+    const style = getComputedStyle($('car'));
+    const [D, C, F] = ['--side', '--ceiling', '--floor'].map((name) => Math.round(parseFloat(style.getPropertyValue(name)) / 3));
+    const [W, H] = [Math.ceil(clientWidth / 3), Math.ceil(clientHeight / 3)];
+    const c = $('room');
+    if (c.width === W && c.height === H && c.dataset.side === String(D)) return;
+    Object.assign(c, { width: W, height: H }).dataset.side = D;
+    Object.assign(c.style, { width: `${W * 3}px`, height: `${H * 3}px` });
+    const g = c.getContext('2d');
+    const box = (color, x, y, w, h) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    const [mid, floor] = [W / 2, H - F];
+    // How far something on the back wall has moved out by the time it reaches you: 0 at the back, 1 at the front.
+    const out = (x, t) => mid + (x - mid) * (1 + (t * D) / (mid - D));
+
+    // The back wall, darker toward its corners.
+    g.save();
+    g.beginPath();
+    g.rect(D, C, W - 2 * D, floor - C);
+    g.clip();
+    for (let y = C; y < floor; y += bricks.height) for (let x = D; x < W - D; x += bricks.width) g.drawImage(bricks, x, y);
+    g.restore();
+    const tall = floor - C;
+    box('#b8282b', D, C + Math.round(tall * 0.012), W - 2 * D, Math.round(tall * 0.012));
+    box('#f7e6b5', D, C + Math.round(tall * 0.024), W - 2 * D, Math.round(tall * 0.008));
+    const [y1, y2, y3] = [0.9, 0.922, 0.944].map((k) => C + Math.round(tall * k));
+    for (let x = D, n = 0; x < W - D; x += 6, n += 1) {
+      const w = Math.min(6, W - D - x);
+      box(n % 2 ? '#24313a' : '#f7e6b5', x, y1, w, y2 - y1);
+      box(n % 2 ? '#f7e6b5' : '#24313a', x, y2, w, y3 - y2);
+    }
+    for (const [n, dark] of [[2, 0.22], [5, 0.12], [9, 0.08]]) {
+      const shade = `rgba(12, 40, 48, ${dark})`;
+      box(shade, D, C, n, floor - C);
+      box(shade, W - D - n, C, n, floor - C);
+      box(shade, D, C, W - 2 * D, n);
+      box(shade, D, floor - n, W - 2 * D, n);
+    }
+
+    // The ceiling: boards running away from you, and beams across them.
+    for (let y = 0; y < C; y++) {
+      const t = 1 - y / C;
+      const edge = Math.round(D * (1 - t));
+      box('#1b4c50', edge, y, W - 2 * edge, 1);
+      for (let x = D; x <= W - D; x += 13) box('#143c40', Math.round(out(x, t)), y, 1, 1);
+    }
+    for (const [y, h] of [[0, 3], [Math.round(C * 0.52), 2], [Math.round(C * 0.85), 1]]) {
+      const edge = Math.round((D * y) / C);
+      box('#143c40', edge, y, W - 2 * edge, h);
+      box('#0f2f34', edge, y + h, W - 2 * edge, 1);
+    }
+    // Two strip lights.
+    for (const at of clientWidth > 1080 ? [0.46] : [0.5, 0.76]) {
+      const x = D + (W - 2 * D) * at;
+      for (let y = 5; y < C - 3; y++) {
+        const t = 1 - y / C;
+        const [l, r] = [out(x, t), out(x + 24, t)].map(Math.round);
+        box('#24313a', l - 1, y, r - l + 2, 1);
+        box(y === 5 || y === C - 4 ? '#c0cbdc' : '#fff8dc', l, y, r - l, 1);
+      }
+    }
+
+    // The floor: slabs, more of them the further back you look.
+    for (let y = floor; y < H; y++) {
+      const t = (y - floor) / F;
+      const edge = Math.round(D * (1 - t));
+      box(t < 0.12 ? '#5d6670' : t < 0.4 ? '#6d7781' : '#78828c', edge, y, W - 2 * edge, 1);
+      for (let x = D + 20; x < W - D; x += 44) box('#59626c', Math.round(out(x, t)), y, 1, 1);
+    }
+    for (const t of [0.28, 0.66]) box('#59626c', Math.round(D * (1 - t)), floor + Math.round(F * t), W - 2 * Math.round(D * (1 - t)), 1);
+    box('#1a5d5a', D, floor - 2, W - 2 * D, 2); // a skirting of darker tile
+    box('#24313a', D, floor, W - 2 * D, 1);
+
+    // The side walls. The same tiles, squeezed, and the left one gets less light.
+    const joints = [0.18, 0.4, 0.68, 1].map((k) => Math.round(D * k));
+    for (const right of [false, true]) {
+      const [tile, hi, grout] = right ? ['#1f6f6b', '#2c857f', '#134a48'] : ['#1a5c5a', '#237370', '#103f3f'];
+      for (let i = 0; i < D; i++) { // i counts from the corner toward you
+        const x = right ? W - D + i : D - 1 - i;
+        const t = (i + 1) / D;
+        const [top, bottom] = [C * (1 - t), floor + F * t];
+        box(tile, x, Math.round(top), 1, Math.round(bottom - top));
+        const size = ((bottom - top) / (floor - C)) * 16;
+        for (let y = top; y < bottom; y += size) {
+          box(grout, x, Math.round(y), 1, 1);
+          box(hi, x, Math.round(y) + 1, 1, 1);
+        }
+        // The painted stripe and the checkers go all the way round, which is what makes the walls lean.
+        const tall = bottom - top;
+        const band = (color, from, to) => box(color, x, Math.round(top + tall * from), 1, Math.round(tall * (to - from)));
+        band(right ? '#a92429' : '#8f1d25', 0.012, 0.024);
+        band(right ? '#e0cf9c' : '#c4b484', 0.024, 0.032);
+        const dark = joints.filter((j) => j <= i).length % 2;
+        band(dark ? '#24313a' : right ? '#e0cf9c' : '#c4b484', 0.9, 0.922);
+        band(dark ? (right ? '#e0cf9c' : '#c4b484') : '#24313a', 0.922, 0.944);
+        if (joints.includes(i + 1)) box(grout, x, Math.round(top), 1, Math.round(bottom - top));
+        box('#24313a', x, Math.round(top), 1, 1);
+        box('#24313a', x, Math.round(bottom) - 1, 1, 1);
+      }
+      box('#17524f', right ? W - D : D - 1, C, 1, floor - C);
+    }
+  }
+  bricks.addEventListener('load', drawRoom);
+  new ResizeObserver(drawRoom).observe($('car'));
+
   // ---------- the big car ----------
   const world = new World($('stage'));
   const car = new Car(world);

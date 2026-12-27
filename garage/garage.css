@@ -20,8 +20,28 @@ header .key:focus-visible { outline-color: #fff; }
 @media (max-width: 940px) { nav .icon { display: none; } }
 
 /* ---- your car: the bay on the left, the parts wall on the right, the counter below it ---- */
-main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 1fr); min-height: 0; background: var(--wall); image-rendering: pixelated; }
-.left { display: flex; flex-direction: column; gap: 15px; min-height: 0; padding: 19px 3px 0 19px; }
+main { --side: 51px; --ceiling: 54px; --floor: 78px; position: relative; display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 1fr); min-height: 0; padding: var(--ceiling) var(--side) 0; image-rendering: pixelated; }
+body:has(#car:not([hidden])) nav button[aria-selected="true"] { background: #143c40; }
+/* You're standing outside, looking in. The canvas has the back wall, the two sides, the ceiling and the floor. */
+.room { position: absolute; inset: 0; overflow: hidden; }
+#room { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+.room img { position: absolute; }
+.room .hang, .room .sign { zoom: 2; }
+.room .garage { left: calc((var(--side) + clamp(376px, 37%, 440px) / 2) / 2); top: 1px; transform: translateX(-50%); }
+.room .honking { right: 32px; top: 1px; }
+.room .tires { left: 1px; top: 34px; }
+.room .open { right: 1px; top: 40px; }
+.room .oil { right: 1px; top: 150px; }
+.hose { left: 3px; top: 336px; width: 45px; height: 72px; }
+.extinguisher { right: 9px; top: 396px; width: 33px; height: 57px; }
+.stack { left: -9px; bottom: 15px; width: 66px; height: 81px; }
+.drum { right: -3px; bottom: 12px; width: 51px; height: 75px; }
+/* The neon buzzes now and then. */
+.room .open { animation: buzz 9s steps(1) infinite; }
+@keyframes buzz { 0%, 91%, 93%, 95.5%, 100% { filter: none; } 90%, 92%, 94.5% { filter: brightness(0.55); } }
+@media (prefers-reduced-motion: reduce) { .room .open { animation: none; } }
+.left, .right { position: relative; }
+.left { display: flex; flex-direction: column; gap: 15px; min-height: 0; padding: 6px 3px 0 9px; }
 /* The car runs on a treadmill in the doorway. */
 .stage {
   --edge: var(--ink);
@@ -46,9 +66,12 @@ main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 
 .plate .pins { margin-top: 4px; }
 
 /* A red tool chest. Each drawer has a card in its window saying what's in there. */
-.chest { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; padding: 15px 9px 9px; background: linear-gradient(#d5483f 0 3px, #b8282b 3px 6px, var(--ink) 6px 9px, transparent 0), #8f1d25; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); }
+.chest { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 9px 9px 39px 0; padding: 15px 9px 9px; background: linear-gradient(#d5483f 0 3px, #b8282b 3px 6px, var(--ink) 6px 9px, transparent 0), #8f1d25; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink), 6px 15px rgba(20, 22, 34, 0.3); }
 .chest::before, .chest::after { content: ''; position: absolute; top: calc(100% + 3px); left: 12px; width: 24px; height: 15px; background: url('../assets/pics/shop.caster.webp') 0 0 / 24px 15px; image-rendering: pixelated; }
 .chest::after { left: auto; right: 12px; }
+/* It stands left of the middle, so you see its top and its right side. */
+.lid { position: absolute; left: -3px; right: -15px; bottom: calc(100% + 3px); height: 12px; background: linear-gradient(var(--ink) 0 3px, #e8736a 3px 6px, #d5483f 6px); clip-path: polygon(12px 0, 100% 0, 100% 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, calc(100% - 6px) 6px, calc(100% - 6px) 9px, calc(100% - 9px) 9px, calc(100% - 9px) 100%, 0 100%, 0 9px, 3px 9px, 3px 6px, 6px 6px, 6px 3px, 9px 3px, 9px 0); }
+.flank { position: absolute; left: calc(100% + 3px); top: -15px; bottom: -3px; width: 12px; background: linear-gradient(90deg, #6d1420 9px, var(--ink) 9px); clip-path: polygon(0 12px, 3px 12px, 3px 9px, 6px 9px, 6px 6px, 9px 6px, 9px 3px, 100% 3px, 100% calc(100% - 9px), 9px calc(100% - 9px), 9px calc(100% - 6px), 6px calc(100% - 6px), 6px calc(100% - 3px), 3px calc(100% - 3px), 3px 100%, 0 100%); }
 #slots { display: contents; }
 .chest button { position: relative; min-width: 0; padding: 0; background: #c93337; color: #fff3c9; box-shadow: inset 0 3px #e0605a, inset 0 -3px #96202a, 0 0 0 3px var(--ink); }
 .chest button:hover { background: #d5483f; }
@@ -65,7 +88,7 @@ main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 
 .count { position: absolute; z-index: 1; right: -6px; top: -8px; min-width: 21px; padding: 0 6px 1px; background: var(--paint); color: var(--ink); text-align: center; clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px); }
 
 .right { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
-.top { display: flex; align-items: center; gap: 9px 18px; min-height: 104px; padding: 10px 21px 7px 24px; }
+.top { display: flex; align-items: center; gap: 9px 18px; min-height: 88px; padding: 0 9px 3px 21px; }
 .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; max-width: 320px; }
 .top h2 { display: flex; align-items: center; gap: 12px; margin-right: auto; white-space: nowrap; }
 #sign { zoom: 2; image-rendering: pixelated; }
@@ -78,7 +101,7 @@ main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 
 .seg [aria-pressed="true"], .seg [aria-pressed="true"]:hover { background: var(--ink); color: #fff; }
 .seg button:focus-visible { outline-offset: -4px; }
 
-.parts { overflow-y: auto; margin-left: 12px; padding: 0 3px 12px 9px; }
+.parts { overflow-y: auto; margin-left: 9px; padding: 0 3px 12px 9px; }
 /* Only what's on screen gets laid out and painted. */
 .group { padding: 3px 6px 6px 3px; content-visibility: auto; contain-intrinsic-size: auto 500px; }
 /* A strip of painted metal for each rarity. */
@@ -160,7 +183,7 @@ main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 
 #outfitForm input::placeholder { text-transform: none; }
 
 /* The counter, with whoever drives your car behind it. What they say is what there is to know about a part. */
-.act { position: relative; display: flex; align-items: flex-start; gap: 18px; height: 150px; padding: 21px 18px 0 147px; background: url('../assets/pics/shop.counter.webp') 0 100% / 480px 42px repeat-x, linear-gradient(var(--ink) 0 3px, #dd9f5c 3px 6px, #b9743d 6px 12px, var(--ink) 12px 15px, #173f42 15px 24px, transparent 0), #1d5355; image-rendering: pixelated; }
+.act { position: relative; display: flex; align-items: flex-start; gap: 18px; height: 150px; margin: 0 3px 21px 12px; padding: 21px 15px 0 141px; box-shadow: 3px 0 var(--ink), -3px 0 var(--ink), 0 3px var(--ink), 0 9px rgba(20, 22, 34, 0.3); background: url('../assets/pics/shop.counter.webp') 0 100% / 480px 42px repeat-x, linear-gradient(var(--ink) 0 3px, #dd9f5c 3px 6px, #b9743d 6px 12px, var(--ink) 12px 15px, #173f42 15px 24px, transparent 0), #1d5355; image-rendering: pixelated; }
 #keeper { position: absolute; left: 45px; bottom: 18px; width: 96px; height: 96px; }
 .mug { position: absolute; left: 12px; bottom: 30px; width: 36px; height: 39px; }
 .info { position: relative; flex: 1; min-width: 0; max-height: 102px; margin-top: 3px; padding: 6px 12px 8px; overflow: visible; }
@@ -239,6 +262,8 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 #notice.show { visibility: visible; }
 /* In a small window the search goes under the sign. */
 @media (max-width: 1080px) {
+  main { --side: 27px; --ceiling: 45px; }
+  .room .sign, .hose, .extinguisher, .stack, .drum, .room .honking { display: none; }
   .top { flex-wrap: wrap; padding: 8px 15px 5px 18px; }
   .tools { flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; max-width: none; }
   #search { flex: 1; min-width: 0; }
@@ -246,9 +271,12 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
   #keeper { left: 12px; }
   .mug { display: none; }
 }
-@media (max-height: 700px) {
-  .left { gap: 12px; padding: 13px 3px 0 16px; }
-  .chest { gap: 6px; margin-bottom: 15px; }
+@media (max-height: 760px) {
+  main { --floor: 51px; }
+  .hose, .extinguisher { display: none; }
+  .act { margin-bottom: 12px; }
+  .left { gap: 12px; padding: 3px 3px 0 6px; }
+  .chest { gap: 6px; margin-bottom: 27px; }
   .chest .slot { height: 68px; padding-top: 5px; }
   .chest .slot > img, .chest .slot > .none { height: 31px; }
   .chest .slot b { margin-top: 3px; }

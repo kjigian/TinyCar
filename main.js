@@ -328,10 +328,10 @@ function openGarage() {
   }
   const area = targetDisplay().workAreaSize;
   garage = new BrowserWindow({
-    width: Math.min(1160, area.width - 40),
-    height: Math.min(860, area.height - 40),
-    minWidth: 940,
-    minHeight: 640,
+    width: Math.min(1250, area.width - 40),
+    height: Math.min(900, area.height - 40),
+    minWidth: 960,
+    minHeight: 660,
     title: 'Tiny Car garage',
     backgroundColor: '#2b8c86',
     icon: path.join(__dirname, 'assets', 'tray.png'),

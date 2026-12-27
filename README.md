@@ -212,7 +212,7 @@ every friend's computer.
 | `renderer/race.js` | Drag races |
 | `garage/`, `panel/`, `talk/` | The garage, the menu and the chat window |
 | `shared/pixel.css` | The look all three share: lettering, frames, buttons |
-| `build/shop.js` | The garage's walls, shelves, counter and signs. The sign lettering is in `build/lettering`, and only its pixels ship |
+| `build/shop.js` | The garage's back wall, shelves, counter, signs and clutter (`drawRoom` in `garage/garage.js` adds the side walls, ceiling and floor). The sign lettering is in `build/lettering`, and only its pixels ship |
 | `build/pictures.js`, `build/icons.js` | Draws the pictures the garage shows and saves them in `assets/pics` |
 
 To add a part, add a line in `shared/more.js` and its art in the matching `renderer/more-*.js`.

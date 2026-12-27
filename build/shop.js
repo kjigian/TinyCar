@@ -59,7 +59,7 @@ paint('wall', 288, 208, (px) => {
 
 // A shelf, once per row of parts: 36 tall, the board 16 down.
 paint('shelf', 128, 36, (px) => {
-  px('#1f6d69', 0, 21, 128, 2);
+  px('rgba(12, 40, 48, 0.4)', 0, 21, 128, 3);
   px(INK, 0, 16, 128, 5);
   px(WOOD.hi, 0, 16, 128, 1);
   px(WOOD.mid, 0, 17, 128, 3);
@@ -186,6 +186,61 @@ paint('caster', 8, 5, (px) => {
   px('#c0cbdc', 3, 2, 2, 1);
 });
 
+// Things along the side walls and on the floor.
+paint('tires', 22, 27, (px) => {
+  for (const [x, y] of [[1, 18], [3, 10], [0, 2]]) {
+    px(INK, x + 1, y, 17, 9);
+    px(INK, x, y + 1, 19, 7);
+    px('#3d4754', x + 1, y + 1, 17, 7);
+    px('#5a6675', x + 2, y + 1, 15, 1);
+    for (let i = 2; i < 17; i += 3) px(INK, x + i, y + 4, 1, 3);
+    px('#2c3540', x + 1, y + 7, 17, 1);
+  }
+  px(INK, 4, 1, 12, 2); // the hole in the top one
+  px('#5a6675', 5, 1, 10, 1);
+  px('#fff3c9', 13, 13, 4, 1); // chalk
+});
+paint('drum', 17, 25, (px) => {
+  px(INK, 1, 0, 15, 25);
+  px(INK, 0, 2, 17, 21);
+  px('#2f5fa0', 1, 2, 15, 21);
+  px('#8b9bb4', 2, 1, 13, 1);
+  px('#5a6988', 4, 1, 3, 1);
+  for (const y of [8, 16]) { px('#1c3a68', 1, y, 15, 1); px('#4d7dc0', 1, y + 1, 15, 1); }
+  px('#4d7dc0', 2, 2, 2, 21);
+  px('#1c3a68', 14, 2, 2, 21);
+  px('#fff3c9', 6, 11, 6, 4);
+  px('#cc2d30', 8, 11, 2, 1); // a drop of oil
+  px('#cc2d30', 7, 12, 4, 2);
+  px('#24313a', 5, 4, 1, 3); // and some that got out
+  px('#24313a', 7, 4, 1, 2);
+});
+paint('extinguisher', 11, 19, (px) => {
+  px(INK, 2, 5, 8, 14);
+  px('#cc2d30', 3, 6, 6, 12);
+  px('#f08070', 3, 6, 1, 11);
+  px('#8f1d25', 8, 6, 1, 12);
+  px('#fff3c9', 4, 10, 4, 4);
+  px(INK, 4, 1, 4, 5);
+  px('#c0cbdc', 5, 2, 2, 3);
+  px(INK, 6, 0, 4, 2);
+  px(INK, 1, 3, 3, 1);
+  px(INK, 0, 4, 1, 8);
+});
+paint('hose', 15, 24, (px) => { // the air hose, more or less put away
+  px(INK, 6, 0, 3, 3);
+  px('#c0cbdc', 7, 0, 1, 3);
+  const loop = (x, y, w, h, c) => { px(c, x + 2, y, w - 4, 1); px(c, x + 2, y + h - 1, w - 4, 1); px(c, x, y + 2, 1, h - 4); px(c, x + w - 1, y + 2, 1, h - 4); px(c, x + 1, y + 1, 1, 1); px(c, x + w - 2, y + 1, 1, 1); px(c, x + 1, y + h - 2, 1, 1); px(c, x + w - 2, y + h - 2, 1, 1); };
+  loop(0, 2, 15, 17, INK);
+  loop(1, 3, 13, 15, '#ffc83d');
+  loop(2, 4, 11, 13, '#e08a1e');
+  loop(3, 5, 9, 11, '#ffc83d');
+  loop(4, 6, 7, 9, INK);
+  px(INK, 11, 17, 3, 6);
+  px('#ffc83d', 12, 16, 1, 6);
+  px('#c0cbdc', 11, 21, 3, 2);
+});
+
 // The signs. Each was made by somebody else: its own letters, its own board. `font` is a file in build/lettering.
 const SIGNS = {
   body: { text: 'Bodies', font: 'lobster', size: 31, board: 'enamel', back: '#f7e6b5', rim: '#b8282b', color: '#b8282b', under: '#e3c987' },
@@ -196,6 +251,11 @@ const SIGNS = {
   trail: { text: 'Trails', font: 'permanent-marker', size: 27, board: 'cardboard', back: '#d3a467', color: '#24313a', under: '#d3a467' },
   driver: { text: 'Drivers', font: 'oleo-script', size: 28, board: 'brass', back: '#d9a441', rim: '#8a5a1c', color: '#4a2c12', under: '#f3cf7a' },
   scene: { text: 'Backgrounds', font: 'shrikhand', size: 23, board: 'enamel', back: '#2f5fa0', rim: '#fff3c9', color: '#fff3c9', under: '#1c3a68' },
+  garage: { text: 'GARAGE', font: 'bungee', size: 19, board: 'marquee', back: '#b8282b', rim: '#ffc83d', color: '#fff3c9', under: '#6d1420' },
+  honking: { text: 'NO HONKING INDOORS', font: 'permanent-marker', size: 13, board: 'cardboard', back: '#d3a467', color: '#24313a', under: '#d3a467' },
+  tires: { text: 'TIRES', font: 'bungee', size: 17, board: 'marquee', stack: true, back: '#24313a', rim: '#ffc83d', color: '#ffc83d', under: '#0f181e' },
+  open: { text: 'OPEN', font: 'chewy', size: 19, board: 'neon', stack: true, back: '#171c2a', color: '#ffc2cc', under: '#f04f78' },
+  oil: { text: 'OIL', font: 'titan-one', size: 11, board: 'disc', back: '#f7e6b5', rim: '#2f5fa0', color: '#b8282b', under: '#e3c987' },
   looks: { text: 'Outfits', font: 'chewy', size: 28, board: 'plank', back: '#e58aa0', color: '#fff3c9', under: '#a3405c' },
 };
 module.exports = { SHOP: art, SIGNS };
