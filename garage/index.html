@@ -4,138 +4,88 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>Tiny Car garage</title>
+<link rel="stylesheet" href="../shared/pixel.css">
 <link rel="stylesheet" href="garage.css">
 </head>
 <body>
-<main>
-  <section class="wall" aria-label="Parts">
-    <div class="tabs" id="tabs" role="tablist" aria-label="Kinds of part"></div>
-    <div class="parts" id="parts" role="tabpanel"></div>
-    <label class="filter" id="filter">Show
-      <select id="show">
-        <option value="all">All parts</option>
-        <option value="have">Parts I've found</option>
-        <option value="need">Parts I still need</option>
-        <option value="new">New parts</option>
-        <option value="season" id="seasonOption" hidden></option>
-      </select>
-    </label>
+<header>
+  <nav id="pages" role="tablist" aria-label="Garage">
+    <button role="tab" id="tab-car" aria-controls="car"><img class="icon" src="../assets/pics/ui.car.webp" alt="">Your car</button>
+    <button role="tab" id="tab-collection" aria-controls="collection"><img class="icon" src="../assets/pics/ui.collection.webp" alt="">Collection</button>
+    <button role="tab" id="tab-records" aria-controls="records"><img class="icon" src="../assets/pics/ui.records.webp" alt="">Records</button>
+  </nav>
+  <div class="crate"><img class="icon" src="../assets/pics/ui.crate.webp" alt=""><span id="nextText"></span><progress id="next" max="1" value="0" aria-labelledby="nextText"></progress></div>
+  <button id="trade" class="key main"><img class="icon" src="../assets/pics/ui.swap.webp" alt=""><span id="tradeText"></span></button>
+  <button id="menu" class="key"><img class="icon" src="../assets/pics/ui.friends.webp" alt="">Friends and settings</button>
+</header>
+
+<main id="car" role="tabpanel" aria-labelledby="tab-car">
+  <section class="left" aria-label="Your car">
+    <div class="stage box" id="stageBox">
+      <canvas id="stage"></canvas>
+      <div class="plate">
+        <h1 id="carName"></h1>
+        <p id="carLine"></p>
+        <div id="pins" class="pins"></div>
+      </div>
+    </div>
+    <div class="slots">
+      <div id="slots" role="tablist" aria-label="Kinds of part"></div>
+      <button id="surprise" class="key"><img class="icon" src="../assets/pics/ui.dice.webp" alt="">Surprise me</button>
+    </div>
   </section>
 
-  <aside>
-    <div class="sides" role="tablist" aria-label="Side panel">
-      <button role="tab" id="side-crowd" aria-controls="crowd">Friends</button>
-      <button role="tab" id="side-found" aria-controls="found">Collection</button>
-      <button role="tab" id="side-best" aria-controls="best">Records</button>
-      <button id="gear" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M10 2h4l.6 2.7 1.9.8 2.4-1.5 2.8 2.8-1.5 2.4.8 1.9L22 11.700v3.600l-2.900.700-.8 1.900 1.500 2.400-2.800 2.800-2.400-1.500-1.900.8L14 24h-4l-.7-2.600-1.900-.8L5 22.100l-2.800-2.800 1.500-2.400-.8-1.900L0 14.300v-3.600l2.900-.7.800-1.900L2.200 5.700 5 2.900l2.400 1.500 1.900-.8zM12 8.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9z"/></svg></button>
+  <section class="right" aria-label="Parts">
+    <div class="top">
+      <h2><span id="slotTitle"></span> <small id="slotCount"></small></h2>
+      <input id="search" class="field" type="search" autocomplete="off" spellcheck="false">
+      <div class="seg box" id="show" role="group" aria-label="Show"></div>
     </div>
-    <div class="side" id="crowd" role="tabpanel" aria-labelledby="side-crowd">
-    <section class="sign" aria-label="Friends">
-      <label class="field">Your name
-        <input id="name" maxlength="10" autocomplete="off" spellcheck="false" placeholder="Frog">
-      </label>
-
-      <div id="solo">
-        <h2 id="soloTitle">Drive with friends</h2>
-        <button class="big" id="start">Start a convoy</button>
-        <form id="joinForm">
-          <label class="field">Or type a friend's code
-            <span class="pair">
-              <input id="code" maxlength="6" autocomplete="off" spellcheck="false">
-              <button id="join" disabled>Join</button>
-            </span>
-          </label>
-        </form>
+    <div class="parts" id="parts" role="tabpanel"></div>
+    <div class="act" id="act">
+      <div class="info">
+        <h3><span id="itemName"></span> <em class="tag" id="itemRarity" hidden></em></h3>
+        <p id="itemNote"></p>
       </div>
-
-      <div id="together" hidden>
-        <h2 id="status" role="status"></h2>
-        <div class="code"><output id="shownCode"></output><button id="copy">Copy</button></div>
-        <ul id="friends"></ul>
-        <button class="plain" id="leave">Leave convoy</button>
-      </div>
-
-      <div id="palBox">
-      <h2>Friends</h2>
-      <ul id="pals"></ul>
-      <label class="tick" id="visibleRow"><input type="checkbox" id="visible"> Let friends see and join me</label>
-      </div>
-    </section>
-
-    <section class="map" aria-label="Road trip" id="trip" hidden>
-      <h2 id="tripTitle"></h2>
-      <p id="tripText"></p>
-      <ol id="route"></ol>
-      <ul id="crew"></ul>
-      <p class="small" id="tripsPast"></p>
-    </section>
-
-    </div>
-
-    <div class="side" id="found" role="tabpanel" aria-labelledby="side-found" hidden>
-    <section class="sheet" aria-label="Collection">
-      <h2 id="outfitTitle">Outfits</h2>
-      <ul id="outfits"></ul>
-      <form id="outfitForm" class="pair">
-        <input id="outfitName" maxlength="20" autocomplete="off" spellcheck="false" aria-label="Name for this outfit" placeholder="Name this outfit">
-        <button id="outfitSave">Save</button>
-      </form>
-      <button class="textlink" id="surprise">Surprise me with a random one</button>
-      <div id="season" hidden></div>
-      <h2 id="foundTitle"></h2>
-      <table>
-        <thead><tr><th>Rarity</th><th>Per crate</th><th>Found</th></tr></thead>
-        <tbody id="odds"></tbody>
-      </table>
-      <p class="small" id="luck"></p>
-      <h2 id="setTitle"></h2>
-      <ul id="sets"></ul>
-      <p class="small">A finished set unlocks backgrounds for your car.</p>
-      <h2 id="emoteTitle"></h2>
-      <div id="emoteWall"></div>
-      <p class="small">Middle-click your car, or right-click it and pick Emotes and chat. Some crates have a new emote inside.</p>
-      <h2 id="comboTitle"></h2>
-      <ul id="combos"></ul>
-    </section>
-    </div>
-
-    <div class="side" id="best" role="tabpanel" aria-labelledby="side-best" hidden>
-    <section class="sheet" aria-label="Records">
-      <h2 id="goalTitle"></h2>
-      <ul id="goals"></ul>
-      <button class="textlink" id="allGoals" aria-expanded="false"></button>
-      <div id="scoreBox" hidden>
-      <h2>Best scores</h2>
-      <table id="scores">
-        <thead><tr><th>Driver</th><th>Frog Hop</th><th>Race</th></tr></thead>
-        <tbody id="scoreRows"></tbody>
-      </table>
-      <p class="small">Play a game alone and your friends' bests are there to beat.</p>
-      </div>
-      <div id="carBox" hidden>
-      <h2>Most driven</h2>
-      <ul id="cars"></ul>
-      </div>
-    </section>
-    </div>
-  </aside>
-
-  <section class="bay" aria-label="Your car">
-    <canvas id="stage"></canvas>
-    <div class="info">
-      <h1 id="itemName"></h1>
-      <p id="itemNote"></p>
       <div class="acts" id="itemActs"></div>
-      <div id="record" hidden></div>
-    </div>
-    <div class="earn">
-      <p id="nextText"></p>
-      <progress id="next" max="1" value="0"></progress>
-      <button id="trade"></button>
-      <div class="games"><button id="race">Race</button><button id="hop">Frog Hop</button></div>
     </div>
   </section>
 </main>
+
+<div class="page" id="collection" role="tabpanel" aria-labelledby="tab-collection" hidden>
+  <h2 id="foundTitle"></h2>
+  <ul id="odds"></ul>
+  <p class="small" id="luck"></p>
+  <div id="season" class="box" hidden></div>
+  <h2 id="setTitle"></h2>
+  <p class="small">Find one of each kind to finish a set. That unlocks its backgrounds for any car.</p>
+  <ul id="sets"></ul>
+  <h2 id="comboTitle"></h2>
+  <p class="small">Some pairs do something extra when you wear them together.</p>
+  <ul id="combos"></ul>
+  <h2 id="emoteTitle"></h2>
+  <p class="small">Some crates have a new one inside. Click one to try it, or middle-click your car to use them any time.</p>
+  <div id="emoteWall"></div>
+</div>
+
+<div class="page two" id="records" role="tabpanel" aria-labelledby="tab-records" hidden>
+  <section>
+    <h2 id="goalTitle"></h2>
+    <ul id="goals"></ul>
+  </section>
+  <section>
+    <h2>Best scores</h2>
+    <table id="scores">
+      <thead><tr><th>Driver</th><th>Frog Hop</th><th>Race</th></tr></thead>
+      <tbody id="scoreRows"></tbody>
+    </table>
+    <p class="small" id="scoreNote"></p>
+    <h2>Your cars</h2>
+    <p class="small" id="nextBadge"></p>
+    <ul id="cars"></ul>
+  </section>
+</div>
+
 <p id="notice" role="status"></p>
 <script src="../shared/more.js"></script>
 <script src="../shared/items.js"></script>

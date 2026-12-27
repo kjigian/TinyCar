@@ -1112,6 +1112,7 @@
     if (act === 'race') askRace();
     else if (act === 'hop') askHop();
     else if (act === 'honk') honk(mine, true);
+    else if (act === 'hear') sound(() => Sound.horn(id, 1)); // trying one out in the garage
     else if (act === 'show-off') showOff();
     else if (act === 'achieved') {
       if (performance.now() < tripTalk) return void setTimeout(() => achieved(id), tripTalk - performance.now());

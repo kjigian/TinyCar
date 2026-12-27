@@ -73,6 +73,13 @@ async function run({ strip, sky, garage, talk, menu, input, taps }) {
     expect(page.online === 'function', 'the convoy library did not load');
     const shown = await garage().webContents.executeJavaScript('document.querySelectorAll(".part").length');
     expect(shown > 0, 'the garage is empty');
+    facts.garage = await garage().webContents.executeJavaScript(`({
+      pictures: [...document.querySelectorAll('.part img')].filter((i) => i.naturalWidth > 20).length,
+      lettering: document.fonts.check("18px 'Tiny Pixel'") && [...document.fonts].some((f) => f.status === 'loaded'),
+    })`);
+    expect(facts.garage.pictures > 5, 'the garage pictures did not load');
+    expect(facts.garage.lettering, 'the lettering did not load');
+    fs.writeFileSync(report.replace(/\.json$/, '-garage.png'), (await garage().webContents.capturePage()).toPNG());
     const faces = await talk().webContents.executeJavaScript('document.querySelectorAll("#emotes canvas").length');
     expect(faces >= 6, 'the talk window is empty');
     // The menu, one tab at a time.
@@ -88,6 +95,7 @@ async function run({ strip, sky, garage, talk, menu, input, taps }) {
       wide: document.documentElement.scrollWidth <= innerWidth,
       photo: document.getElementById('me').naturalWidth,
     })`);
+    fs.writeFileSync(report.replace(/\.json$/, '-menu.png'), (await page2.capturePage()).toPNG());
     expect(facts.menu.tabs.every(([, n]) => n >= 3) && facts.menu.wide && facts.menu.photo > 10, 'the menu is not right');
     menu.close();
     expect(process.platform !== 'win32' || menu.keys().works, 'the menu shortcut could not be set up');

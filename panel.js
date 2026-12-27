@@ -47,7 +47,7 @@ function open(near, { tab = null, friend = null } = {}) {
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
-    backgroundColor: '#f4f2f8',
+    backgroundColor: '#ece8f4',
     title: 'Tiny Car menu',
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), spellcheck: false },
   });
@@ -62,6 +62,11 @@ function open(near, { tab = null, friend = null } = {}) {
     closedAt = Date.now();
     listenFor(keys.wanted); // in case it was closed in the middle of picking a new one
   });
+}
+
+// A line at the bottom for a few seconds: mail sent, a gift delivered.
+function say(text) {
+  if (win) win.webContents.send('panel-notice', text);
 }
 
 function close() {
@@ -97,7 +102,7 @@ function listenFor(wanted) {
 
 module.exports = {
   start: (h) => (hooks = h),
-  open, close, toggle, ready, show, showPhotos, listenFor,
+  open, close, toggle, ready, show, say, showPhotos, listenFor,
   pause: () => globalShortcut.unregisterAll(), // while you're pressing a new one
   allowed: (wanted) => KEYS.test(wanted || ''),
   window: () => win,

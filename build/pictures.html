@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<title>Pictures</title>
+<script>
+  // Pixel art is blown up in whole steps, so it stays even at any size the garage shows it at.
+  function save(art, times, quality = 1) {
+    const c = document.createElement('canvas');
+    c.width = Math.round(art.width * times);
+    c.height = Math.round(art.height * times);
+    const g = c.getContext('2d');
+    g.imageSmoothingEnabled = times < 1;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(art, 0, 0, c.width, c.height);
+    return c.toDataURL('image/webp', quality);
+  }
+  // The smooth ones are drawn at four times the size. Three is plenty here.
+  function part(id) {
+    const art = Sprites.icon(id);
+    return art.k ? save(art, 0.75, 0.85) : save(art, 3);
+  }
+  // Scenery comes in pieces, so ask until it's all there.
+  function scene(id) {
+    for (let i = 0; i < 500; i++) {
+      const art = Styles.sceneIcon(id, { w: 104, h: 52 });
+      if (art) return save(art, 1, 0.8);
+    }
+    throw new Error(`no scenery for ${id}`);
+  }
+  function view([w, h], art) {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    const g = c.getContext('2d');
+    for (const [color, ...rect] of art) {
+      g.fillStyle = color;
+      g.fillRect(...rect);
+    }
+    return save(c, 1);
+  }
+</script>

@@ -24,6 +24,7 @@
         const b = document.createElement('button');
         const canvas = Object.assign(document.createElement('canvas'), { width: 15, height: 14 });
         b.append(canvas);
+        b.className = 'key';
         b.title = EMOTES[id].name;
         b.setAttribute('aria-label', EMOTES[id].name);
         b.addEventListener('click', () => talk.emote(id));
@@ -42,7 +43,7 @@
     if (!lines.length) {
       const li = document.createElement('li');
       li.className = 'quiet';
-      li.textContent = friends ? 'Nobody has said anything yet.' : "You're on your own, so only you will see this. Start a convoy in the garage to talk to friends.";
+      li.textContent = friends ? 'Nobody has said anything yet.' : "You're on your own, so only you will see this. Start a convoy from the menu to talk to friends.";
       lines.push(li);
     }
     $('log').replaceChildren(...lines);

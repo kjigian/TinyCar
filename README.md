@@ -26,10 +26,11 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
 - **Tap counter:** in the menu, under Settings
 - **See through:** pick "See through for 10 s" in the menu when the car is in your way. Clicks go straight through it too
 - **Outfits:** save up to 12 whole looks by name and switch from the garage or the menu
-- **Drivers:** a frog and twelve other animals, free to pick in the garage's Drivers tab
+- **Drivers:** a frog and twelve other animals, free to pick in the garage under Driver
 - **Every car has a history:** its own miles, race wins, best Frog Hop, stolen hats and road trips, and 8 badges to earn.
   Friends see its miles and badges when they point at it
-- **Trying things on:** in the garage, one click selects a part. Double-click it, or press **Put it on**, to wear it
+- **Trying things on:** in the garage, one click tries a part on the big car. Double-click it, or press **Put it on**, to wear it.
+  Search by name, or show only what's yours, missing or new
 - **Garage:** 782 parts to find, 23 combos, 13 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
@@ -54,6 +55,9 @@ canucklovingbrit, Breviceps, hmsschoolwork2 and freemaster2 on Freesound, to Inf
 sparklecatta-lang for the beatbox, to the U.S. Army Band and the U.S. Air Force Band for the carol and the soprano, and
 to Kenney (kenney.nl). The yodel is by Samuel_Copier_Country on Pixabay, used under the Pixabay Content License.
 
+The lettering in the garage, menu and chat is Jersey 10 by the Soft Type Project Authors, under the SIL Open Font License
+(`assets/fonts/LICENSE.txt`).
+
 ### Seasons
 
 Twenty of the parts are winter holiday parts. They only drop from December 1 to January 6, and what you
@@ -69,7 +73,7 @@ woodblock prints and early 3D. Each style also has its own wheels, topper, exhau
 body of the style, and the set is complete.
 
 A finished set unlocks backgrounds: the scenery of every body you own in that style. Pick one in the
-garage's Backgrounds tab. It works behind any car, and friends see it too. "Show backgrounds" in the menu
+garage under Background. It works behind any car, and friends see it too. "Show backgrounds" in the menu
 hides them all. To keep them from getting buried, 42% of commons and uncommons and
 half of rares are set parts, and nine out of ten trades go toward the set you're closest to finishing.
 
@@ -84,10 +88,10 @@ It dozes off after 3 minutes without input, and hides while a fullscreen app is 
 
 ## Friends
 
-Open the garage and start a convoy, then send friends the 6-character code. Up to 8 cars.
+Open the menu's Friends tab and start a convoy, then send friends the 6-character code. Up to 8 cars.
 
 After that you won't need codes. While you're in a convoy together, press **Add friend** and have them accept.
-From then on the garage and the menu show who's online, and **Join** takes you to them. If they're
+From then on the Friends tab shows who's online, and **Join** takes you to them. If they're
 driving alone, a convoy starts by itself. "Let friends see and join me" turns all of that off.
 
 - **Quiet mode:** no pranks, race invites, chat, emotes or friends' moves on your screen
@@ -100,8 +104,8 @@ driving alone, a convoy starts by itself. "Let friends see and join me" turns al
   wipe it off with the mouse. Clicks go through it, and it slides off by itself after 25 seconds. You get one a day
 - **Hat thief:** wear up to 3 stolen hats on top of your own. The owner gets theirs back by bumping you, and a banana
   peel makes you drop them all. Otherwise they go home after 10 minutes. It's only for show: nothing leaves anyone's garage
-- **Mail:** press Mail next to a friend in the garage to leave a note or a prank, or pick a part you have a spare of to
-  send that. If they're offline it waits on your computer until you're both on, and you can take it back until then.
+- **Mail:** click a friend in the menu's Friends tab to leave a note or a prank. To send a spare part, pick it in the garage
+  and press **Give a spare**. If they're offline it waits on your computer until you're both on, and you can take it back until then.
   It floats down to them in an envelope
 - **Visit:** your car spends 3 minutes on their screen and brings home a souvenir, once a day
   per friend
@@ -204,10 +208,14 @@ every friend's computer.
 | `renderer/game.js` | The strip: friends, visits, pranks |
 | `renderer/net.js` | Convoy connections |
 | `renderer/race.js` | Drag races |
-| `garage/` | The garage window |
+| `garage/`, `panel/`, `talk/` | The garage, the menu and the chat window |
+| `shared/pixel.css` | The look all three share: lettering, frames, buttons |
+| `build/pictures.js`, `build/icons.js` | Draws the pictures the garage shows and saves them in `assets/pics` |
 
 To add a part, add a line in `shared/more.js` and its art in the matching `renderer/more-*.js`.
 An epic also needs a move in `renderer/moves.js`, and a legendary one in `renderer/legends.js`.
+
+After changing how anything looks, run `npm run pictures`, so the garage shows it too. The tests notice if you forget.
 
 `npm install`, then `npm start` to run and `npm test` to test. `npm run build` makes the installer,
 but only on Windows.

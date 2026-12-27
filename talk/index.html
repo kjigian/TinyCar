@@ -4,20 +4,22 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
 <title>Tiny Car talk</title>
+<link rel="stylesheet" href="../shared/pixel.css">
 <link rel="stylesheet" href="talk.css">
 </head>
 <body>
 <main>
   <header>
+    <img class="icon" src="../assets/pics/ui.chat.webp" alt="">
     <span>Emotes and chat</span>
     <button id="pin" aria-pressed="false">Keep open</button>
-    <button id="close" aria-label="Close">&times;</button>
+    <button id="close" aria-label="Close"><img class="icon" src="../assets/pics/ui.close.webp" alt=""></button>
   </header>
   <ul id="log" aria-label="Recent messages" aria-live="polite"></ul>
   <div id="emotes" role="group" aria-label="Emotes"></div>
   <form id="form">
-    <input id="text" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Message">
-    <button id="send" disabled>Say it</button>
+    <input id="text" class="field" maxlength="40" autocomplete="off" spellcheck="false" aria-label="Message">
+    <button id="send" class="key main" disabled>Say it</button>
   </form>
 </main>
 <script src="../shared/more.js"></script>

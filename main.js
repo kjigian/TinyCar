@@ -330,10 +330,10 @@ function openGarage() {
   garage = new BrowserWindow({
     width: Math.min(1160, area.width - 40),
     height: Math.min(860, area.height - 40),
-    minWidth: 860,
-    minHeight: 560,
+    minWidth: 900,
+    minHeight: 600,
     title: 'Tiny Car garage',
-    backgroundColor: '#2c6e6b',
+    backgroundColor: '#ece8f4',
     icon: path.join(__dirname, 'assets', 'tray.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'garage', 'preload.js'), spellcheck: false },
@@ -363,22 +363,18 @@ function showGarageState() {
     dropEvery: loot.DROP_EVERY,
     extras: loot.totalExtras(save),
     tradeCost: loot.TRADE_COST,
-    name: save.name,
     convoy,
-    convoyCode: save.convoyCode,
     pals,
-    playerId: save.playerId,
     scores: save.scores,
-    outbox: save.outbox,
-    mud: loot.mudReady(save),
     cars: save.cars,
-    trip: loot.onTrip(save),
-    tripsDone: Object.values(save.tripsDone),
     visible: save.visible,
   });
 }
 
-const notice = (text) => garage && garage.webContents.send('garage-notice', text);
+function notice(text) {
+  if (garage) garage.webContents.send('garage-notice', text);
+  panel.say(text);
+}
 
 // ---------- activity ----------
 let lastCursor = { x: -1, y: -1 };
@@ -428,7 +424,21 @@ function menuState() {
     displayId: targetDisplay().id,
     openAtLogin: app.isPackaged ? app.getLoginItemSettings().openAtLogin : null,
     outfits: save.outfits.map((o) => o.name),
-    trip: trip && !Trips.done(trip) ? { place: Trips.place(trip), done: Trips.total(trip), miles: Trips.length(trip) } : null,
+    trip: trip && {
+      place: Trips.place(trip),
+      over: Trips.done(trip),
+      done: Trips.total(trip),
+      miles: Trips.length(trip),
+      next: Trips.next(trip),
+      legs: Trips.legs(trip),
+      stops: Array.from({ length: Trips.LEGS }, (_, i) => Trips.stop(trip, i + 1)),
+      crew: Object.keys(trip.miles).sort((a, b) => trip.miles[b] - trip.miles[a]).map((id) => ({ name: id === save.playerId ? 'You' : trip.names[id], miles: trip.miles[id] })),
+    },
+    tripsDone: Object.keys(save.tripsDone).length,
+    name: save.name,
+    outbox: save.outbox.map((m) => ({ id: m.id, to: m.to, what: m.kind === 'gift' ? Items.ITEMS[m.item].name : m.kind === 'note' ? `"${m.text}"` : m.prank })),
+    asked: pals.asked,
+    offers: pals.offers,
     convoy: { state: convoy.state, people },
     code: save.convoyCode,
     pals: pals.list.map(({ id, name, online, n }) => ({ id, name, online: !!online, n: n || 1 })),
@@ -525,7 +535,7 @@ function listen() {
   ipcMain.on('panel-ready', () => panel.window() && panel.ready());
   ipcMain.on('panel-set', (_e, key, value) => setSetting(key, value));
   ipcMain.on('panel-go', (_e, what) => Object.hasOwn(GO, what) && GO[what]());
-  ipcMain.on('settings', () => panel.open({ ...screen.getCursorScreenPoint(), middle: true }, { tab: 'settings' }));
+  ipcMain.on('open-menu', (_e, tab) => panel.open({ ...screen.getCursorScreenPoint(), middle: true }, { tab }));
   ipcMain.on('drove', (_e, miles) => {
     if (Number.isFinite(miles) && miles > 0 && miles < 1) {
       loot.newDay(save);
@@ -553,7 +563,8 @@ function listen() {
   // ---------- the friends list ----------
   ipcMain.on('pals', (_e, report) => {
     if (JSON.stringify(report) === JSON.stringify(pals)) return;
-    const before = pals.list.map((p) => [p.id, p.online, p.name, p.n]).join();
+    const shows = () => JSON.stringify([pals.list.map((p) => [p.id, p.online, p.name, p.n]), pals.asked, pals.offers]);
+    const before = shows();
     pals = report;
     // Friends can change their names.
     let renamed = false;
@@ -566,7 +577,7 @@ function listen() {
     }
     if (renamed) store();
     showGarageState();
-    if (before !== pals.list.map((p) => [p.id, p.online, p.name, p.n]).join()) refreshMenu();
+    if (before !== shows()) refreshMenu();
   });
   ipcMain.on('pal-host', () => !save.convoyCode && changed({ convoyCode: newCode() }));
   ipcMain.on('pal-go', (_e, code) => {
@@ -690,10 +701,11 @@ function listen() {
     const done = { save: () => loot.saveOutfit(save, value), wear: () => loot.wearOutfit(save, value), drop: () => loot.dropOutfit(save, value), surprise: () => (loot.surprise(save), true) }[what];
     if (done && done()) changed();
   });
-  ipcMain.on('seen', (_e, id) => {
-    if (!save.fresh.includes(id)) return;
-    changed({ fresh: save.fresh.filter((x) => x !== id) });
+  ipcMain.on('seen', (_e, ids) => {
+    const fresh = save.fresh.filter((x) => !ids.includes(x));
+    if (fresh.length < save.fresh.length) changed({ fresh });
   });
+  ipcMain.on('hear', (_e, id) => isItem(id) && Items.ITEMS[id].slot === 'horn' && act('hear', id));
   ipcMain.on('trade', () => {
     const got = loot.trade(save);
     if (!got) return;

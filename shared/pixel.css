@@ -1,0 +1,80 @@
+/* The look shared by the garage, the menu and the chat: everything is built from blocks 3 pixels wide, with stepped
+   corners, like the car. The lettering is Jersey 10 (assets/fonts), whose letters are 10 pixels tall at this size. */
+@font-face { font-family: 'Tiny Pixel'; src: url('../assets/fonts/jersey-10.woff2') format('woff2'); }
+:root {
+  --ink: #1e1a2b;
+  --soft: #5a566b;
+  --line: #b9b4cb;
+  --page: #ece8f4;
+  --peg: #dcd6e8;
+  --shade: #dfdaea;
+  --card: #ffffff;
+  --paint: #ffd23f;
+  --lit: #fff0a8;
+  --go: #1c7a45;
+  --stop: #c22f3a;
+  --big: 37.3333px; /* twice the size, for the few big words */
+  font: 18.6667px/20px 'Tiny Pixel', 'Segoe UI', sans-serif;
+  font-synthesis: none;
+  color: var(--ink);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; }
+body { user-select: none; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; font: inherit; }
+b, strong, th { font-weight: inherit; }
+small { font-size: inherit; }
+ul { list-style: none; }
+em, i { font-style: normal; }
+img { display: block; -webkit-user-drag: none; }
+button, input, select { font: inherit; color: inherit; border: 0; border-radius: 0; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid #2f6fd0; outline-offset: 3px; }
+
+/* A frame with its corners knocked off. The frame sits outside the box, so leave 3px around it. */
+.box, .key, .field {
+  --edge: var(--line);
+  background: var(--card);
+  box-shadow: 0 -3px var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 3px 0 var(--edge);
+}
+.field { padding: 0 10px; user-select: text; }
+.field:focus-visible { --edge: var(--ink); }
+.field::placeholder { color: #6d687f; }
+.field::-webkit-search-cancel-button { appearance: none; }
+/* Buttons have a thick bottom edge, and go down when you press them. */
+.key {
+  --under: #cfcadc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 0 12px 4px;
+  box-shadow: 0 -3px var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 3px 0 var(--edge), inset 0 -4px var(--under);
+  white-space: nowrap;
+}
+.key:hover:enabled { --edge: var(--ink); }
+.key:active:enabled { --under: transparent; padding: 4px 12px 0; }
+.key.main { --edge: var(--ink); --under: #d99a1c; background: var(--paint); }
+.key.main:hover:enabled { background: #ffe07a; }
+.key:disabled { --edge: #b9b4cb; --under: #c6c1d4; background: #d8d3e3; color: #646076; }
+.key:disabled .icon { filter: grayscale(1); opacity: 0.5; }
+.key[aria-pressed="true"], .key[aria-selected="true"] { --edge: var(--ink); --under: #e8c24a; background: var(--lit); }
+.link { padding: 0; background: none; color: var(--soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.link:hover { color: var(--ink); }
+
+/* Pixel pictures are shown at twice their size. */
+.icon { zoom: 2; image-rendering: pixelated; flex: none; }
+
+/* Bars fill up block by block. */
+progress { appearance: none; display: block; width: 100%; height: 9px; border: 0; background: var(--shade); }
+progress::-webkit-progress-bar { background: transparent; }
+progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--fill, var(--paint)) 0 6px, transparent 6px 9px); }
+
+/* Scrollbars, made of the same blocks. */
+::-webkit-scrollbar { width: 15px; height: 15px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--line); border: 3px solid var(--page); }
+::-webkit-scrollbar-thumb:hover { background: var(--soft); }

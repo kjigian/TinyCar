@@ -563,3 +563,18 @@ test('the mud bomb: one a day, mailed ones count, and it comes back if it never 
   loot.mailBack(old, () => true);
   assert.ok(!loot.mudReady(old, tue));
 });
+
+test('every part, driver, emote and background has a picture, and they match how things look now', () => {
+  const fs = require('node:fs');
+  const { DIR, STAMP, stamp } = require('../build/pictures');
+  const { EMOTES } = require('../shared/emotes');
+  const need = [
+    ...Object.keys(Items.ITEMS),
+    ...Items.DRIVERS.map((d) => `driver.${d.id}`),
+    ...Object.keys(EMOTES).map((id) => `emote.${id}`),
+    ...Items.STYLES.flatMap((s) => s.bodies.map((b) => `scene.${b}`)),
+  ];
+  const there = new Set(fs.readdirSync(DIR));
+  assert.deepEqual(need.filter((name) => !there.has(`${name}.webp`)), []);
+  assert.equal(fs.readFileSync(STAMP, 'utf8').trim(), stamp(), 'something looks different now: run npm run pictures');
+});

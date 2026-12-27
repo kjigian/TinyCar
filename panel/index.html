@@ -4,29 +4,30 @@
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:">
 <title>Tiny Car menu</title>
+<link rel="stylesheet" href="../shared/pixel.css">
 <link rel="stylesheet" href="panel.css">
 </head>
 <body>
 <header>
   <img id="me" alt="">
   <div id="odometer" role="img"></div>
-  <button id="close" aria-label="Close">&times;</button>
+  <button id="close" aria-label="Close"><img class="icon" src="../assets/pics/ui.close.webp" alt=""></button>
 </header>
 <nav role="tablist" aria-label="Menu">
-  <button role="tab" id="tab-play" aria-controls="play">Play</button>
-  <button role="tab" id="tab-friends" aria-controls="friends">Friends</button>
-  <button role="tab" id="tab-settings" aria-controls="settings">Settings</button>
+  <button role="tab" id="tab-play" aria-controls="play"><img class="icon" src="../assets/pics/ui.car.webp" alt="">Play</button>
+  <button role="tab" id="tab-friends" aria-controls="friends"><img class="icon" src="../assets/pics/ui.friends.webp" alt="">Friends</button>
+  <button role="tab" id="tab-settings" aria-controls="settings"><img class="icon" src="../assets/pics/ui.gear.webp" alt="">Settings</button>
 </nav>
 
 <main>
   <section id="play" role="tabpanel" aria-labelledby="tab-play" hidden>
-    <div class="banner" id="updateBanner" hidden><span id="updateText"></span><button data-go="update">Restart</button></div>
-    <div class="banner" id="hiddenBanner" hidden><span>Your car is hidden.</span><button id="showCar">Show it</button></div>
+    <div class="banner box" id="updateBanner" hidden><span id="updateText"></span><button class="key main" data-go="update">Restart</button></div>
+    <div class="banner box" id="hiddenBanner" hidden><span>Your car is hidden.</span><button class="key main" id="showCar">Show it</button></div>
     <div class="pair">
-      <button class="big" data-go="garage">Garage<small>Parts, drivers and records</small></button>
-      <button class="big" data-go="talk" id="talk">Chat and emotes<small>Or middle-click your car</small></button>
-      <button class="big" data-act="race">Race<small>A quarter mile</small></button>
-      <button class="big" data-act="hop">Frog Hop<small>Jump the traffic</small></button>
+      <button class="key big" data-go="garage"><img class="icon" src="../assets/pics/ui.shirt.webp" alt=""><span>Garage<small>Dress it up</small></span></button>
+      <button class="key big" data-go="talk" id="talk"><img class="icon" src="../assets/pics/ui.chat.webp" alt=""><span>Chat<small>Emotes too</small></span></button>
+      <button class="key big" data-act="race"><img class="icon" src="../assets/pics/ui.flag.webp" alt=""><span>Race<small>A quarter mile</small></span></button>
+      <button class="key big" data-act="hop"><img class="icon" src="../assets/pics/ui.frog.webp" alt=""><span>Frog Hop<small>Jump traffic</small></span></button>
     </div>
     <h2>Right now</h2>
     <div class="switches" id="quick"></div>
@@ -34,22 +35,22 @@
       <h2>Outfits</h2>
       <div class="chips" id="outfits"></div>
     </div>
-    <button id="trip" class="trip" data-go="garage" hidden><span id="tripText"></span><progress id="tripBar" max="1" value="0"></progress></button>
+    <button id="trip" class="key" hidden><span id="tripText"></span><progress id="tripBar" max="1" value="0"></progress></button>
     <p class="hint" id="hotkeyHint"></p>
   </section>
 
   <section id="friends" role="tabpanel" aria-labelledby="tab-friends" hidden>
-    <div id="convoy"></div>
+    <div id="convoy" class="box"></div>
     <ul id="people"></ul>
-    <div id="palBox" hidden>
-      <h2>Your friends</h2>
-      <ul id="pals"></ul>
-    </div>
-    <button class="link" data-go="garage">Add friends, send mail and give parts in the garage</button>
+    <h2>Your friends</h2>
+    <ul id="pals"></ul>
+    <label class="name">Your name <input id="name" class="field" maxlength="10" autocomplete="off" spellcheck="false" placeholder="FROG"></label>
+    <div id="map" hidden></div>
   </section>
 
   <section id="settings" role="tabpanel" aria-labelledby="tab-settings" hidden></section>
 </main>
+<p id="notice" role="status"></p>
 <script src="panel.js"></script>
 </body>
 </html>

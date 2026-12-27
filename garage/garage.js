@@ -1,4 +1,5 @@
-// The garage window: put parts on, trade and give away spares, start or join a convoy.
+// The garage window: dress up the car, see what you've collected, and look back at what you've done.
+// Friends, games and settings are in the menu (panel/).
 (() => {
   const $ = (id) => document.getElementById(id);
   const el = (tag, props = {}, ...kids) => {
@@ -6,500 +7,429 @@
     node.append(...kids);
     return node;
   };
+  const button = (text, click, props = {}) => {
+    const b = el('button', { textContent: text, ...props });
+    b.addEventListener('click', click);
+    return b;
+  };
+  const attrs = (node, list) => {
+    for (const [name, value] of Object.entries(list)) node.setAttribute(name, value);
+    return node;
+  };
+  // News from the car comes in all the time. Each piece of the page is only made again when what it shows has changed.
+  const shown = {};
+  function draw(name, from, fn) {
+    const key = JSON.stringify(from);
+    if (shown[name] === key) return;
+    shown[name] = key;
+    fn();
+  }
+  // Drawn ahead of time by build/pictures.js, and only fetched once they're about to be seen.
+  const pic = (name) => el('img', { src: `../assets/pics/${name}.webp`, alt: '', loading: 'lazy', decoding: 'async', draggable: false });
+  const icon = (name) => Object.assign(pic(`ui.${name}`), { className: 'icon' });
+  const scenePic = (id) => pic(id.replace('body.', 'scene.'));
+  const many = (n) => Math.floor(n).toLocaleString('en-US');
+  const listOf = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
 
   let state = null;
   const season = Items.seasonOn(new Date());
-  let picked = null;
-  let builtFor = '';
-  let emotesShown = -1;
-
-  // ---------- the wall ----------
+  const ALL = Object.values(Items.ITEMS);
+  const REAL = ALL.filter((i) => i.rarity !== 'starter');
+  const scenes = Items.STYLES.flatMap((s) => s.bodies.map((b) => `body.${b}`));
   const has = (id) => Items.ITEMS[id].rarity === 'starter' || state.owned[id] > 0;
   const spares = (id) => Math.max(0, (state.owned[id] || 0) - 1);
-  const ORDER = Object.keys(Items.RARITY);
-  const inSlot = (slot) =>
-    Object.values(Items.ITEMS).filter((i) => i.slot === slot).sort((a, b) => ORDER.indexOf(a.rarity) - ORDER.indexOf(b.rarity));
   const paint = (node, rarity) => {
     const { color, darkText } = Items.RARITY[rarity];
     node.style.setProperty('--rarity', color);
     node.style.setProperty('--rarity-text', darkText ? '#1e1a2b' : '#ffffff');
     return node;
   };
-  const copyOf = (art) => {
-    const c = Sprites.canvas(art.width, art.height);
-    c.getContext('2d').drawImage(art, 0, 0);
-    if (art.k) c.className = 'smooth';
-    return c;
-  };
-  let open = 'body';
-  const SCENES = 'scene'; // the last tab: scenery, unlocked by finished sets
-  const DRIVER = 'driver'; // who's at the wheel, free to pick
-  const NONE = 'none'; // the background tile for no background
-  const allScenes = Items.STYLES.flatMap((s) => s.bodies.map((b) => Items.ITEMS[`body.${b}`]));
-  const tiles = {};
-  const buttons = {};
-  const tabs = {};
-  const drivers = {};
 
-  function wireTab(tab, id) {
-    tab.addEventListener('click', () => {
-      open = id;
-      picked = null;
-      showSlot();
-      render();
-    });
-    tab.addEventListener('keydown', (e) => {
+  // ---------- the three pages ----------
+  const PAGES = ['car', 'collection', 'records'];
+  let page = 'car';
+  function turnTo(name, focus = false) {
+    page = name;
+    for (const p of PAGES) {
+      const on = p === page;
+      $(p).hidden = !on;
+      attrs($(`tab-${p}`), { 'aria-selected': on }).tabIndex = on ? 0 : -1;
+      if (on && focus) $(`tab-${p}`).focus();
+    }
+    if (state) render();
+  }
+
+  // ---------- what's being looked at ----------
+  const SCENE = 'scene'; // scenery, unlocked by finished sets
+  const DRIVER = 'driver'; // who's at the wheel, free to pick
+  const LOOKS = 'looks'; // saved outfits
+  const NONE = 'none'; // the background tile for no background
+  const TABS = [
+    ...Items.SLOTS.map(({ id, name }) => ({ id, many: name, one: { body: 'Body', wheels: 'Wheels', topper: 'Topper', exhaust: 'Exhaust', horn: 'Horn', trail: 'Trail' }[id] })),
+    { id: DRIVER, one: 'Driver', many: 'Drivers' },
+    { id: SCENE, one: 'Background', many: 'Backgrounds' },
+    { id: LOOKS, one: 'Outfits', many: 'Outfits' },
+  ];
+  const isParts = (tab) => Items.SLOTS.some((s) => s.id === tab);
+  let open = 'body';
+  let picked = null; // the tile you clicked: a part, a driver, a background or the number of an outfit
+  let show = 'all';
+  let search = '';
+  let giving = false; // choosing who gets a spare
+
+  const current = () => (open === SCENE ? state.look.scene || NONE : open === LOOKS ? wearing() : state.look[open]);
+  const sameLook = (a, b) => JSON.stringify(Items.cleanLook(a)) === JSON.stringify(Items.cleanLook(b));
+  const wearing = () => {
+    const i = state.outfits.findIndex((o) => sameLook(o.look, state.look));
+    return i < 0 ? null : String(i);
+  };
+  const usable = (id) => (open === DRIVER || open === LOOKS || id === NONE ? true : open === SCENE ? Items.canUseScene(state.owned, id) : has(id));
+  // The look on the big car: what you're wearing, with whatever you've clicked tried on over it.
+  function trying() {
+    if (picked === null || !usable(picked)) return state.look;
+    if (open === LOOKS) return state.outfits[picked].look;
+    return { ...state.look, [open]: picked === NONE ? null : picked };
+  }
+
+  function openTab(tab, { pick = null, clean = true } = {}) {
+    open = tab;
+    picked = pick;
+    giving = false;
+    kept.clear();
+    if (clean) search = $('search').value = '';
+    if (pick !== null || (show === 'new' && !isParts(tab)) || (show === 'season' && !isParts(tab))) show = 'all';
+    turnTo('car');
+    $('parts').scrollTop = 0;
+    if (pick === null) return;
+    const tile = tileOf(pick);
+    if (tile) tile.scrollIntoView({ block: 'center' });
+  }
+
+  // ---------- the slots under the car ----------
+  const slots = {};
+  function buildSlots() {
+    for (const { id, one } of TABS) {
+      const b = button('', () => openTab(id), { className: `key ${id === LOOKS ? 'wide' : 'slot'}` });
+      attrs(b, { role: 'tab', 'aria-controls': 'parts' });
+      slots[id] = b;
+      b.dataset.name = one;
+    }
+    $('slots').append(...Object.values(slots));
+    wireArrows($('slots'), () => Object.values(slots));
+  }
+  // Left and right move along a row of tabs, like tabs anywhere else.
+  function wireArrows(row, tabs) {
+    row.addEventListener('keydown', (e) => {
       const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
       if (!step) return;
-      const all = Object.values(tabs);
-      const next = all[(all.indexOf(tab) + step + all.length) % all.length];
+      const all = tabs();
+      const next = all[(all.indexOf(document.activeElement) + step + all.length) % all.length];
       next.focus();
       next.click();
     });
-    tabs[id] = tab;
-    $('tabs').append(tab);
   }
-
-  function buildWall() {
-    for (const slot of Items.SLOTS) {
-      const tab = el('button', {}, slot.name, el('small'));
-      tab.setAttribute('role', 'tab');
-      wireTab(tab, slot.id);
-      for (const item of inSlot(slot.id)) {
-        const b = el('button', { className: `part ${item.rarity}` }, el('span', { className: 'blank' }), el('b', { textContent: item.name }), el('em', { textContent: Items.RARITY[item.rarity].name }));
-        paint(b, item.rarity);
-        unpainted.push(item);
-        wireTile(b, item.id);
-        b.addEventListener('mouseenter', () => look(item.id));
-        b.addEventListener('mouseleave', () => clearTimeout(looking));
-        b.addEventListener('focus', () => look(item.id));
-        buttons[item.id] = b;
-      }
-    }
-    const seat = el('button', {}, 'Drivers', el('small'));
-    seat.setAttribute('role', 'tab');
-    wireTab(seat, DRIVER);
-    for (const d of Items.DRIVERS) {
-      const b = el('button', { className: 'part scene' }, copyOf(Drivers.icon(d.id)), el('b', { textContent: d.name }));
-      wireTile(b, d.id);
-      drivers[d.id] = b;
-    }
-    const tab = el('button', {}, 'Backgrounds', el('small'));
-    tab.setAttribute('role', 'tab');
-    wireTab(tab, SCENES);
-    const none = el('button', { className: 'part scene' }, el('span', { className: 'blank' }), el('b', { textContent: 'No background' }));
-    wireTile(none, NONE);
-    tiles.none = none;
-    for (const item of allScenes) {
-      const b = el('button', { className: 'part scene' }, el('span', { className: 'blank' }), el('b', { textContent: item.name }));
-      wireTile(b, item.id);
-      tiles[item.id] = b;
-    }
-    showSlot();
-  }
-
-  // There are hundreds of pictures, so the garage opens first and they follow a few at a time, starting
-  // with the tab you're looking at. Scenery waits until its tab is open.
-  const unpainted = [];
-  function paintTiles() {
-    if (!state) return;
-    if (unpainted.length && open !== SCENES && open !== DRIVER) {
-      const until = performance.now() + 12;
-      do {
-        const here = unpainted.findIndex((i) => i.slot === open);
-        const [item] = unpainted.splice(Math.max(0, here), 1);
-        buttons[item.id].firstChild.replaceWith(copyOf(Sprites.icon(item.id)));
-      } while (unpainted.length && performance.now() < until);
-      return;
-    }
-    if (open !== SCENES) return;
-    const next = allScenes.find((i) => !tiles[i.id].done && Items.canUseScene(state.owned, i.id));
-    if (!next) return;
-    const art = Styles.sceneIcon(next.id, { w: 52, h: 26 });
-    if (!art) return;
-    tiles[next.id].done = true;
-    tiles[next.id].firstChild.replaceWith(copyOf(art));
-  }
-
-  // Resting the mouse on a new part takes its tag off. Crossing it on the way somewhere else doesn't.
-  let looking = null;
-  const kept = new Set(); // seen just now: these stay under "New parts", or the next tile would slide under the mouse
-  function look(id) {
-    clearTimeout(looking);
-    if (!state || !state.fresh.includes(id)) return;
-    looking = setTimeout(() => {
-      kept.add(id);
-      garage.seen(id);
-    }, 150);
-  }
-
-  function showSlot() {
-    kept.clear();
-    if (open === DRIVER) {
-      $('parts').replaceChildren(...Object.values(drivers));
-      $('parts').scrollTop = 0;
-      return;
-    }
-    if (open === SCENES) {
-      const groups = Items.STYLES.map((s) => el('section', { className: 'group' }, el('h3', { id: `set-${s.id}` }), el('div', {}, ...s.bodies.map((b) => tiles[`body.${b}`]))));
-      $('parts').replaceChildren(el('section', { className: 'group' }, el('div', {}, tiles.none)), ...groups);
-      $('parts').scrollTop = 0;
-      return;
-    }
-    listed = null;
-    listParts();
-    $('parts').scrollTop = 0;
-  }
-
-  // Which tiles are up depends on the filter and on what you own.
-  let listed = null;
-  function listParts() {
-    if (!state) return;
-    const show = $('show').value;
-    const items = inSlot(open).filter((i) => show === 'all' || (show === 'have' ? has(i.id) : show === 'need' ? !has(i.id) : show === 'season' ? season && i.season === season.id : state.fresh.includes(i.id) || kept.has(i.id) || i.id === picked));
-    const key = items.map((i) => i.id).join();
-    if (key === listed) return;
-    listed = key;
-    $('parts').replaceChildren(...(items.length ? items.map((i) => buttons[i.id]) : [el('p', { className: 'empty', textContent: { have: 'Nothing found here yet. Keep driving.', need: 'You have every one of these.', new: 'Nothing new here since you last looked.', season: 'No holiday parts of this kind.' }[show] })]));
-  }
-
-  // One click picks a tile and tells you about it. A double-click puts it on, like the button at the bottom does.
-  // So does pressing Enter a second time.
-  function wireTile(b, id) {
-    b.addEventListener('click', (e) => {
-      if (e.detail === 0 && picked === id) putOn();
-      else choose(id);
-    });
-    b.addEventListener('dblclick', () => {
-      choose(id);
-      putOn();
-    });
-  }
-  function choose(id) {
-    picked = id;
-    if (state.fresh.includes(id)) {
-      kept.add(id);
-      garage.seen(id);
-    }
-    render();
-  }
-
-  const current = () => (open === SCENES ? state.look.scene || NONE : state.look[open]);
-  const usable = (id) => (open === DRIVER || id === NONE ? true : open === SCENES ? Items.canUseScene(state.owned, id) : has(id));
-  function putOn() {
-    if (!picked || picked === current() || !usable(picked)) return;
-    if (open === SCENES) return void garage.scene(picked === NONE ? null : picked);
-    garage.equip(open, picked);
-    if (open === 'horn') garage.honkTest();
-    if (open !== DRIVER && Items.isBig(picked)) queued = picked; // try the move out in the bay
-  }
-  // The button for that, or a word that it's already on.
-  function putOnButton() {
-    const on = !picked || picked === current();
-    if (on) return el('span', { className: 'worn', textContent: open === DRIVER ? 'Driving your car' : open === SCENES ? 'Up now' : 'On your car' });
-    const text = open === DRIVER ? 'Let them drive' : open !== SCENES ? 'Put it on' : picked === NONE ? 'Take it down' : 'Put it up';
-    const b = el('button', { textContent: text });
-    b.addEventListener('click', putOn);
-    return b;
-  }
-  // The buttons are only made again when they'd be different. Otherwise news from the car, which comes all the
-  // time, could swap one out in the middle of a click.
-  let actsFor = '';
-  function sameActs(...what) {
-    const key = JSON.stringify([open, picked, current(), ...what]);
-    if (key === actsFor) return true;
-    actsFor = key;
-    $('itemActs').replaceChildren();
-    return false;
-  }
-
-  function renderWall() {
-    for (const [slot, tab] of Object.entries(tabs)) {
-      if (slot === SCENES || slot === DRIVER) continue;
-      const all = inSlot(slot).filter((i) => i.rarity !== 'starter');
-      const fresh = all.some((i) => state.fresh.includes(i.id));
-      tab.setAttribute('aria-selected', slot === open);
-      tab.tabIndex = slot === open ? 0 : -1;
-      tab.querySelector('small').replaceChildren(`${all.filter((i) => has(i.id)).length} of ${all.length}`, ...(fresh ? [' ', el('span', { className: 'new', textContent: 'New' })] : []));
-    }
-    const usable = allScenes.filter((i) => Items.canUseScene(state.owned, i.id));
-    tabs[SCENES].setAttribute('aria-selected', open === SCENES);
-    tabs[SCENES].tabIndex = open === SCENES ? 0 : -1;
-    tabs[SCENES].querySelector('small').textContent = `${usable.length} of ${allScenes.length}`;
-    tabs[DRIVER].setAttribute('aria-selected', open === DRIVER);
-    tabs[DRIVER].tabIndex = open === DRIVER ? 0 : -1;
-    tabs[DRIVER].querySelector('small').textContent = Items.DRIVERS.find((d) => d.id === state.look.driver).name;
-    $('filter').hidden = open === SCENES || open === DRIVER;
-    if (open === DRIVER) {
-      for (const [id, b] of Object.entries(drivers)) {
-        b.classList.toggle('on', state.look.driver === id);
-        b.classList.toggle('picked', picked === id);
-        b.setAttribute('aria-pressed', state.look.driver === id);
-      }
-      return;
-    }
-    if (open === SCENES) return renderScenes();
-    listParts();
-    for (const item of inSlot(open)) {
-      const { id } = item;
-      const b = buttons[id];
-      const on = state.look[item.slot] === id;
-      b.classList.toggle('on', on);
-      b.classList.toggle('missing', !has(id));
-      b.classList.toggle('picked', picked === id);
-      b.setAttribute('aria-pressed', on);
-      b.querySelectorAll('i').forEach((i) => i.remove());
-      if (state.owned[id] > 1) b.append(el('i', { textContent: `x${state.owned[id]}` }));
-      if (state.fresh.includes(id)) b.append(el('i', { className: 'new', textContent: 'New' }));
+  function renderSlots() {
+    const { look, fresh, outfits } = state;
+    for (const [id, b] of Object.entries(slots)) {
+      const news = fresh.filter((x) => Items.ITEMS[x] && Items.ITEMS[x].slot === id).length;
+      draw(`slot-${id}`, [look[id], news, id === LOOKS && outfits.length], () => {
+        const on = look[id];
+        const art = [id === LOOKS ? icon('shirt') : !on ? el('span', { className: 'none', textContent: 'None' }) : id === SCENE ? scenePic(on) : pic(id === DRIVER ? `driver.${on}` : on)];
+        b.replaceChildren(...art, id === LOOKS && outfits.length ? `${b.dataset.name} (${outfits.length})` : b.dataset.name);
+        if (news) b.append(attrs(el('span', { className: 'count', textContent: news }), { 'aria-label': `${news} new` }));
+      });
+      attrs(b, { 'aria-selected': id === open }).tabIndex = id === open ? 0 : -1;
     }
   }
 
-  const slotName = (id) => ({ body: 'a body', wheels: 'the wheels', topper: 'the topper', exhaust: 'the exhaust', horn: 'the horn', trail: 'the trail' }[id]);
-  const listOf = (words) => (words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`);
-  const missing = (have) => listOf(Items.SLOTS.filter((s) => !have.includes(s.id)).map((s) => slotName(s.id)));
-
-  function renderScenes() {
-    for (const style of Items.STYLES) {
-      const { have, total, done } = Items.setProgress(state.owned, style.id);
-      $(`set-${style.id}`).replaceChildren(el('b', { textContent: style.name }), done ? ' Set complete' : ` ${have.length} of ${total} found. Still missing ${missing(have)}`);
-      for (const b of style.bodies) {
-        const id = `body.${b}`;
-        const can = Items.canUseScene(state.owned, id);
-        tiles[id].classList.toggle('missing', !can);
-        tiles[id].classList.toggle('on', state.look.scene === id);
-        tiles[id].classList.toggle('picked', picked === id);
-        tiles[id].setAttribute('aria-pressed', state.look.scene === id);
-      }
-    }
-    tiles.none.classList.toggle('on', !state.look.scene);
-    tiles.none.classList.toggle('picked', picked === NONE);
-    tiles.none.setAttribute('aria-pressed', !state.look.scene);
-  }
-
-  // What stands between you and a background.
-  function renderSceneInfo() {
-    const id = picked || current();
-    if (!sameActs(usable(id)) && usable(id)) $('itemActs').append(putOnButton());
-    if (id === NONE) {
-      $('itemName').textContent = 'Backgrounds';
-      $('itemNote').textContent = 'Finish an art style\'s set to put its scenery behind any car: one body of that style, plus its wheels, topper, exhaust, horn and trail.';
-      return;
-    }
-    const item = Items.ITEMS[id];
-    const style = Items.STYLES.find((s) => s.id === item.style);
-    const { have, done } = Items.setProgress(state.owned, style.id);
-    $('itemName').textContent = item.name;
-    if (Items.canUseScene(state.owned, id)) $('itemNote').textContent = 'Works with every car.';
-    else if (done) $('itemNote').textContent = `You've finished the ${style.name} set. Find the ${item.name} itself to unlock this one.`;
-    else $('itemNote').textContent = `Finish the ${style.name} set to unlock this. Still missing ${missing(have)}.`;
-  }
-
-  function renderInfo() {
-    const shown = picked || state.look[open];
-    renderRecord(open === 'body' && shown);
-    if (open === SCENES) return renderSceneInfo();
-    if (open === DRIVER) {
-      const who = Items.DRIVERS.find((d) => d.id === (picked || state.look.driver));
-      $('itemName').textContent = who.name;
-      $('itemNote').textContent = who.note;
-      if (!sameActs()) $('itemActs').append(putOnButton(), 'They fit in every car.');
-      return;
-    }
-    const item = Items.ITEMS[picked || state.look[open] || state.look.body];
-    $('itemName').textContent = item.name;
-    const tag = paint(el('em', { textContent: Items.RARITY[item.rarity].name }), item.rarity);
-    $('itemNote').replaceChildren(tag, ` ${item.note}`);
-    if (item.style) {
-      const { have, total, done } = Items.setProgress(state.owned, item.style);
-      $('itemNote').append(el('small', { textContent: `${Items.STYLES.find((s) => s.id === item.style).name} set: ${done ? 'complete' : `${have.length} of ${total}`}` }));
-    }
-    const itsSeason = item.season && Items.SEASONS.find((s) => s.id === item.season);
-    if (itsSeason) $('itemNote').append(el('small', { textContent: `${itsSeason.name}: only drops ${itsSeason.when}` }));
-    const acts = $('itemActs');
-    if (sameActs(item.id, state.owned[item.id], state.convoy.people.map((p) => [p.id, p.name]), state.visible, state.pals.list.map((p) => [p.id, p.name]))) return;
-    if (!has(item.id)) {
-      acts.append(itsSeason && itsSeason !== season ? `Not found yet. It comes back on ${itsSeason.when.split(' to ')[0]}.` : item.rarity === 'souvenir' ? 'Not found yet. Visit a friend to get one.' : Items.isBig(item.id) ? 'Not found yet. It has its own move when you honk.' : 'Not found yet. Keep driving.');
-      return;
-    }
-    if (picked || state.look[open]) acts.append(putOnButton());
-    if (Items.isBig(item.id) && state.look[item.slot] === item.id) {
-      const go = el('button', { textContent: 'Play its move' });
-      go.addEventListener('click', () => (queued = item.id));
-      acts.append(go);
-    }
-    if (item.slot === 'topper' && state.look.topper === item.id) {
-      const off = el('button', { textContent: 'Take off' });
-      off.addEventListener('click', () => garage.equip('topper', null));
-      acts.append(off);
-    }
-    if (spares(item.id)) {
-      for (const p of state.convoy.people) {
-        const give = el('button', { textContent: `Give a spare to ${p.name}` });
-        give.addEventListener('click', () => {
-          give.disabled = true;
-          garage.gift(item.id, p.id);
-        });
-        acts.append(give);
-      }
-      const away = state.visible ? state.pals.list.filter((p) => !state.convoy.people.some((c) => c.id === p.id)).slice(0, 6) : [];
-      for (const p of away) {
-        const give = el('button', { textContent: `Mail a spare to ${p.name}` });
-        give.addEventListener('click', () => garage.sendMail(p.id, { kind: 'gift', item: item.id }));
-        acts.append(give);
-      }
-      if (!state.convoy.people.length && !away.length) acts.append(`${spares(item.id)} spare to trade or give to a friend.`);
-    }
-  }
-
-  // ---------- friends ----------
-  const STATUS = {
-    connecting: 'Connecting',
-    offline: "Can't connect. Check your internet. Trying again soon.",
-    full: 'That convoy is full. It holds 8 cars.',
+  // ---------- the parts ----------
+  const RANKS = ['legendary', 'epic', 'rare', 'uncommon', 'common', 'souvenir', 'starter'];
+  const FILTERS = [['all', 'All'], ['have', 'Mine'], ['need', 'Missing'], ['new', 'New'], ...(season ? [['season', 'Holiday']] : [])];
+  const kept = new Set(); // seen just now: these stay under "New", or the next tile would slide under the mouse
+  const matches = (name, words) => words.every((w) => name.toLowerCase().includes(w));
+  const wanted = (id, name, have, words) => matches(name, words)
+    && (show === 'all' || (show === 'have' ? have : show === 'need' ? !have : show === 'season' ? Items.ITEMS[id].season === season.id : state.fresh.includes(id) || kept.has(id) || id === picked));
+  const typed = () => search.toLowerCase().split(/\s+/).filter(Boolean);
+  const inSlot = (slot, words = typed()) => ALL.filter((i) => i.slot === slot && wanted(i.id, i.name, has(i.id), words));
+  const missing = (have) => {
+    const names = { body: 'a body', wheels: 'the wheels', topper: 'the topper', exhaust: 'the exhaust', horn: 'the horn', trail: 'the trail' };
+    return listOf(Items.SLOTS.filter((s) => !have.includes(s.id)).map((s) => names[s.id]));
   };
 
-  let leaving = null; // the friend whose Remove was pressed once
-  let writing = null; // the friend you're sending mail to
-  let draft = ''; // what you've typed so far
-  function renderPals() {
-    const { pals, convoy } = state;
-    $('visibleRow').hidden = !pals.list.length;
-    $('visible').checked = state.visible;
-    const key = JSON.stringify([state.mud, pals, convoy.people.map((p) => p.id), leaving, writing, state.visible, state.outbox]);
-    if (key === palsShown) return;
-    palsShown = key;
-    const rows = [...pals.list].sort((a, b) => b.online - a.online || a.name.localeCompare(b.name)).map((p) => {
-      const here = convoy.people.some((c) => c.id === p.id);
-      const what = here ? 'Here with you' : !p.online ? 'Offline' : p.n > 1 ? `In a convoy of ${p.n}` : 'Out driving';
-      const li = el('li', {}, el('span', {}, el('b', { textContent: p.name, className: p.online || here ? 'on' : '' }), what));
-      if (p.online && !here) {
-        const join = el('button', { textContent: p.n >= 8 ? 'Full' : 'Join', disabled: p.n >= 8 });
-        join.setAttribute('aria-label', `Join ${p.name}`);
-        join.addEventListener('click', () => {
-          join.disabled = true;
-          join.textContent = 'Joining';
-          garage.joinPal(p.id);
-        });
-        li.append(join);
-      }
-      const mail = el('button', { textContent: 'Mail' });
-      mail.setAttribute('aria-label', `Send ${p.name} mail`);
-      mail.setAttribute('aria-expanded', writing === p.id);
-      mail.addEventListener('click', () => {
-        writing = writing === p.id ? null : p.id;
-        draft = '';
-        renderPals();
-        const box = document.getElementById('note');
-        if (box) box.focus();
+  // What's on the right, as groups of { title, note, rarity, tiles: [{ id, name, have, rarity }] }.
+  function groups() {
+    if (open === DRIVER) return [{ tiles: Items.DRIVERS.map((d) => ({ id: d.id, name: d.name, have: true })) }];
+    if (open === LOOKS) return [{ tiles: state.outfits.map((o, i) => ({ id: String(i), name: o.name, have: true, look: o.look })) }];
+    if (open === SCENE) {
+      const words = typed();
+      const sets = Items.STYLES.map((s) => {
+        const { have, total, done } = Items.setProgress(state.owned, s.id);
+        const all = s.bodies.map((b) => Items.ITEMS[`body.${b}`]).map(({ id, name }) => ({ id, name, have: Items.canUseScene(state.owned, id) }));
+        return { title: s.name, note: done ? 'Set finished' : `${have.length} of ${total} found. Still missing ${missing(have)}`, done, tiles: all.filter((t) => wanted(t.id, matches(s.name, words) ? search : t.name, t.have, words)) };
       });
-      li.append(mail);
-      const drop = el('button', { className: 'remove', textContent: leaving === p.id ? 'Really remove' : 'Remove' });
-      drop.setAttribute('aria-label', `${leaving === p.id ? 'Really remove' : 'Remove'} ${p.name}`);
-      drop.addEventListener('click', () => {
-        if (leaving === p.id) garage.removePal(p.id);
-        leaving = leaving === p.id ? null : p.id;
-        renderPals();
-      });
-      li.append(drop);
-      if (writing === p.id) li.append(mailForm(p));
-      return li;
-    });
-    if (!rows.length) rows.push(el('li', { className: 'hint', textContent: 'Drive in a convoy together once and press Add friend. After that you can join each other from here, with no code.' }));
-    const typing = document.activeElement && document.activeElement.id === 'note';
-    $('pals').replaceChildren(...rows);
-    if (typing && $('note')) $('note').focus();
+      return [...(words.length || show === 'need' ? [] : [{ tiles: [{ id: NONE, name: 'No background', have: true }] }]), ...sets.sort((a, b) => b.done - a.done)].filter((g) => g.tiles.length);
+    }
+    const all = inSlot(open);
+    return RANKS.map((rarity) => {
+      const tiles = all.filter((i) => i.rarity === rarity).map(({ id, name }) => ({ id, name, rarity, have: has(id) })).sort((a, b) => b.have - a.have);
+      const whole = ALL.filter((i) => i.slot === open && i.rarity === rarity);
+      return { title: Items.RARITY[rarity].name, note: rarity === 'starter' ? '' : `${whole.filter((i) => has(i.id)).length} of ${whole.length}`, rarity, tiles };
+    }).filter((g) => g.tiles.length);
   }
 
-  // A note, a prank, or a look at what's still waiting. Spare parts are sent from the part itself.
-  const mailName = (m) => (m.kind === 'gift' ? Items.ITEMS[m.item].name : m.kind === 'note' ? `"${m.text}"` : { peel: 'Banana peel', pie: 'Pie', shrink: 'Shrink ray', mud: 'Mud bomb' }[m.prank]);
-  function mailForm(p) {
-    const box = el('div', { className: 'mail' });
-    if (!state.visible) {
-      box.append('Mail goes straight from your car to theirs. Turn on "Let friends see and join me" to send it.');
-      return box;
+  const tileOf = (id) => $('parts').querySelector(`[data-id="${CSS.escape(id)}"]`);
+  function makeTile(t) {
+    const art = t.id === NONE ? el('span', { className: 'none' }) : open === SCENE ? scenePic(t.id) : open === DRIVER ? pic(`driver.${t.id}`) : open === LOOKS ? photo(t.look) : pic(t.id);
+    const b = el('button', { className: `part ${t.rarity && t.have ? t.rarity : ''}`, title: t.name }, art, el('span', { textContent: t.name }));
+    if (t.rarity) paint(b, t.rarity);
+    b.classList.toggle('missing', !t.have);
+    b.dataset.id = t.id;
+    return b;
+  }
+
+  function renderParts() {
+    const list = groups();
+    const tab = TABS.find((t) => t.id === open);
+    draw('parts', [open, show, list.length ? '' : search, list], () => {
+      const focused = document.activeElement && document.activeElement.dataset.id;
+      const kids = list.map((g) => el('section', { className: 'group' },
+        ...(g.title ? [el('h3', {}, ...(g.rarity ? [paint(el('i'), g.rarity)] : []), g.title, el('small', { textContent: g.note }))] : []),
+        el('div', { className: 'tiles' }, ...g.tiles.map(makeTile))));
+      if (open === LOOKS) kids.unshift(outfitForm());
+      if (!list.length) kids.push(nothing());
+      if (show === 'new' && isParts(open) && list.length) kids.push(button('Mark these as seen', () => garage.seen(inSlot(open).map((i) => i.id)), { className: 'key' }));
+      $('parts').className = `parts ${open === SCENE ? 'scenes' : open === LOOKS ? 'looks' : ''}`;
+      $('parts').replaceChildren(...kids);
+      const again = focused && tileOf(focused);
+      if (again) again.focus({ preventScroll: true });
+    });
+    const on = current();
+    const reach = picked !== null ? picked : on; // the one tile Tab stops at
+    const tiles = [...$('parts').querySelectorAll('.part')];
+    const stop = tiles.find((b) => b.dataset.id === reach) || tiles[0];
+    for (const b of tiles) {
+      const { id } = b.dataset;
+      const extra = isParts(open) ? state.owned[id] || 0 : 0;
+      const isNew = isParts(open) && state.fresh.includes(id);
+      b.tabIndex = b === stop ? 0 : -1;
+      const now = `${id === on}${id === picked}${extra}${isNew}`;
+      if (b.dataset.now === now) continue;
+      b.dataset.now = now;
+      b.classList.toggle('on', id === on);
+      b.classList.toggle('picked', id === picked);
+      attrs(b, { 'aria-pressed': id === on });
+      b.querySelectorAll('i').forEach((i) => i.remove());
+      if (extra > 1) b.append(el('i', { textContent: `x${extra}` }));
+      if (isNew) b.append(el('i', { className: 'new', textContent: 'New' }));
+      else if (id === on) b.append(el('i', { className: 'worn', textContent: 'On' }));
     }
-    const send = (mail) => garage.sendMail(p.id, mail);
-    const note = el('input', { id: 'note', maxLength: 40, autocomplete: 'off', spellcheck: false, value: draft, placeholder: `A note for ${p.name}` });
-    note.setAttribute('aria-label', `A note for ${p.name}`);
-    const go = el('button', { textContent: 'Send', disabled: !draft.trim() });
-    note.addEventListener('input', () => {
-      draft = note.value;
-      go.disabled = !draft.trim();
+
+    $('slotTitle').textContent = tab.many;
+    const all = ALL.filter((i) => i.slot === open && i.rarity !== 'starter');
+    $('slotCount').textContent = open === DRIVER ? 'All free to pick'
+      : open === LOOKS ? `${state.outfits.length} of ${state.maxOutfits} saved`
+      : open === SCENE ? `${scenes.filter((id) => Items.canUseScene(state.owned, id)).length} of ${scenes.length}`
+      : `${all.filter((i) => has(i.id)).length} of ${all.length}`;
+    const plain = open === DRIVER || open === LOOKS;
+    $('search').hidden = $('show').hidden = plain;
+    $('search').placeholder = open === SCENE ? 'Search' : `Search ${tab.many.toLowerCase()}`;
+    $('search').setAttribute('aria-label', `Search ${tab.many.toLowerCase()}`);
+    draw('filters', [show, isParts(open)], () => {
+      $('show').replaceChildren(...FILTERS.filter(([id]) => isParts(open) || !['new', 'season'].includes(id)).map(([id, text]) => attrs(button(text, () => {
+        show = id;
+        kept.clear();
+        $('parts').scrollTop = 0;
+        render();
+        $('show').querySelector('[aria-pressed="true"]').focus();
+      }), { 'aria-pressed': id === show })));
     });
-    const form = el('form', { className: 'pair' }, note, go);
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!draft.trim()) return;
-      send({ kind: 'note', text: draft });
-      draft = '';
-      note.value = '';
-      go.disabled = true;
-    });
-    const tricks = el('div', { className: 'tricks' }, 'Or a surprise:', ...['peel', 'pie', 'shrink', 'mud'].map((prank) => {
-      const used = prank === 'mud' && !state.mud;
-      const b = el('button', { textContent: used ? 'Mud bomb: tomorrow' : mailName({ prank }), disabled: used });
-      b.addEventListener('click', () => send({ kind: 'prank', prank }));
-      return b;
-    }));
-    box.append(form, tricks, el('p', { textContent: 'To send a part, pick one you have a spare of.' }));
-    const waiting = state.outbox.filter((m) => m.to === p.id);
-    if (waiting.length) {
-      box.append(el('p', { textContent: `Waiting for ${p.name}:` }), el('ul', {}, ...waiting.map((m) => {
-        const back = el('button', { className: 'remove', textContent: 'Take back' });
-        back.setAttribute('aria-label', `Take back ${mailName(m)}`);
-        back.addEventListener('click', () => garage.cancelMail(m.id));
-        return el('li', {}, el('span', { textContent: mailName(m) }), back);
-      })));
+  }
+
+  // Nothing to list. If it's somewhere else, say where.
+  function nothing() {
+    if (open === LOOKS) return el('p', { className: 'empty small', textContent: 'Save what you have on now and it goes here. Then you can change back in one go, from here or from the menu.' });
+    const box = el('div', { className: 'empty' }, el('p', { textContent: search ? `Nothing called "${search.trim()}" here.` : { have: 'Nothing found here yet. Keep driving.', need: 'You have every one of these.', new: 'Nothing new here since you last looked.', season: 'No holiday parts of this kind.' }[show] || 'Nothing here.' }));
+    if (!search && !['new', 'season'].includes(show)) return box;
+    for (const { id, many: name } of TABS.filter((t) => isParts(t.id) && t.id !== open)) {
+      const n = inSlot(id).length;
+      if (n) box.append(button(`${name}: ${n}`, () => openTab(id, { clean: false }), { className: 'key' }));
     }
     return box;
   }
 
-  let palsShown = '';
-  function renderFriends() {
-    const { convoy, convoyCode, pals } = state;
-    renderPals();
-    $('solo').hidden = !!convoyCode;
-    $('together').hidden = !convoyCode;
-    // On your own, the friends you could join come first.
-    const first = !convoyCode && pals.list.length > 0;
-    if (first !== ($('palBox').nextElementSibling === $('solo'))) {
-      if (first) $('solo').before($('palBox'));
-      else $('together').after($('palBox'));
+  // Resting the mouse on a new part takes its tag off. Crossing it on the way somewhere else doesn't.
+  let looking = null;
+  function look(id) {
+    clearTimeout(looking);
+    if (!state || !isParts(open) || !state.fresh.includes(id)) return;
+    looking = setTimeout(() => seen(id), 150);
+  }
+  function seen(id) {
+    kept.add(id);
+    garage.seen([id]);
+  }
+
+  // One click tries a tile on the big car and tells you about it. A double-click puts it on, like the button does.
+  // So does pressing Enter a second time.
+  function choose(id) {
+    if (id !== picked && open === 'horn' && has(id)) hear(id);
+    picked = id;
+    giving = false;
+    if (isParts(open) && state.fresh.includes(id)) seen(id);
+    render();
+  }
+  let heardAt = 0;
+  function hear(id) {
+    heardAt = Date.now();
+    garage.hear(id);
+  }
+  function putOn() {
+    if (picked === null || picked === current() || !usable(picked)) return;
+    if (open === LOOKS) garage.outfit('wear', Number(picked));
+    else garage.equip(open, picked === NONE ? null : picked);
+    if (open === 'horn' && Date.now() - heardAt > 1200) garage.honk();
+    if (isParts(open) && Items.isBig(picked)) queued = picked; // show its move off on the big car
+  }
+
+  // ---------- the bar at the bottom ----------
+  // Its buttons are only made again when they'd be different. Otherwise news from the car could swap one out in the
+  // middle of a click.
+  function renderInfo() {
+    const id = picked !== null ? picked : current();
+    const item = isParts(open) && id ? Items.ITEMS[id] : null;
+    $('itemRarity').hidden = !item;
+    if (item) {
+      paint($('itemRarity'), item.rarity).textContent = Items.RARITY[item.rarity].name;
     }
-    $('soloTitle').textContent = first ? 'Drive with someone new' : 'Drive with friends';
-    if (document.activeElement !== $('name')) $('name').value = state.name;
-    if (!convoyCode) return;
-    const n = convoy.people.length;
-    $('status').textContent = convoy.state === 'on' ? (n ? `${n + 1} cars on the road` : 'Waiting for friends') : STATUS[convoy.state] || 'Connecting';
-    $('shownCode').textContent = convoyCode;
-    const list = JSON.stringify([state.mud, convoy.state, convoy.people, pals.asked, pals.offers, pals.list.map((p) => p.id)]);
-    if (list === builtFor) return;
-    builtFor = list;
-    $('friends').replaceChildren(
-      ...convoy.people.map((p) => {
-        const li = el('li', {}, el('b', { textContent: p.name }));
-        if (p.visiting) li.append('Out visiting');
-        else {
-          for (const [act, label] of [['visit', 'Visit'], ['peel', 'Peel'], ['bump', p.robbed ? 'Get hat back' : 'Bump'], ['steal', 'Steal hat'], ['pie', 'Pie'], ['tow', 'Tow'], ['shrink', 'Shrink'], ['mud', 'Mud']]) {
-            const used = act === 'mud' && !state.mud;
-            const b = el('button', { textContent: used ? 'Mud: tomorrow' : label, disabled: used || (p.quiet && act !== 'visit') || (act === 'steal' && !p.hat) });
-            b.addEventListener('click', () => garage.act(act, p.id));
-            li.append(b);
-          }
-        }
-        if (!pals.list.some((f) => f.id === p.id)) {
-          const asked = pals.asked.includes(p.id);
-          const add = el('button', { className: 'add', textContent: asked ? `Waiting for ${p.name}` : pals.offers.includes(p.id) ? 'Accept friend request' : 'Add friend', disabled: asked });
-          add.addEventListener('click', () => garage.addPal(p.id));
-          li.append(add);
-        }
-        if (p.quiet) li.append(el('div', { textContent: 'In quiet mode' }));
-        return li;
-      })
-    );
-    if (convoy.state === 'on' && !n) {
-      $('friends').append(el('li', { textContent: 'Send them the code. They type it in their own garage.' }));
+    const about = item ? aboutPart(item) : open === DRIVER ? aboutDriver(id) : open === SCENE ? aboutScene(id) : open === LOOKS ? aboutLook(id) : { name: 'No topper', note: 'The roof is bare. Pick something to put on it.' };
+    $('itemName').textContent = about.name;
+    $('itemNote').replaceChildren(about.note, ...(about.more || []).map((text) => el('small', { textContent: text })));
+    const { convoy, pals, visible } = state;
+    draw('acts', [open, id, picked, current(), id !== null && usable(id), giving, item && state.owned[id], convoy.people.map((p) => [p.id, p.name]), pals.list.map((p) => [p.id, p.name]), visible], () => {
+      $('itemActs').replaceChildren(...acts(id, item));
+    });
+  }
+
+  function aboutPart(item) {
+    const more = [];
+    if (item.style) {
+      const { have, total, done } = Items.setProgress(state.owned, item.style);
+      more.push(`${Items.STYLES.find((s) => s.id === item.style).name} set: ${done ? 'finished' : `${have.length} of ${total}`}`);
     }
+    const its = item.season && Items.SEASONS.find((s) => s.id === item.season);
+    if (its) more.push(`${its.name}: only drops ${its.when}`);
+    if (!has(item.id)) {
+      more.push(its && its !== season ? `Not found yet. It comes back on ${its.when.split(' to ')[0]}.` : item.rarity === 'souvenir' ? 'Not found yet. Visit a friend to get one.' : Items.isBig(item.id) ? 'Not found yet. It has its own move when you honk.' : 'Not found yet. Keep driving.');
+    }
+    return { name: item.name, note: item.note, more: more.length > 1 ? [more.join('. ').replace('..', '.')] : more };
+  }
+  const aboutDriver = (id) => Items.DRIVERS.find((d) => d.id === id);
+  function aboutScene(id) {
+    if (id === NONE) return { name: 'No background', note: "Just the car. Finish an art style's set to put its scenery behind any car." };
+    const { name, style } = Items.ITEMS[id];
+    const set = Items.STYLES.find((s) => s.id === style);
+    const { have, done } = Items.setProgress(state.owned, style);
+    return { name, note: Items.canUseScene(state.owned, id) ? 'Works with every car.' : done ? `You've finished the ${set.name} set. Find the ${name} itself to unlock this one.` : `Finish the ${set.name} set to unlock this. Still missing ${missing(have)}.` };
+  }
+  function aboutLook(id) {
+    if (id === null) return { name: 'What you have on', note: 'Not saved yet.' };
+    const o = state.outfits[id];
+    return { name: o.name, note: listOf(Items.SLOTS.filter((s) => s.id !== 'horn').map((s) => o.look[s.id]).filter((x) => x && Items.ITEMS[x].rarity !== 'starter').map((x) => Items.ITEMS[x].name)) || 'All the parts you started with.' };
+  }
+
+  function acts(id, item) {
+    if (item && !has(id)) return [];
+    const list = [];
+    const key = (text, click) => button(text, click, { className: 'key' });
+    if (item && spares(id)) {
+      const give = key('Give a spare', () => {
+        giving = !giving;
+        render();
+        const first = document.querySelector('.giving button');
+        if (giving && first) first.focus();
+      });
+      attrs(give, { 'aria-expanded': giving });
+      list.push(give);
+      if (giving) list.push(givers(id));
+    }
+    if (open === 'horn') list.push(key('Hear it', () => hear(id)));
+    if (item && Items.isBig(id)) list.push(key('Play its move', () => (queued = id)));
+    if (open === LOOKS && id !== null) {
+      list.push(key('Delete', () => {
+        picked = null;
+        garage.outfit('drop', Number(id));
+      }));
+    }
+    const on = id === current();
+    if (on && open === 'topper' && id) list.push(key('Take off', () => garage.equip('topper', null)));
+    if (on) {
+      if (id !== null) list.push(el('span', { className: 'worn' }, icon('check'), open === DRIVER ? 'Driving your car' : open === SCENE ? 'Up now' : open === LOOKS ? 'You have this on' : 'On your car'));
+    } else list.push(button(open === DRIVER ? 'Let them drive' : open !== SCENE ? 'Put it on' : id === NONE ? 'Take it down' : 'Put it up', putOn, { className: 'key main' }));
+    return list;
+  }
+  // Friends driving with you get it now; the others get it in the mail.
+  function givers(id) {
+    const here = state.convoy.people;
+    const away = state.visible ? state.pals.list.filter((p) => !here.some((c) => c.id === p.id)) : [];
+    const give = (text, send) => button(text, () => {
+      giving = false;
+      send();
+      render();
+    }, { className: 'key' });
+    const box = el('div', { className: 'giving box' }, ...here.map((p) => give(`Give one to ${p.name}`, () => garage.gift(id, p.id))), ...away.map((p) => give(`Mail one to ${p.name}`, () => garage.mailPart(id, p.id))));
+    if (!here.length && !away.length) box.append(el('p', { textContent: state.pals.list.length && !state.visible ? 'Mail is off. Turn on "Let friends see and join me" in the settings.' : 'Drive with a friend first. Then you can give them spares any time.' }), button('Open friends', () => garage.menu(), { className: 'key' }));
+    return box;
+  }
+
+  // ---------- outfits ----------
+  function outfitForm() {
+    const name = el('input', { className: 'field', maxLength: 20, autocomplete: 'off', spellcheck: false, placeholder: 'Name this outfit' });
+    name.setAttribute('aria-label', 'Name for this outfit');
+    const form = el('form', { id: 'outfitForm' }, name, el('button', { className: 'key main', textContent: 'Save what I have on' }));
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const called = name.value.trim();
+      if (state.outfits.length >= state.maxOutfits && !state.outfits.some((o) => o.name.toLowerCase() === called.toLowerCase())) {
+        return say(`You can keep ${state.maxOutfits}. Delete one first, or use its name to replace it.`);
+      }
+      picked = null;
+      name.value = '';
+      return garage.outfit('save', called);
+    });
+    return form;
+  }
+  // A little photo of the car in that outfit. Each takes a moment, so they're taken one at a time.
+  const photos = new Map();
+  const toTake = [];
+  function photo(lookOf) {
+    const key = JSON.stringify(Items.cleanLook(lookOf));
+    if (!photos.has(key)) {
+      const c = Object.assign(document.createElement('canvas'), { width: 224, height: 136 });
+      photos.set(key, c);
+      toTake.push([c, lookOf]);
+    }
+    const c = photos.get(key);
+    if (!c.isConnected) return c;
+    const copy = Object.assign(document.createElement('canvas'), { width: c.width, height: c.height }); // two outfits that are the same
+    copy.getContext('2d').drawImage(c, 0, 0);
+    return copy;
+  }
+  function takePhoto(c, lookOf) {
+    const shot = new Car(world, lookOf).picture();
+    // The picture has room around it for moves; only the car is wanted here.
+    const { width: w, height: h } = shot;
+    const data = shot.getContext('2d').getImageData(0, 0, w, h).data;
+    let [l, t, r, b] = [w, h, 0, 0];
+    for (let i = 0; i < w * h; i++) {
+      if (data[i * 4 + 3] < 60) continue;
+      [l, r] = [Math.min(l, i % w), Math.max(r, (i % w) + 1)];
+      [t, b] = [Math.min(t, Math.floor(i / w)), Math.max(b, Math.floor(i / w) + 1)];
+    }
+    const g = c.getContext('2d');
+    const fit = Math.min(c.width / (r - l), c.height / (b - t));
+    g.imageSmoothingEnabled = !!shot.k && shot.k > 1;
+    g.imageSmoothingQuality = 'high';
+    g.drawImage(shot, l, t, r - l, b - t, (c.width - (r - l) * fit) / 2, c.height - (b - t) * fit, (r - l) * fit, (b - t) * fit);
   }
 
   // ---------- what a car has been through ----------
@@ -517,221 +447,183 @@
     const [color, ...art] = PINS[b.id];
     const c = Sprites.canvas(11, 11);
     const px = Sprites.tools.painter(c);
-    [[3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 8], [3, 7]].forEach(([l, r], y) => px(got ? color : '#5d5a6a', l, y + 1, r - l + 1));
+    [[3, 7], [2, 8], [1, 9], [1, 9], [1, 9], [1, 9], [1, 9], [2, 8], [3, 7]].forEach(([l, r], y) => px(got ? color : '#8a869b', l, y + 1, r - l + 1));
     Sprites.tools.outlineAround(c);
     const g = c.getContext('2d');
     g.globalAlpha = got ? 1 : 0.35;
     g.drawImage(Sprites.rows(...art), 3, 3);
     c.title = `${b.name}: ${b.what}${got ? '' : ' (not yet)'}`;
-    c.setAttribute('role', 'img');
-    c.setAttribute('aria-label', c.title);
-    return c;
+    return attrs(c, { role: 'img', 'aria-label': c.title });
   }
-  function renderRecord(id) {
-    const box = $('record');
-    box.hidden = !id || !has(id);
-    if (box.hidden) return;
-    const car = History.of(state.cars, id);
+  const pinsOf = (car) => History.BADGES.map((b) => pin(b, History.earned(car).includes(b)));
+  function lineOf(car) {
+    const some = (n, one, more) => (n ? [`${n.toLocaleString('en-US')} ${n === 1 ? one : more}`] : []);
+    return [car.miles ? `${car.miles < 100 ? car.miles.toFixed(1) : many(car.miles)} miles` : 'No miles yet', ...some(car.wins, 'race won', 'races won'), ...(car.hop ? [`${car.hop} in Frog Hop`] : []), ...some(car.hats, 'hat stolen', 'hats stolen'), ...some(car.trips, 'road trip', 'road trips')].join(', ');
+  }
+  function nextBadge(car) {
     const got = History.earned(car);
-    const some = (n, one, many) => (n ? [`${n.toLocaleString('en-US')} ${n === 1 ? one : many}`] : []);
-    const line = [car.miles ? `${car.miles.toFixed(1)} miles` : 'No miles yet', ...some(car.wins, 'race won', 'races won'), ...(car.hop ? [`${car.hop} in Frog Hop`] : []), ...some(car.hats, 'hat stolen', 'hats stolen'), ...some(car.trips, 'road trip', 'road trips')].join(', ');
-    const next = History.BADGES.filter((b) => !got.includes(b)).sort((a, b) => car[b.count] / b.goal - car[a.count] / a.goal)[0];
-    box.replaceChildren(el('p', { textContent: `${line}.` }), el('div', { className: 'pins' }, ...History.BADGES.map((b) => pin(b, got.includes(b)))), el('p', { className: 'next', textContent: next ? `Next badge: ${next.name}. ${next.what}.` : 'It has every badge there is.' }));
-  }
-  function renderCars() {
-    const list = Object.entries(state.cars).filter(([, c]) => c.miles >= 1).sort((a, b) => b[1].miles - a[1].miles).slice(0, 5);
-    $('carBox').hidden = !list.length;
-    $('cars').replaceChildren(...list.map(([id, c]) => {
-      const n = History.earned(c).length;
-      return el('li', {}, el('b', { textContent: Items.ITEMS[id].name }), el('span', { textContent: `${Math.floor(c.miles).toLocaleString('en-US')} miles${n ? `, ${n} ${n === 1 ? 'badge' : 'badges'}` : ''}` }));
-    }));
+    return History.BADGES.filter((b) => !got.includes(b)).sort((a, b) => car[b.count] / b.goal - car[a.count] / a.goal)[0];
   }
 
-  // ---------- your friends' best scores next to yours ----------
-  function renderScores() {
-    const others = Object.values(state.scores);
-    $('scoreBox').hidden = !others.length;
-    const all = [{ name: 'You', you: true, hop: state.stats.hopBest, race: state.stats.raceBest }, ...others].sort((a, b) => b.hop - a.hop || (a.race || 1e9) - (b.race || 1e9));
-    $('scoreRows').replaceChildren(...all.map((s) => el('tr', { className: s.you ? 'you' : '' }, el('td', { textContent: s.name }), el('td', { textContent: s.hop || '-' }), el('td', { textContent: s.race ? `${(s.race / 1000).toFixed(2)} s` : '-' }))));
+  // The name over the big car.
+  function renderPlate() {
+    const on = trying();
+    const { body } = on;
+    const testing = !sameLook(on, state.look);
+    const record = History.of(state.cars, body);
+    const line = testing ? `Trying on ${open === SCENE ? (picked === NONE ? 'no background' : `the ${Items.ITEMS[picked].name} background`) : open === DRIVER ? `the ${aboutDriver(picked).name.toLowerCase()}` : open === LOOKS ? state.outfits[picked].name : Items.ITEMS[picked].name}` : lineOf(record);
+    $('carName').textContent = Items.ITEMS[body].name;
+    $('carLine').textContent = line;
+    $('carLine').classList.toggle('trying', testing);
+    $('pins').hidden = testing;
+    draw('pins', [body, History.earned(record).map((b) => b.id)], () => $('pins').replaceChildren(...pinsOf(record)));
   }
 
-  // ---------- the group road trip ----------
-  function renderTrip() {
-    const { trip, tripsDone, playerId, convoy } = state;
-    $('trip').hidden = !trip && !tripsDone.length && !convoy.people.length;
-    const n = (x) => Math.floor(x).toLocaleString('en-US');
-    if (!trip) {
-      $('tripTitle').textContent = 'Road trip';
-      $('tripText').textContent = convoy.people.length ? 'Planning the next one...' : 'The next one starts when you\'re in a convoy.';
-      $('route').replaceChildren();
-      $('crew').replaceChildren();
-    } else {
-      const over = Trips.done(trip);
-      const legs = Trips.legs(trip);
-      const next = Trips.next(trip);
-      $('tripTitle').textContent = `Road trip to ${Trips.place(trip)}`;
-      $('tripText').textContent = over ? `You made it. The next one starts when you're in a convoy.` : `${n(Trips.total(trip))} of ${n(Trips.length(trip))} miles. ${next.name} is ${next.miles.toFixed(1)} away.`;
-      const share = Trips.total(trip) / Trips.length(trip);
-      $('route').style.setProperty('--done', `${share * 100}%`);
-      $('route').replaceChildren(...Array.from({ length: Trips.LEGS }, (_, i) => el('li', { className: legs > i ? 'been' : '', textContent: Trips.stop(trip, i + 1) })));
-      const crew = Object.keys(trip.miles).sort((a, b) => trip.miles[b] - trip.miles[a]);
-      $('crew').replaceChildren(...crew.map((id) => el('li', {}, el('b', { textContent: id === playerId ? 'You' : trip.names[id] }), `${trip.miles[id].toFixed(1)} miles`)));
-    }
-    $('tripsPast').textContent = `${tripsDone.length ? `Trips finished: ${tripsDone.length}. ` : ''}Everyone's miles count, even alone, and there's no deadline. When you arrive, everyone who drove at least a mile gets a rare or better.`;
-  }
-
-  // ---------- combos, crates, trading ----------
-  function renderRest() {
-    const all = Object.values(Items.ITEMS).filter((i) => i.rarity !== 'starter');
-    $('foundTitle').textContent = `Parts found: ${all.filter((i) => has(i.id)).length} of ${all.length}`;
-    if (season) {
-      const its = all.filter((i) => i.season === season.id);
-      $('season').hidden = false;
-      $('season').replaceChildren(el('h2', { textContent: `${season.name}: ${its.filter((i) => has(i.id)).length} of ${its.length}` }), el('p', { className: 'small', textContent: `Drive every day until ${season.until} for a present. Crates have holiday parts too. What you find is yours to keep.` }));
-      $('seasonOption').hidden = false;
-      $('seasonOption').textContent = 'Holiday parts';
-    }
-    const chance = Items.odds();
-    $('odds').replaceChildren(
-      ...ORDER.filter((r) => r !== 'starter').map((r) => {
-        const { name } = Items.RARITY[r];
-        const these = all.filter((i) => i.rarity === r);
-        return el('tr', {},
-          el('td', {}, paint(el('span', { textContent: name }), r)),
-          el('td', { textContent: chance[r] ? `${+chance[r].toFixed(1)}%` : 'Visits' }),
-          el('td', { textContent: `${these.filter((i) => has(i.id)).length} of ${these.length}` }));
-      })
-    );
-    const oneIn = (r) => `1 in ${Math.round(100 / chance[r])}`;
-    $('luck').textContent = `That's an epic about ${oneIn('epic')} crates and a legendary about ${oneIn('legendary')}. After ${Items.LUCKY_AFTER} in a row without either, the next one is sure to have one. They only come from crates and prizes, not trades.`;
-    const sets = Items.STYLES.map((s) => ({ ...s, ...Items.setProgress(state.owned, s.id) }));
-    $('setTitle').textContent = `Sets finished: ${sets.filter((s) => s.done).length} of ${sets.length}`;
-    $('sets').replaceChildren(
-      ...sets.map((s) => {
-        const pips = el('span', { className: 'pips' }, ...Items.SLOTS.map(({ id }) => el('i', { className: s.have.includes(id) ? 'got' : '' })));
-        return el('li', { title: s.done ? 'Backgrounds unlocked' : `Still missing ${missing(s.have)}` }, el('b', { textContent: s.name }), pips);
-      })
-    );
-    const { EMOTES, has: hasEmote } = EmoteList;
-    const faces = Object.values(EMOTES);
-    const mine = faces.filter((e) => hasEmote(state.emotes, e.id));
-    $('emoteTitle').textContent = `Emotes found: ${mine.length} of ${faces.length}`;
-    if (mine.length !== emotesShown) {
-      emotesShown = mine.length;
-      $('emoteWall').replaceChildren(...faces.map((e) => {
-        const got = mine.includes(e);
-        const b = el('button', { title: got ? e.name : `${Items.RARITY[e.rarity].name}, not found yet`, disabled: !got }, copyOf(Emotes.art(e.id, 0.25)));
-        b.setAttribute('aria-label', got ? e.name : 'Not found yet');
-        b.addEventListener('click', () => garage.emote(e.id));
-        return b;
+  // ---------- collection ----------
+  function renderCollection() {
+    const { owned } = state;
+    const mine = REAL.filter((i) => has(i.id));
+    draw('odds', [mine.length], () => {
+      $('foundTitle').textContent = `Parts found: ${mine.length} of ${REAL.length}`;
+      const chance = Items.odds();
+      $('odds').replaceChildren(...Object.keys(Items.RARITY).filter((r) => r !== 'starter').map((r) => {
+        const [all, got] = [REAL, mine].map((list) => list.filter((i) => i.rarity === r).length);
+        return paint(el('li', { className: 'box' }, el('div', {}, el('span', { className: 'tag', textContent: Items.RARITY[r].name }), `${got} of ${all}`), el('progress', { max: all, value: got }), el('small', { textContent: chance[r] ? `${+chance[r].toFixed(1)}% of crates` : 'From visiting friends' })), r);
       }));
-    }
-    const worn = new Set(Items.combosFor(state.look));
-    $('comboTitle').textContent = `Combos found: ${state.combos.length} of ${Items.COMBOS.length}`;
-    $('combos').replaceChildren(
-      ...Items.COMBOS.map((c) => {
-        const found = state.combos.includes(c.id);
-        if (found) return el('li', { className: worn.has(c.id) ? 'on' : '' }, el('b', { textContent: c.name }), el('div', { textContent: c.note }));
+      const oneIn = (r) => `1 in ${Math.round(100 / chance[r])}`;
+      $('luck').textContent = `That's an epic about ${oneIn('epic')} crates and a legendary about ${oneIn('legendary')}. After ${Items.LUCKY_AFTER} in a row without either, the next one is sure to have one. They only come from crates and prizes, not trades.`;
+      $('season').hidden = !season;
+      if (season) {
+        const its = REAL.filter((i) => i.season === season.id);
+        $('season').replaceChildren(el('b', { textContent: `${season.name}: ${its.filter((i) => has(i.id)).length} of ${its.length} found` }), el('p', { textContent: `Drive every day until ${season.until} for a present. Crates have holiday parts too. What you find is yours to keep.` }));
+      }
+    });
+    draw('sets', REAL.filter((i) => i.style && has(i.id)).map((i) => i.id), () => {
+      const sets = Items.STYLES.map((s) => ({ ...s, ...Items.setProgress(owned, s.id) }));
+      $('setTitle').textContent = `Art style sets: ${sets.filter((s) => s.done).length} of ${sets.length} finished`;
+      $('sets').replaceChildren(...sets.sort((a, b) => b.have.length - a.have.length).map((s) => {
+        const bodies = s.bodies.map((b) => `body.${b}`);
+        const best = bodies.find(has) || bodies[0];
+        const view = attrs(el('button', { className: 'pic', title: `${s.name} backgrounds` }, scenePic(best)), { 'aria-label': `${s.name} backgrounds` });
+        view.addEventListener('click', () => openTab(SCENE, { pick: best }));
+        const pieces = Items.SLOTS.map(({ id: slot }) => {
+          const its = slot === 'body' ? best : ALL.find((i) => i.style === s.id && i.slot === slot).id;
+          const got = has(its);
+          const b = el('button', { className: got ? '' : 'no', title: slot === 'body' && !got ? 'Any of its 8 bodies, not found yet' : `${Items.ITEMS[its].name}${got ? '' : ', not found yet'}` }, pic(its));
+          b.setAttribute('aria-label', b.title);
+          b.addEventListener('click', () => openTab(slot, { pick: its }));
+          return b;
+        });
+        return el('li', { className: `box ${s.done ? 'done' : ''}` }, view, el('h3', {}, s.name, el('small', { textContent: s.done ? 'Finished' : `${s.have.length} of ${s.total}` })), el('div', {}, ...pieces));
+      }));
+    });
+    const worn = Items.combosFor(state.look);
+    draw('combos', [state.combos, worn, Items.COMBOS.map((c) => c.parts.map(has))], () => {
+      $('comboTitle').textContent = `Combos: ${state.combos.length} of ${Items.COMBOS.length} found`;
+      const rank = (c) => (state.combos.includes(c.id) ? 0 : c.parts.some(has) ? 1 : 2);
+      $('combos').replaceChildren(...[...Items.COMBOS].sort((a, b) => rank(a) - rank(b)).map((c) => {
+        const found = !rank(c);
         // Owning one of the parts earns half a hint.
-        const known = c.parts.find(has);
-        return el('li', { textContent: known ? `${Items.ITEMS[known].name} + ?` : '? + ?' });
-      })
-    );
+        const known = found ? c.parts : [c.parts.find(has)];
+        const two = el('span', { className: 'two' }, ...[0, 1].map((i) => (known[i] ? pic(known[i]) : el('i', { textContent: '?' }))));
+        const text = found ? el('div', {}, el('b', { textContent: c.name }), el('div', { textContent: c.note })) : el('div', { textContent: known[0] ? `${Items.ITEMS[known[0]].name} and what?` : 'Not found yet' });
+        return el('li', { className: `box ${worn.includes(c.id) ? 'on' : found ? '' : 'unknown'}` }, two, text);
+      }));
+    });
+    draw('emotes', state.emotes, () => {
+      const faces = Object.values(EmoteList.EMOTES);
+      const got = faces.filter((e) => EmoteList.has(state.emotes, e.id));
+      $('emoteTitle').textContent = `Emotes: ${got.length} of ${faces.length} found`;
+      $('emoteWall').replaceChildren(...faces.map((e) => {
+        const mineToo = got.includes(e);
+        const b = el('button', { className: 'key', title: mineToo ? e.name : `${Items.RARITY[e.rarity].name}, not found yet`, disabled: !mineToo }, pic(`emote.${e.id}`));
+        b.addEventListener('click', () => garage.emote(e.id));
+        return attrs(b, { 'aria-label': b.title });
+      }));
+    });
+  }
+
+  // ---------- records ----------
+  function renderRecords() {
+    const goals = Goals.GOALS.map((g) => ({ ...g, at: Goals.progress(state, g), done: !!state.goals[g.id] }));
+    draw('goals', goals.map((g) => [g.at, g.done]), () => {
+      const done = goals.filter((g) => g.done);
+      $('goalTitle').textContent = `Achievements: ${done.length} of ${goals.length}`;
+      // The ones closest to done come first.
+      const next = goals.filter((g) => !g.done).sort((a, b) => b.at / b.goal - a.at / a.goal);
+      $('goals').replaceChildren(...[...next, ...done].map((g) => {
+        const li = el('li', { className: `box ${g.done ? 'done' : ''}` }, el('b', {}, g.name, el('span', { textContent: g.done ? 'Done' : `${many(g.at)} of ${many(g.goal)}` })), el('div', { textContent: `${g.what}.${g.done ? '' : g.prize === 'rare' ? ' Prize: a crate with a rare or better' : ' Prize: a crate'}` }));
+        if (!g.done) li.append(el('progress', { max: g.goal, value: g.at }));
+        return li;
+      }));
+    });
+    const others = Object.values(state.scores);
+    const { hopBest, raceBest } = state.stats;
+    draw('scores', [others, hopBest, raceBest], () => {
+      const all = [{ name: 'You', you: true, hop: hopBest, race: raceBest }, ...others].sort((a, b) => b.hop - a.hop || (a.race || 1e9) - (b.race || 1e9));
+      $('scoreRows').replaceChildren(...all.map((s) => el('tr', { className: s.you ? 'you' : '' }, el('td', { textContent: s.name }), el('td', { textContent: s.hop || '-' }), el('td', { textContent: s.race ? `${(s.race / 1000).toFixed(2)} s` : '-' }))));
+      $('scoreNote').textContent = others.length ? "Play a game alone and your friends' bests are there to beat." : 'Friends you drive with show up here too.';
+    });
+    const now = state.look.body;
+    const list = Object.entries(state.cars).filter(([id, c]) => Items.ITEMS[id] && c.miles >= 1).sort((a, b) => b[1].miles - a[1].miles).slice(0, 8);
+    draw('cars', [now, nextBadge(History.of(state.cars, now)), list.map(([id, c]) => [id, lineOf({ ...c, miles: Math.floor(c.miles) }), History.earned(c).length])], () => {
+      const next = nextBadge(History.of(state.cars, now));
+      $('nextBadge').textContent = `${Items.ITEMS[now].name}: ${next ? `next badge is ${next.name}. ${next.what}.` : 'it has every badge there is.'}`;
+      $('cars').replaceChildren(...list.map(([id, c]) => el('li', { className: 'box' }, pic(id), el('div', {}, el('b', { textContent: Items.ITEMS[id].name }), el('small', { textContent: lineOf({ ...c, miles: Math.floor(c.miles) }) }), el('div', { className: 'pins' }, ...pinsOf(c))))));
+    });
+  }
+
+  // ---------- everything ----------
+  function renderTop() {
     const left = Math.max(0, state.nextDrop - state.miles);
     $('nextText').textContent = `Next crate in ${left.toFixed(1)} miles`;
     $('next').value = 1 - Math.min(1, left / state.dropEvery);
-    $('trade').disabled = state.extras < state.tradeCost;
-    $('trade').textContent = state.extras < state.tradeCost
-      ? `Trade ${state.tradeCost} spares for a new part, up to rare (have ${state.extras})`
-      : `Trade ${state.tradeCost} spares for a new part, up to rare`;
+    const enough = state.extras >= state.tradeCost;
+    $('trade').disabled = !enough;
+    $('tradeText').textContent = enough ? `Trade ${state.tradeCost} spares` : `${state.extras} of ${state.tradeCost} spares to trade`;
+    $('trade').title = `${state.tradeCost} spares get you a new part, up to rare. You have ${state.extras}.`;
   }
-
-  // ---------- outfits ----------
-  let everyGoal = false;
-  function renderGoals() {
-    const all = Goals.GOALS.map((g) => ({ ...g, at: Goals.progress(state, g), done: !!state.goals[g.id] }));
-    const done = all.filter((g) => g.done);
-    // The ones closest to done, unless you ask for the lot.
-    const list = everyGoal ? [...all.filter((g) => !g.done), ...done] : all.filter((g) => !g.done).sort((a, b) => b.at / b.goal - a.at / a.goal).slice(0, 4);
-    $('goalTitle').textContent = `Achievements: ${done.length} of ${all.length}`;
-    $('goals').replaceChildren(...list.map((g) => {
-      const n = (x) => x.toLocaleString('en-US');
-      const li = el('li', { className: g.done ? 'done' : '' }, el('b', {}, g.name, el('span', { textContent: g.done ? 'Done' : `${n(g.at)} of ${n(g.goal)}` })), el('div', { textContent: `${g.what}. ${g.done ? '' : g.prize === 'rare' ? 'Prize: a crate with a rare or better' : 'Prize: a crate'}` }));
-      if (!g.done) li.append(el('progress', { max: g.goal, value: g.at }));
-      return li;
-    }));
-    $('allGoals').textContent = everyGoal ? 'Show fewer' : 'Show all achievements';
-    $('allGoals').setAttribute('aria-expanded', everyGoal);
-  }
-
-  let outfitsShown = '';
-  // A little photo of the car in that outfit.
-  function photo(look) {
-    const model = new Car(world, look);
-    const shot = model.picture();
-    const k = 2;
-    const c = Sprites.canvas(56 * k, 34 * k);
-    const g = c.getContext('2d');
-    // The picture has room around it for moves; only the car is wanted here.
-    const { width: w, height: h } = shot;
-    const seen = shot.getContext('2d').getImageData(0, 0, w, h).data;
-    let [l, t, r, b] = [w, h, 0, 0];
-    for (let i = 0; i < w * h; i++) {
-      if (seen[i * 4 + 3] < 60) continue;
-      [l, r] = [Math.min(l, i % w), Math.max(r, (i % w) + 1)];
-      [t, b] = [Math.min(t, Math.floor(i / w)), Math.max(b, Math.floor(i / w) + 1)];
-    }
-    const fit = Math.min(c.width / (r - l), c.height / (b - t));
-    g.imageSmoothingQuality = 'high';
-    g.drawImage(shot, l, t, r - l, b - t, (c.width - (r - l) * fit) / 2, c.height - (b - t) * fit, (r - l) * fit, (b - t) * fit);
-    c.className = 'smooth';
-    return c;
-  }
-  function renderOutfits() {
-    const now = JSON.stringify(Items.cleanLook(state.look));
-    const key = JSON.stringify([state.outfits, now]);
-    $('outfitTitle').textContent = state.outfits.length ? `Outfits: ${state.outfits.length} of ${state.maxOutfits}` : 'Outfits';
-    if (key === outfitsShown) return;
-    outfitsShown = key;
-    $('outfits').replaceChildren(...state.outfits.map((o, i) => {
-      const on = JSON.stringify(Items.cleanLook(o.look)) === now;
-      const wear = el('button', { className: `wear${on ? ' on' : ''}`, title: on ? 'You have this on' : `Put on ${o.name}` }, photo(o.look), el('span', { textContent: o.name }));
-      wear.setAttribute('aria-pressed', on);
-      wear.addEventListener('click', () => garage.outfit('wear', i));
-      const drop = el('button', { className: 'drop', textContent: 'Delete' });
-      drop.setAttribute('aria-label', `Delete ${o.name}`);
-      drop.addEventListener('click', () => garage.outfit('drop', i));
-      return el('li', {}, wear, drop);
-    }));
-  }
-
   function render() {
-    renderOutfits();
-    renderGoals();
-    renderWall();
+    if (open === LOOKS && picked !== null && !state.outfits[picked]) picked = null;
+    renderTop();
+    if (page === 'collection') return renderCollection();
+    if (page === 'records') return renderRecords();
+    renderSlots();
+    renderParts();
     renderInfo();
-    renderFriends();
-    renderTrip();
-    renderScores();
-    renderCars();
-    renderRest();
-    if (JSON.stringify(Items.cleanLook(state.look)) !== JSON.stringify(car.look)) car.setLook(state.look);
+    renderPlate();
+    const on = trying();
+    if (!sameLook(on, car.look)) {
+      car.setLook(on);
+      awake = 60;
+    }
+    return undefined;
   }
 
-  // ---------- the car in the bay ----------
+  // ---------- the big car ----------
   const world = new World($('stage'));
   const car = new Car(world);
-  world.S = 3;
-  let queued = null;
-  let stripes = 0;
+  let queued = null; // a signature move to play next
+  let awake = 60; // frames still to draw while the window isn't being used
+  let dashes = 0;
+  let gone = 0;
+  let seenAt = '';
+  const ROAD = 40;
+  function fit() {
+    const { clientWidth: w, clientHeight: h } = $('stageBox');
+    if (!w || !h) return;
+    world.S = h > 440 && w > 390 ? 5 : h > 230 && w > 350 ? 4 : 3;
+    world.resize();
+    awake = Math.max(awake, 2);
+  }
   function animate() {
     const dt = 1 / 30;
-    // Speeds up and eases off, so parts that react to speed get a turn.
     if (queued && Items.worn(car.look).includes(queued)) {
       car.move = car.pose = null;
       car.startMove(queued);
       queued = null;
     }
+    // Speeds up and eases off, so parts that react to speed get a turn.
     const pace = 95 + 95 * Math.sin(world.time * 0.7);
     car.v = 45 + pace;
     car.x = world.W * 0.5 - car.w * 0.5;
@@ -743,13 +635,24 @@
       car.backfire(false);
       car.note = null;
     }
-    stripes = (stripes + car.v * dt) % 120;
+    dashes = (dashes + car.v * dt) % 72;
+    // The view goes by in whole pixels of its own, the hills quicker than the clouds.
+    gone += car.v * dt;
+    const at = [gone * 0.03, gone * 0.1].map((x) => `${-Math.round(x / 3) * 3}px`).join();
+    if (at !== seenAt) $('stageBox').style.setProperty('background-position-x', (seenAt = at));
     world.clear();
     const { g, dpr } = world;
-    g.fillStyle = '#ffd23f';
-    for (let x = -stripes; x < world.W; x += 120) g.fillRect(Math.round(x * dpr), world.cv.height - 9 * dpr, 60 * dpr, 4 * dpr);
+    const { width, height } = world.cv;
+    const bar = (color, from, tall) => {
+      g.fillStyle = color;
+      g.fillRect(0, height - Math.round(from * dpr), width, Math.round(tall * dpr));
+    };
+    bar('#1e1a2b', ROAD + 3, 3);
+    bar('#45434f', ROAD, ROAD);
+    g.fillStyle = '#f4f2f8';
+    for (let x = -dashes; x < world.W; x += 72) g.fillRect(Math.round(x * dpr), height - Math.round(13 * dpr), Math.round(36 * dpr), Math.round(4 * dpr));
     g.save();
-    g.translate(0, -16 * dpr);
+    g.translate(0, -Math.round(24 * dpr));
     car.drawSet();
     world.drawBits(false);
     car.draw();
@@ -759,85 +662,96 @@
 
   // ---------- wiring ----------
   let noticeTimer = null;
-  const say = (text) => {
+  function say(text) {
     $('notice').textContent = text;
     $('notice').classList.add('show');
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => $('notice').classList.remove('show'), 4500);
-  };
+  }
   garage.onNotice(say);
   garage.onState((s) => {
     state = s;
     render();
   });
-  $('name').addEventListener('change', (e) => garage.rename(e.target.value));
-  $('name').addEventListener('keydown', (e) => e.key === 'Enter' && e.target.blur());
-  $('start').addEventListener('click', () => garage.join(null));
-  $('code').addEventListener('input', (e) => ($('join').disabled = Items.cleanCode(e.target.value).length !== 6));
-  $('joinForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    garage.join($('code').value);
-    $('code').value = '';
-    $('join').disabled = true;
-  });
-  $('visible').addEventListener('change', () => garage.setVisible($('visible').checked));
-  $('leave').addEventListener('click', () => garage.leave());
-  $('gear').addEventListener('click', () => garage.settings());
-  // The side panel shows one of these at a time.
-  const SIDES = ['crowd', 'found', 'best'];
-  function turnTo(side, focus = false) {
-    for (const s of SIDES) {
-      const on = s === side;
-      $(s).hidden = !on;
-      $(`side-${s}`).setAttribute('aria-selected', on);
-      $(`side-${s}`).tabIndex = on ? 0 : -1;
-      if (on && focus) $(`side-${s}`).focus();
-    }
-  }
-  for (const s of SIDES) {
-    $(`side-${s}`).addEventListener('click', () => turnTo(s));
-    $(`side-${s}`).addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-      if (step) turnTo(SIDES[(SIDES.indexOf(s) + step + SIDES.length) % SIDES.length], true);
-    });
-  }
-  turnTo('crowd');
-  $('copy').addEventListener('click', () => {
-    garage.copyCode();
-    $('copy').textContent = 'Copied';
-    setTimeout(() => ($('copy').textContent = 'Copy'), 1500);
-  });
-  $('outfitForm').addEventListener('submit', (e) => {
-    e.preventDefault();
-    const name = $('outfitName').value.trim();
-    const replaces = state.outfits.some((o) => o.name.toLowerCase() === name.toLowerCase());
-    if (state.outfits.length >= state.maxOutfits && !replaces) {
-      say(`You can keep ${state.maxOutfits}. Delete one first, or use its name to replace it.`);
-      return;
-    }
-    garage.outfit('save', name);
-    $('outfitName').value = '';
-  });
-  $('allGoals').addEventListener('click', () => {
-    everyGoal = !everyGoal;
-    renderGoals();
-  });
-  $('surprise').addEventListener('click', () => garage.outfit('surprise'));
-  $('trade').addEventListener('click', () => garage.trade());
-  $('race').addEventListener('click', () => garage.act('race'));
-  $('hop').addEventListener('click', () => garage.act('hop'));
 
-  $('show').addEventListener('change', () => {
-    showSlot();
+  for (const p of PAGES) $(`tab-${p}`).addEventListener('click', () => turnTo(p));
+  wireArrows($('pages'), () => PAGES.map((p) => $(`tab-${p}`)));
+  $('trade').addEventListener('click', () => garage.trade());
+  $('menu').addEventListener('click', () => garage.menu());
+  $('surprise').addEventListener('click', () => {
+    picked = null;
+    garage.outfit('surprise');
+  });
+  $('search').addEventListener('input', () => {
+    search = $('search').value;
+    $('parts').scrollTop = 0;
     render();
   });
-  window.addEventListener('resize', () => world.resize());
-  world.resize();
-  buildWall();
+
+  // One set of listeners for however many tiles there are.
+  const under = (e) => e.target.closest('.part');
+  $('parts').addEventListener('click', (e) => {
+    const b = under(e);
+    if (!b) return;
+    if (e.detail === 0 && picked === b.dataset.id) putOn();
+    else choose(b.dataset.id);
+  });
+  $('parts').addEventListener('dblclick', (e) => under(e) && putOn());
+  $('parts').addEventListener('mouseover', (e) => {
+    const b = under(e);
+    if (b && !b.contains(e.relatedTarget)) look(b.dataset.id);
+  });
+  $('parts').addEventListener('mouseout', (e) => under(e) && !under(e).contains(e.relatedTarget) && clearTimeout(looking));
+  $('parts').addEventListener('focusin', (e) => under(e) && look(under(e).dataset.id));
+  $('parts').addEventListener('keydown', (e) => {
+    const b = under(e);
+    if (!b || !/^Arrow/.test(e.key)) return;
+    e.preventDefault();
+    const all = [...$('parts').querySelectorAll('.part')];
+    const at = all.indexOf(b);
+    const here = b.getBoundingClientRect();
+    const middle = here.left + here.width / 2;
+    // Up and down go to the closest tile in the next row, which can be in another group.
+    function row(step) {
+      let best = null;
+      for (let i = at + step; all[i]; i += step) {
+        const box = all[i].getBoundingClientRect();
+        if (Math.abs(box.top - here.top) < 4) continue;
+        if (best && Math.abs(box.top - best.top) > 4) break;
+        const off = Math.abs(box.left + box.width / 2 - middle);
+        if (!best || off < best.off) best = { tile: all[i], top: box.top, off };
+      }
+      return best && best.tile;
+    }
+    const next = { ArrowRight: () => all[at + 1], ArrowLeft: () => all[at - 1], ArrowDown: () => row(1), ArrowUp: () => row(-1) }[e.key]();
+    if (!next) return;
+    b.tabIndex = -1;
+    next.tabIndex = 0;
+    next.focus();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || page !== 'car' || !state) return;
+    if (giving) giving = false;
+    else if (search) search = $('search').value = '';
+    else picked = null;
+    render();
+  });
+  window.addEventListener('mousedown', (e) => {
+    if (!giving || $('itemActs').contains(e.target)) return;
+    giving = false;
+    render();
+  });
+
+  buildSlots();
+  turnTo('car');
+  new ResizeObserver(fit).observe($('stageBox'));
   setInterval(() => {
-    if (document.hidden) return;
+    if (!state || document.hidden || page !== 'car') return;
+    if (toTake.length) takePhoto(...toTake.shift());
+    // The car stops when you're doing something else.
+    if (!document.hasFocus() && awake <= 0) return;
+    awake -= 1;
     animate();
-    paintTiles();
   }, 1000 / 30);
   garage.ready();
 })();
