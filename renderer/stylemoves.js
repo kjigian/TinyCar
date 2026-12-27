@@ -17,7 +17,14 @@
     const { world } = car;
     const { g, dpr, S } = world;
     g.save();
-    g.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+    // The road is always at the bottom of the picture, and the tall window's picture is as high as the monitor.
+    g.setTransform(dpr * S, 0, 0, dpr * S, 0, world.cv.height - Math.round(world.H * dpr));
+    if (world.sky) {
+      // Some art runs off the top of the strip. Keep it cut off there, or it would stick out over the desktop.
+      g.beginPath();
+      g.rect(0, 0, world.W / S, world.H / S);
+      g.clip();
+    }
     g.imageSmoothingEnabled = true;
     const v = { W: world.W / S, H: world.H / S, cx: car.cx / S, tall: car.h / S, wide: car.w / S, unit: world.unit, car };
     draw(g, v);
