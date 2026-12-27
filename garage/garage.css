@@ -22,12 +22,20 @@ header .key:focus-visible { outline-color: #fff; }
 /* ---- your car: the bay on the left, the parts wall on the right, the counter below it ---- */
 main { --side: 51px; --ceiling: 54px; --floor: 78px; position: relative; display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 1fr); min-height: 0; padding: var(--ceiling) var(--side) 0; image-rendering: pixelated; }
 body:has(#car:not([hidden])) nav button[aria-selected="true"] { background: #143c40; }
+@font-face { font-family: 'Shop Sign'; src: url('../assets/fonts/bungee-caps.woff2') format('woff2'); }
 /* You're standing outside, looking in. The canvas has the back wall, the two sides, the ceiling and the floor. */
 .room { position: absolute; inset: 0; overflow: hidden; }
 #room, #neon { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .room img { position: absolute; }
 .room .hang { zoom: 2; }
-.room .garage { left: calc((var(--side) + clamp(376px, 37%, 440px) / 2) / 2); top: 1px; transform: translateX(-50%); }
+/* The sign over the door. Click it to have it repainted. */
+#shop { position: absolute; z-index: 2; left: calc(var(--side) + (100% - 2 * var(--side)) * 0.185); top: 2px; transform: translateX(-50%); padding: 0; background: none; }
+#shopSign { display: block; zoom: 2; image-rendering: pixelated; }
+#shop:hover, #shop[aria-expanded="true"] { filter: brightness(1.1); }
+#shop:hover::after { content: ''; position: absolute; right: -10px; bottom: -8px; width: 27px; height: 27px; background: url('../assets/pics/ui.brush.webp') 0 0 / 27px 27px; image-rendering: pixelated; }
+#shopForm { --edge: var(--ink); position: absolute; z-index: 3; left: calc(var(--side) + 18px); top: 63px; width: 354px; padding: 11px 15px 13px; }
+#shopForm .row { display: flex; gap: 15px; margin: 10px 3px 13px; }
+#shopName { flex: 1; min-width: 0; height: 34px; text-transform: uppercase; }
 .room .honking { right: 32px; top: 1px; }
 .stack { left: -9px; bottom: 15px; width: 66px; height: 81px; }
 .drum { right: -3px; bottom: 12px; width: 51px; height: 75px; }

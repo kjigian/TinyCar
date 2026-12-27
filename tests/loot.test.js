@@ -564,6 +564,13 @@ test('the mud bomb: one a day, mailed ones count, and it comes back if it never 
   assert.ok(!loot.mudReady(old, tue));
 });
 
+test('the shop sign keeps only what can be painted', () => {
+  assert.equal(Items.cleanSign("  zach\u2019s   auto & hats! <b>"), "ZACH'S AUTO & HATS");
+  assert.equal(Items.cleanSign('\u{1F438}'), '');
+  assert.equal(fresh({ shopName: 'x'.repeat(60) }).shopName.length, Items.SIGN_LONGEST);
+  assert.equal(fresh({ shopName: { a: 1 } }).shopName.length <= Items.SIGN_LONGEST, true);
+  assert.equal(fresh().shopName, '');
+});
 test('every part, driver, emote and background has a picture, and they match how things look now', () => {
   const fs = require('node:fs');
   const { DIR, STAMP, stamp } = require('../build/pictures');

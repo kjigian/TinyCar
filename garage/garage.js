@@ -594,6 +594,7 @@
     renderParts();
     renderInfo();
     renderPlate();
+    renderSign();
     const on = trying();
     if (!sameLook(on, car.look)) {
       car.setLook(on);
@@ -757,6 +758,102 @@
   for (const art of [bricks, ...HUNG.map((h) => h.art)]) art.addEventListener('load', drawRoom);
   new ResizeObserver(drawRoom).observe($('car'));
 
+  // ---------- the sign over the door ----------
+  // Painted here, because it says whatever you want it to. The letters get smaller until they fit.
+  const lettering = document.fonts.load("19px 'Shop Sign'", 'GARAGE');
+  function paintSign(text, flash = -1) {
+    const room = Math.floor(($('stageBox').clientWidth - 6) / 2) - 18;
+    const rough = document.createElement('canvas');
+    const t = rough.getContext('2d', { willReadFrequently: true });
+    let size = 19;
+    const font = () => (t.font = `${size}px 'Shop Sign'`);
+    for (font(); size > 9 && t.measureText(text).width > room; font()) size -= 1;
+    Object.assign(rough, { width: Math.ceil(t.measureText(text).width) + 8, height: 30 });
+    font();
+    t.fillText(text, 4, 24);
+    const { data, width } = t.getImageData(0, 0, rough.width, 30);
+    const on = (x, y) => data[(y * width + x) * 4 + 3] > 120;
+    let [l, r] = [width, 0];
+    for (let y = 0; y < 30; y++) for (let x = 0; x < width; x++) if (on(x, y)) [l, r] = [Math.min(l, x), Math.max(r, x + 1)];
+    if (r <= l) return;
+    const c = $('shopSign');
+    const [w, h] = [r - l + 18, 25]; // always the same height, so the letters sit in the middle of it
+    Object.assign(c, { width: w, height: h });
+    const g = c.getContext('2d');
+    const box = (color, x, y, bw = 1, bh = 1) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, bw, bh);
+    };
+    for (const [color, i] of [['#24313a', 0], ['#b8282b', 1]]) {
+      box(color, i + 2, i, w - 2 * i - 4, h - 2 * i);
+      box(color, i + 1, i + 1, w - 2 * i - 2, h - 2 * i - 2);
+      box(color, i, i + 2, w - 2 * i, h - 2 * i - 4);
+    }
+    // Bulbs all the way round. Two are out, unless it's showing off.
+    const bulbs = [];
+    for (let x = 4; x < w - 4; x += 5) bulbs.push([x, 2], [x, h - 4]);
+    for (let y = 7; y < h - 6; y += 5) bulbs.push([2, y], [w - 4, y]);
+    bulbs.forEach(([x, y], i) => {
+      const lit = flash < 0 ? i !== 6 && i !== 17 : ((x + y) / 5 + flash) % 2 < 1;
+      box(lit ? '#ffc83d' : '#6b3b26', x, y, 2, 2);
+      if (lit) box('#fff8dc', x, y);
+    });
+    const tall = Math.round(size * 0.72);
+    const down = Math.round((h - tall) / 2) + tall - 24;
+    for (const [color, off] of [['#6d1420', 1], ['#fff3c9', 0]]) {
+      for (let y = 0; y < 30; y++) for (let x = l; x < r; x++) if (on(x, y)) box(color, x - l + 9 + off, y + down + off);
+    }
+  }
+  let signSays = '';
+  function renderSign() {
+    const typing = !$('shopForm').hidden;
+    const text = (typing ? Items.cleanSign($('shopName').value) : state.shopName) || 'GARAGE';
+    const key = `${text}${$('stageBox').clientWidth}`;
+    if (key === signSays) return;
+    signSays = key;
+    $('shop').setAttribute('aria-label', `The sign says ${text}. Change it`);
+    lettering.then(() => key === signSays && paintSign(text));
+  }
+  let flashing = null;
+  function showOffSign() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let n = 0;
+    clearInterval(flashing);
+    flashing = setInterval(() => {
+      n += 1;
+      if (n > 14) clearInterval(flashing);
+      paintSign(state.shopName || 'GARAGE', n > 14 ? -1 : n);
+    }, 110);
+  }
+  function askSign(open) {
+    if ($('shopForm').hidden === !open) return;
+    $('shopForm').hidden = !open;
+    $('shop').setAttribute('aria-expanded', open);
+    if (open) {
+      $('shopName').value = state.shopName;
+      $('shopBack').hidden = !state.shopName;
+      $('shopName').focus();
+      $('shopName').select();
+    }
+    renderSign();
+  }
+  function nameShop(text) {
+    state.shopName = Items.cleanSign(text); // so it doesn't flicker back while the app hears about it
+    garage.shopName(text);
+    keeper.glad = performance.now() + 1500;
+    askSign(false);
+    showOffSign();
+    $('shop').focus({ preventScroll: true });
+  }
+  $('shopName').maxLength = Items.SIGN_LONGEST;
+  $('shop').addEventListener('click', () => askSign($('shopForm').hidden));
+  $('shopName').addEventListener('input', renderSign);
+  $('shopBack').addEventListener('click', () => nameShop(''));
+  $('shopForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    nameShop($('shopName').value);
+  });
+
   // ---------- the big car ----------
   const world = new World($('stage'));
   const car = new Car(world);
@@ -770,6 +867,7 @@
     world.S = h > 440 && w > 390 ? 5 : h > 230 && w > 350 ? 4 : 3;
     world.resize();
     awake = Math.max(awake, 2);
+    if (state) renderSign();
   }
   // It has to go somewhere, and the garage doesn't.
   function treadmill(g, dpr) {
@@ -959,6 +1057,10 @@
   });
   window.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || page !== 'car' || !state) return;
+    if (!$('shopForm').hidden) {
+      askSign(false);
+      return void $('shop').focus();
+    }
     if (giving) giving = false;
     else if (search) search = $('search').value = '';
     else picked = null;
@@ -971,6 +1073,7 @@
     keeper.look = Math.abs(off) < 60 ? 0 : Math.sign(off);
   });
   window.addEventListener('mousedown', (e) => {
+    if (!$('shopForm').hidden && !$('shopForm').contains(e.target) && !$('shop').contains(e.target)) askSign(false);
     if (!giving || $('itemActs').contains(e.target)) return;
     giving = false;
     render();

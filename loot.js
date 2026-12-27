@@ -64,6 +64,7 @@ function repair(save) {
   save.stats = tidy(save.stats);
   save.goals = Object.fromEntries(Goals.GOALS.filter((g) => save.goals && Object.hasOwn(save.goals, g.id)).map((g) => [g.id, 1]));
   save.outfits = (Array.isArray(save.outfits) ? save.outfits : []).filter((o) => o && o.look).slice(0, MAX_OUTFITS).map((o) => ({ name: outfitName(o.name) || 'OUTFIT', look: Items.cleanLook(o.look) }));
+  save.shopName = Items.cleanSign(save.shopName);
   save.fresh = (save.fresh || []).filter((id) => owned[id]);
   save.combos = (save.combos || []).filter((id) => Items.COMBOS.some((c) => c.id === id));
   save.emotes = Object.fromEntries(Object.keys(save.emotes || {}).filter((id) => Object.hasOwn(EMOTES, id) && EMOTES[id].rarity !== 'starter').map((id) => [id, 1]));

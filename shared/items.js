@@ -505,6 +505,19 @@
       .slice(0, 10);
   }
 
+  // What the sign over the garage says. Only what the sign painter has letters for. Empty means nobody has changed it.
+  const SIGN_LONGEST = 18;
+  function cleanSign(text) {
+    return String(text || '')
+      .toUpperCase()
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[^A-Z0-9 '&!?.-]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, SIGN_LONGEST)
+      .trim();
+  }
+
   function cleanCode(code) {
     return String(code || '')
       .toUpperCase()
@@ -523,5 +536,5 @@
     }));
   }
 
-  return { LUCKY_AFTER, odds, SLOTS, DRIVERS, isDriver, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanCode };
+  return { LUCKY_AFTER, odds, SLOTS, DRIVERS, isDriver, SEASONS, seasonOn, RARITY, ITEMS, STARTER, COMBOS, STYLES, setProgress, canUseScene, worn, isBig, isLegendary, cleanLook, combosFor, cleanName, cleanSign, SIGN_LONGEST, cleanCode };
 });

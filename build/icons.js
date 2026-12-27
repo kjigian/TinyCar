@@ -11,6 +11,7 @@ const ICONS = {
   dice: ['...kkkkkkk.', '..kwwwwwkk.', '.kwwkwwkwk.', 'kkkkkkkwwk.', 'kwwwwwkwkk.', 'kwkwkwkwwk.', 'kwwwwwkkwk.', 'kwkwkwkwk..', 'kwwwwwkk...', 'kkkkkkk....'],
   shirt: ['.kkk...kkk.', 'kmmkkkkkmmk', 'kmmmkMkmmmk', 'kkmmmmmmmkk', '.kkmmmmmkk.', '..kmmymmk..', '..kmyyymk..', '..kmmymmk..', '..kMMMMMk..', '..kkkkkkk..'],
   search: ['..kkkk....', '.kCCCCk...', 'kCwCCCCk..', 'kCCCCCCk..', 'kCCCCCCk..', '.kCCCCk...', '..kkkkSk..', '......kSk.', '.......kSk', '........kk'],
+  brush: ['......kkk', '.....kttk', '....kttk.', '...kttk..', '..kSSk...', '.kyySk...', 'kyyyk....', 'kyyk.....', 'kkk......'],
   chat: ['.kkkkkkkkkk.', 'kwwwwwwwwwwk', 'kwwkwwwwkwwk', 'kwwkwwwwkwwk', 'kwwwwwwwwwwk', 'kwkwwwwwwkwk', 'kwwkkkkkkwwk', 'kwwwwwwwwwwk', '.kkkwwkkkkk.', '...kwk......', '...kk.......'],
   flag: ['kk.........', 'kSkkkkkkkk.', 'kSkwwkkwwkk', 'kSkwwkkwwkk', 'kSwkkwwkkwk', 'kSwkkwwkkwk', 'kSkwwkkwwkk', 'kSkkkkkkkk.', 'kSk........', 'kSk........', 'kkk........'],
   frog: ['.kkk...kkk.', 'kwwgk.kgwwk', 'kwkgkkkgkwk', 'kggggggggggk', 'kgkgggggggkk', 'kggkkkkkkggk', '.kgggggggk.', 'kkgLLLLLgkk', 'kgkgLLLgkgk', 'kkkkkkkkkkk'],

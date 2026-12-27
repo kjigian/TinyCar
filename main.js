@@ -367,6 +367,7 @@ function showGarageState() {
     pals,
     scores: save.scores,
     cars: save.cars,
+    shopName: save.shopName,
     visible: save.visible,
   });
 }
@@ -718,6 +719,7 @@ function listen() {
     if (isItem(item) && loot.extras(save, item) && convoy.people.some((p) => p.id === friendId)) act('gift', friendId, item);
   });
   ipcMain.on('rename', (_e, name) => changed({ name: Items.cleanName(name) }));
+  ipcMain.on('shop-name', (_e, text) => changed({ shopName: Items.cleanSign(text) }));
   ipcMain.on('join', (_e, typed) => {
     const code = typed === null ? newCode() : Items.cleanCode(typed);
     if (code.length !== 6) return;

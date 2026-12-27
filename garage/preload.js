@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('garage', {
   equip: (slot, id) => ipcRenderer.send('equip', slot, id),
   outfit: (what, value) => ipcRenderer.send('outfit', what, value),
   seen: (ids) => ipcRenderer.send('seen', ids),
+  shopName: (text) => ipcRenderer.send('shop-name', text),
   trade: () => ipcRenderer.send('trade'),
   gift: (item, friendId) => ipcRenderer.send('gift', item, friendId),
   mailPart: (item, friendId) => ipcRenderer.send('mail-send', friendId, { kind: 'gift', item }),

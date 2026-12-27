@@ -23,11 +23,16 @@
   <div class="room" aria-hidden="true">
     <canvas id="room"></canvas>
     <canvas id="neon"></canvas>
-    <img class="hang garage" src="../assets/pics/sign.garage.webp" alt="">
     <img class="hang honking" src="../assets/pics/sign.honking.webp" alt="">
     <img class="prop stack" src="../assets/pics/shop.tires.webp" alt="">
     <img class="prop drum" src="../assets/pics/shop.drum.webp" alt="">
   </div>
+  <button id="shop" title="Change what the sign says" aria-haspopup="true" aria-expanded="false"><canvas id="shopSign"></canvas></button>
+  <form id="shopForm" class="box" hidden>
+    <label for="shopName">What should the sign say?</label>
+    <div class="row"><input id="shopName" class="field" autocomplete="off" spellcheck="false" placeholder="GARAGE"><button class="key main">Paint it</button></div>
+    <button type="button" class="link" id="shopBack">Go back to GARAGE</button>
+  </form>
   <section class="left" aria-label="Your car">
     <div class="stage box" id="stageBox">
       <i class="post"></i><i class="post"></i><img class="dent" src="../assets/pics/shop.dent.webp" alt="">
