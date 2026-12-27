@@ -604,10 +604,19 @@
 
   // ---------- the room ----------
   // One block here is three pixels on screen. Only drawn again when the window changes size.
-  const bricks = Object.assign(new Image(), { src: '../assets/pics/shop.wall.webp' });
+  const picture = (name) => Object.assign(new Image(), { src: `../assets/pics/${name}.webp` });
+  const bricks = picture('shop.wall');
+  // What hangs flat on the side walls: how far down it starts and ends, and how far along the wall, from the corner to you.
+  const HUNG = [
+    { art: picture('sign.tires'), from: 0.06, to: 0.34, near: [0.12, 0.88], board: true },
+    { art: picture('shop.hose'), from: 0.43, to: 0.55, near: [0.2, 0.86] },
+    { art: picture('sign.open'), from: 0.07, to: 0.34, near: [0.12, 0.88], right: true, neon: true, board: true },
+    { art: picture('sign.oil'), from: 0.41, to: 0.5, near: [0.14, 0.86], right: true },
+    { art: picture('shop.extinguisher'), from: 0.58, to: 0.68, near: [0.34, 0.74], right: true },
+  ];
   function drawRoom() {
     const { clientWidth, clientHeight } = $('car');
-    if (!clientWidth || !bricks.complete) return;
+    if (!clientWidth || !bricks.complete || HUNG.some((h) => !h.art.complete)) return;
     const style = getComputedStyle($('car'));
     const [D, C, F] = ['--side', '--ceiling', '--floor'].map((name) => Math.round(parseFloat(style.getPropertyValue(name)) / 3));
     const [W, H] = [Math.ceil(clientWidth / 3), Math.ceil(clientHeight / 3)];
@@ -710,8 +719,42 @@
       }
       box('#17524f', right ? W - D : D - 1, C, 1, floor - C);
     }
+
+    // Everything on them leans the way the tiles do: squeezed from the side, and taller the closer it gets.
+    const lit = $('neon');
+    Object.assign(lit, { width: W, height: H });
+    Object.assign(lit.style, { width: c.style.width, height: c.style.height });
+    for (const { art, from, to, near, right, neon, board } of D < 14 ? [] : HUNG) {
+      const on = neon ? lit.getContext('2d') : g;
+      on.imageSmoothingEnabled = false;
+      const [first, last] = near.map((k) => Math.round(k * D));
+      const along = (i) => (i / D) ** 0.8; // the far end looks more squeezed than the near one
+      for (let i = first; i <= last; i++) {
+        const x = right ? W - D + i : D - 1 - i;
+        const t = (i + 1) / D;
+        const [top, bottom] = [C * (1 - t), floor + F * t];
+        const [y, end] = [from, to].map((v) => Math.round(top + (bottom - top) * v));
+        const k = (along(i + 0.5) - along(first)) / (along(last + 1) - along(first));
+        const sx = Math.min(art.width - 1, Math.floor((right ? k : 1 - k) * art.width));
+        g.fillStyle = 'rgba(8, 24, 30, 0.45)'; // its shadow, just below it
+        if (board) g.fillRect(x, y + 2, 1, end - y);
+        on.drawImage(art, sx, 0, 1, art.height, x, y, 1, end - y);
+      }
+      if (!neon) continue;
+      // The wall around it is pink.
+      on.globalCompositeOperation = 'destination-over';
+      for (let i = 0; i < D; i++) {
+        const t = (i + 1) / D;
+        const [top, bottom] = [C * (1 - t), floor + F * t];
+        for (const [more, alpha] of [[0.012, 0.16], [0.03, 0.12], [0.055, 0.08]]) {
+          on.fillStyle = `rgba(255, 90, 140, ${alpha})`;
+          const y = Math.round(top + (bottom - top) * (from - more));
+          on.fillRect(W - D + i, y, 1, Math.round(top + (bottom - top) * (to + more)) - y);
+        }
+      }
+    }
   }
-  bricks.addEventListener('load', drawRoom);
+  for (const art of [bricks, ...HUNG.map((h) => h.art)]) art.addEventListener('load', drawRoom);
   new ResizeObserver(drawRoom).observe($('car'));
 
   // ---------- the big car ----------

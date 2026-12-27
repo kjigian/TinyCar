@@ -24,22 +24,17 @@ main { --side: 51px; --ceiling: 54px; --floor: 78px; position: relative; display
 body:has(#car:not([hidden])) nav button[aria-selected="true"] { background: #143c40; }
 /* You're standing outside, looking in. The canvas has the back wall, the two sides, the ceiling and the floor. */
 .room { position: absolute; inset: 0; overflow: hidden; }
-#room { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
+#room, #neon { position: absolute; left: 0; top: 0; image-rendering: pixelated; }
 .room img { position: absolute; }
-.room .hang, .room .sign { zoom: 2; }
+.room .hang { zoom: 2; }
 .room .garage { left: calc((var(--side) + clamp(376px, 37%, 440px) / 2) / 2); top: 1px; transform: translateX(-50%); }
 .room .honking { right: 32px; top: 1px; }
-.room .tires { left: 1px; top: 34px; }
-.room .open { right: 1px; top: 40px; }
-.room .oil { right: 1px; top: 150px; }
-.hose { left: 3px; top: 336px; width: 45px; height: 72px; }
-.extinguisher { right: 9px; top: 396px; width: 33px; height: 57px; }
 .stack { left: -9px; bottom: 15px; width: 66px; height: 81px; }
 .drum { right: -3px; bottom: 12px; width: 51px; height: 75px; }
 /* The neon buzzes now and then. */
-.room .open { animation: buzz 9s steps(1) infinite; }
+#neon { animation: buzz 9s steps(1) infinite; }
 @keyframes buzz { 0%, 91%, 93%, 95.5%, 100% { filter: none; } 90%, 92%, 94.5% { filter: brightness(0.55); } }
-@media (prefers-reduced-motion: reduce) { .room .open { animation: none; } }
+@media (prefers-reduced-motion: reduce) { #neon { animation: none; } }
 .left, .right { position: relative; }
 .left { display: flex; flex-direction: column; gap: 15px; min-height: 0; padding: 6px 3px 0 9px; }
 /* The car runs on a treadmill in the doorway. */
@@ -263,7 +258,7 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 /* In a small window the search goes under the sign. */
 @media (max-width: 1080px) {
   main { --side: 27px; --ceiling: 45px; }
-  .room .sign, .hose, .extinguisher, .stack, .drum, .room .honking { display: none; }
+  .stack, .drum, .room .honking { display: none; }
   .top { flex-wrap: wrap; padding: 8px 15px 5px 18px; }
   .tools { flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; max-width: none; }
   #search { flex: 1; min-width: 0; }
@@ -273,7 +268,6 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 }
 @media (max-height: 760px) {
   main { --floor: 51px; }
-  .hose, .extinguisher { display: none; }
   .act { margin-bottom: 12px; }
   .left { gap: 12px; padding: 3px 3px 0 6px; }
   .chest { gap: 6px; margin-bottom: 27px; }
