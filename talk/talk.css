@@ -1,14 +1,14 @@
 /* The window that opens over your car: what friends said, your emotes, and a line to type in. The look is in shared/pixel.css. */
-main { height: 100%; display: flex; flex-direction: column; background: var(--page); border: 3px solid var(--ink); }
+main { height: 100%; display: flex; flex-direction: column; background: var(--wall); border: 3px solid var(--ink); }
 /* Drag the window by its top bar. */
-header { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 6px 3px 10px; background: var(--ink); color: #fff; -webkit-app-region: drag; }
+header { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 6px 3px 10px; background: var(--bar); color: var(--bar-text); -webkit-app-region: drag; }
 header span { flex: 1; }
-header button { height: 27px; padding: 0 9px 3px; background: #35304a; color: #fff; -webkit-app-region: no-drag; }
-header button:hover { background: #57506f; }
+header button { height: 27px; padding: 0 9px 3px; background: var(--tab); color: var(--bar-text); -webkit-app-region: no-drag; }
+header button:hover { background: var(--tab-hi); }
 header button:focus-visible { outline-color: var(--paint); outline-offset: 0; }
 #close .icon { filter: invert(1); }
 #pin[aria-pressed="true"] { background: var(--paint); color: var(--ink); }
-#log { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 13px; background: var(--go); color: #fff; border-bottom: 3px solid var(--ink); --page: var(--go); --line: #8fc7a5; }
+#log { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 13px; background: var(--log); color: #fff; border-bottom: 3px solid var(--ink); }
 #log li { overflow-wrap: anywhere; }
 #log b { color: var(--paint); }
 #log .quiet { color: #dcefe3; }

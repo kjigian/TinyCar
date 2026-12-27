@@ -333,7 +333,7 @@ function openGarage() {
     minWidth: 900,
     minHeight: 600,
     title: 'Tiny Car garage',
-    backgroundColor: '#ece8f4',
+    backgroundColor: '#2b8c86',
     icon: path.join(__dirname, 'assets', 'tray.png'),
     autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'garage', 'preload.js'), spellcheck: false },

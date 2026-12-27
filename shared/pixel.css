@@ -2,21 +2,42 @@
    corners, like the car. The lettering is Jersey 10 (assets/fonts), whose letters are 10 pixels tall at this size. */
 @font-face { font-family: 'Tiny Pixel'; src: url('../assets/fonts/jersey-10.woff2') format('woff2'); }
 :root {
-  --ink: #1e1a2b;
-  --soft: #5a566b;
-  --line: #b9b4cb;
-  --page: #ece8f4;
-  --peg: #dcd6e8;
-  --shade: #dfdaea;
-  --card: #ffffff;
-  --paint: #ffd23f;
-  --lit: #fff0a8;
-  --go: #1c7a45;
-  --stop: #c22f3a;
+  /* A 1950s service station: teal tiles, a cherry red strip, cream signs. */
+  --ink: #24313a; /* outlines, and words on yellow */
+  --bar: #b8282b; /* the red strip across the top */
+  --bar-text: #fff3c9;
+  --tab: #8f1d25;
+  --tab-hi: #d5483f;
+  --page: #2b8c86; /* the tiled wall */
+  --page-text: #fff6d6;
+  --page-soft: #b9ebdc;
+  --wall: linear-gradient(#267d78 3px, transparent 3px) 0 0/48px 48px, linear-gradient(90deg, #267d78 3px, transparent 3px) 0 0/48px 48px, #2b8c86;
+  --card: #f7e6b5; /* signs and buttons */
+  --card-under: #dcc48a;
+  --text: #24313a;
+  --soft: #7a5a3c;
+  --line: #24313a;
+  --rule: #e3cd96;
+  --field: #fdf1cf;
+  --groove: #c4ab74;
+  --shade: #20716d; /* what you haven't found, and buttons you can't press */
+  --shade-text: #8fd3c4;
+  --ghost: brightness(0) opacity(.36);
+  --gold: #ffd96b;
+  --paint: #ffc83d; /* the button to press */
+  --paint-hi: #ffd970;
+  --paint-under: #e08a1e;
+  --lit: #ffe27a; /* what's picked */
+  --lit-under: #ffc83d;
+  --lit-text: #24313a;
+  --go: #1c6b52;
+  --good: #1c6b52;
+  --stop: #cc2d30;
+  --log: #1b5e5a;
   --big: 37.3333px; /* twice the size, for the few big words */
   font: 18.6667px/20px 'Tiny Pixel', 'Segoe UI', sans-serif;
   font-synthesis: none;
-  color: var(--ink);
+  color: var(--page-text);
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -36,16 +57,19 @@ button:disabled { cursor: default; }
 /* A frame with its corners knocked off. The frame sits outside the box, so leave 3px around it. */
 .box, .key, .field {
   --edge: var(--line);
+  --fill: var(--stop);
   background: var(--card);
+  color: var(--text);
   box-shadow: 0 -3px var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 3px 0 var(--edge);
 }
 .field { padding: 0 10px; user-select: text; }
 .field:focus-visible { --edge: var(--ink); }
-.field::placeholder { color: #6d687f; }
+.field { background: var(--field); }
+.field::placeholder { color: var(--soft); }
 .field::-webkit-search-cancel-button { appearance: none; }
 /* Buttons have a thick bottom edge, and go down when you press them. */
 .key {
-  --under: #cfcadc;
+  --under: var(--card-under);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,19 +81,19 @@ button:disabled { cursor: default; }
 }
 .key:hover:enabled { --edge: var(--ink); }
 .key:active:enabled { --under: transparent; padding: 4px 12px 0; }
-.key.main { --edge: var(--ink); --under: #d99a1c; background: var(--paint); }
-.key.main:hover:enabled { background: #ffe07a; }
-.key:disabled { --edge: #b9b4cb; --under: #c6c1d4; background: #d8d3e3; color: #646076; }
+.key.main { --edge: var(--ink); --under: var(--paint-under); background: var(--paint); color: var(--ink); }
+.key.main:hover:enabled { background: var(--paint-hi); }
+.key:disabled { --edge: var(--shade); --under: transparent; background: var(--shade); color: var(--shade-text); }
 .key:disabled .icon { filter: grayscale(1); opacity: 0.5; }
-.key[aria-pressed="true"], .key[aria-selected="true"] { --edge: var(--ink); --under: #e8c24a; background: var(--lit); }
-.link { padding: 0; background: none; color: var(--soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
-.link:hover { color: var(--ink); }
+.key[aria-pressed="true"], .key[aria-selected="true"] { --edge: var(--ink); --under: var(--lit-under); background: var(--lit); color: var(--lit-text); }
+.link { padding: 0; background: none; color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.link:hover { color: var(--paint); }
 
 /* Pixel pictures are shown at twice their size. */
 .icon { zoom: 2; image-rendering: pixelated; flex: none; }
 
 /* Bars fill up block by block. */
-progress { appearance: none; display: block; width: 100%; height: 9px; border: 0; background: var(--shade); }
+progress { appearance: none; display: block; width: 100%; height: 9px; border: 0; background: var(--groove); }
 progress::-webkit-progress-bar { background: transparent; }
 progress::-webkit-progress-value { background: repeating-linear-gradient(90deg, var(--fill, var(--paint)) 0 6px, transparent 6px 9px); }
 

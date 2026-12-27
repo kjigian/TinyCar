@@ -47,7 +47,7 @@ function open(near, { tab = null, friend = null } = {}) {
     skipTaskbar: true,
     alwaysOnTop: true,
     show: false,
-    backgroundColor: '#ece8f4',
+    backgroundColor: '#2b8c86',
     title: 'Tiny Car menu',
     webPreferences: { preload: path.join(__dirname, 'panel', 'preload.js'), spellcheck: false },
   });
