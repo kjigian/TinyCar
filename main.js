@@ -330,8 +330,8 @@ function openGarage() {
   garage = new BrowserWindow({
     width: Math.min(1160, area.width - 40),
     height: Math.min(860, area.height - 40),
-    minWidth: 900,
-    minHeight: 600,
+    minWidth: 940,
+    minHeight: 640,
     title: 'Tiny Car garage',
     backgroundColor: '#2b8c86',
     icon: path.join(__dirname, 'assets', 'tray.png'),

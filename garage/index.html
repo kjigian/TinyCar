@@ -22,6 +22,7 @@
 <main id="car" role="tabpanel" aria-labelledby="tab-car">
   <section class="left" aria-label="Your car">
     <div class="stage box" id="stageBox">
+      <i class="post"></i><i class="post"></i><img class="dent" src="../assets/pics/shop.dent.webp" alt="">
       <canvas id="stage"></canvas>
       <div class="plate">
         <h1 id="carName"></h1>
@@ -29,7 +30,7 @@
         <div id="pins" class="pins"></div>
       </div>
     </div>
-    <div class="slots">
+    <div class="chest">
       <div id="slots" role="tablist" aria-label="Kinds of part"></div>
       <button id="surprise" class="key"><img class="icon" src="../assets/pics/ui.dice.webp" alt="">Surprise me</button>
     </div>
@@ -37,13 +38,17 @@
 
   <section class="right" aria-label="Parts">
     <div class="top">
-      <h2><span id="slotTitle"></span> <small id="slotCount"></small></h2>
-      <input id="search" class="field" type="search" autocomplete="off" spellcheck="false">
-      <div class="seg box" id="show" role="group" aria-label="Show"></div>
+      <h2><img id="sign" alt=""> <small id="slotCount"></small></h2>
+      <div class="tools">
+        <input id="search" class="field" type="search" autocomplete="off" spellcheck="false">
+        <div class="seg box" id="show" role="group" aria-label="Show"></div>
+      </div>
     </div>
     <div class="parts" id="parts" role="tabpanel"></div>
     <div class="act" id="act">
-      <div class="info">
+      <canvas id="keeper" width="24" height="24" aria-hidden="true"></canvas>
+      <img class="mug" src="../assets/pics/shop.mug.webp" alt="">
+      <div class="info box">
         <h3><span id="itemName"></span> <em class="tag" id="itemRarity" hidden></em></h3>
         <p id="itemNote"></p>
       </div>

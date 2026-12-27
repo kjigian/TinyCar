@@ -1,5 +1,5 @@
 /* The window that opens over your car: what friends said, your emotes, and a line to type in. The look is in shared/pixel.css. */
-main { height: 100%; display: flex; flex-direction: column; background: var(--wall); border: 3px solid var(--ink); }
+main { height: 100%; display: flex; flex-direction: column; background: var(--wall); image-rendering: pixelated; border: 3px solid var(--ink); }
 /* Drag the window by its top bar. */
 header { display: flex; align-items: center; gap: 9px; height: 42px; padding: 0 6px 3px 10px; background: var(--bar); color: var(--bar-text); -webkit-app-region: drag; }
 header span { flex: 1; }

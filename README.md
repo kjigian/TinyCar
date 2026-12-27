@@ -31,6 +31,7 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
   Friends see its miles and badges when they point at it
 - **Trying things on:** in the garage, one click tries a part on the big car. Double-click it, or press **Put it on**, to wear it.
   Search by name, or show only what's yours, missing or new
+- **Behind the counter:** whoever drives your car. They watch the mouse, tell you about the part you picked, and nod off if you leave
 - **Garage:** 782 parts to find, 23 combos, 13 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
@@ -56,7 +57,8 @@ sparklecatta-lang for the beatbox, to the U.S. Army Band and the U.S. Air Force 
 to Kenney (kenney.nl). The yodel is by Samuel_Copier_Country on Pixabay, used under the Pixabay Content License.
 
 The lettering in the garage, menu and chat is Jersey 10 by the Soft Type Project Authors, under the SIL Open Font License
-(`assets/fonts/LICENSE.txt`).
+(`assets/fonts/LICENSE.txt`). The signs are painted from Lobster, Titan One, Knewave, Bungee, Yellowtail, Permanent Marker,
+Oleo Script, Shrikhand and Chewy, which are free fonts too.
 
 ### Seasons
 
@@ -210,6 +212,7 @@ every friend's computer.
 | `renderer/race.js` | Drag races |
 | `garage/`, `panel/`, `talk/` | The garage, the menu and the chat window |
 | `shared/pixel.css` | The look all three share: lettering, frames, buttons |
+| `build/shop.js` | The garage's walls, shelves, counter and signs. The sign lettering is in `build/lettering`, and only its pixels ship |
 | `build/pictures.js`, `build/icons.js` | Draws the pictures the garage shows and saves them in `assets/pics` |
 
 To add a part, add a line in `shared/more.js` and its art in the matching `renderer/more-*.js`.

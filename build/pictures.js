@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { ICONS, VIEWS } = require('./icons');
+const { SHOP, SIGNS } = require('./shop');
 
 const ROOT = path.join(__dirname, '..');
 const DIR = path.join(ROOT, 'assets', 'pics');
@@ -17,7 +18,7 @@ function stamp() {
   const drawing = all.slice(0, all.indexOf('renderer/world.js')).filter((f) => f.startsWith('renderer/'));
   const sum = crypto.createHash('sha256');
   for (const f of drawing) sum.update(fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'));
-  sum.update(fs.readFileSync(path.join(__dirname, 'icons.js'), 'utf8').replace(/\r\n/g, '\n'));
+  for (const f of ['icons.js', 'shop.js', 'pictures.html']) sum.update(fs.readFileSync(path.join(__dirname, f), 'utf8').replace(/\r\n/g, '\n'));
   return sum.digest('hex').slice(0, 20);
 }
 
@@ -40,11 +41,13 @@ async function make() {
   }
   const jobs = [
     ...Object.keys(Items.ITEMS).map((id) => [id, `part(${JSON.stringify(id)})`]),
-    ...Items.DRIVERS.map((d) => [`driver.${d.id}`, `save(Drivers.icon(${JSON.stringify(d.id)}), 3)`]),
+    ...Items.DRIVERS.map((d) => [`driver.${d.id}`, `portrait(${JSON.stringify(d.id)})`]),
     ...Object.keys(EMOTES).map((id) => [`emote.${id}`, `save(Emotes.art(${JSON.stringify(id)}, 0.25), 4)`]),
     ...Items.STYLES.flatMap((s) => s.bodies).map((b) => [`scene.${b}`, `scene(${JSON.stringify(`body.${b}`)})`]),
     ...Object.entries(ICONS).map(([name, art]) => [`ui.${name}`, `save(Sprites.rows(...${JSON.stringify(art)}), 1)`]),
     ...Object.entries(VIEWS).map(([name, v]) => [`ui.${name}`, `view(${JSON.stringify(v.size)}, ${JSON.stringify(v.art || painted(v.paint))})`]),
+    ...Object.entries(SHOP).map(([name, v]) => [`shop.${name}`, `view(${JSON.stringify(v.size)}, ${JSON.stringify(painted(v.paint))})`]),
+    ...Object.entries(SIGNS).map(([name, s]) => [`sign.${name}`, `sign(${JSON.stringify(s)})`]),
   ];
   fs.mkdirSync(DIR, { recursive: true });
   const kept = new Set([path.basename(STAMP)]);

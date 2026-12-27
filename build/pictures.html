@@ -15,8 +15,28 @@
   }
   // The smooth ones are drawn at four times the size. Three is plenty here.
   function part(id) {
-    const art = Sprites.icon(id);
+    const art = settle(Sprites.icon(id), id.startsWith('wheels.'));
     return art.k ? save(art, 0.75, 0.85) : save(art, 3);
+  }
+  // Down to the bottom of its picture, so it stands on the shelf and doesn't hover over it. Wheels go up to their hook.
+  function settle(art, hang) {
+    const { width: w, height: h } = art;
+    const { data } = art.getContext('2d').getImageData(0, 0, w, h);
+    let bottom = h;
+    const empty = (y) => { for (let x = 0; x < w; x++) if (data[(y * w + x) * 4 + 3] > 90) return false; return true; };
+    while (bottom > 1 && empty(bottom - 1)) bottom -= 1;
+    const c = Sprites.canvas(w, h);
+    let top = 0;
+    while (top < h - 1 && empty(top)) top += 1;
+    c.getContext('2d').drawImage(art, 0, hang ? -top : h - bottom);
+    c.k = art.k;
+    return c;
+  }
+  // Drivers are framed close up.
+  function portrait(id) {
+    const c = Sprites.canvas(30, 26);
+    c.getContext('2d').drawImage(Drivers.icon(id), -11, 0);
+    return save(c, 3);
   }
   // Scenery comes in pieces, so ask until it's all there.
   function scene(id) {
@@ -35,6 +55,68 @@
       g.fillStyle = color;
       g.fillRect(...rect);
     }
+    return save(c, 1);
+  }
+
+  // A sign: letters with hard edges, painted on whatever board was around.
+  async function sign({ text, font, size, board, back, rim, color, under }) {
+    const face = new FontFace(font, `url(lettering/${font}.woff2)`);
+    document.fonts.add(await face.load());
+    const t = document.createElement('canvas');
+    [t.width, t.height] = [400, 90];
+    const tg = t.getContext('2d');
+    tg.font = `${size}px '${font}'`;
+    tg.fillText(text, 20, 55);
+    const { data } = tg.getImageData(0, 0, 400, 90);
+    const on = (x, y) => data[(y * 400 + x) * 4 + 3] > 120;
+    let [l, u, r, b] = [400, 90, 0, 0];
+    for (let y = 0; y < 90; y++) for (let x = 0; x < 400; x++) if (on(x, y)) [l, u, r, b] = [Math.min(l, x), Math.min(u, y), Math.max(r, x + 1), Math.max(b, y + 1)];
+    const [padX, padY] = [board === 'arrow' ? 12 : 11, 6];
+    const tip = board === 'arrow' ? 13 : 0;
+    const [w, h] = [r - l + padX * 2 + tip, b - u + padY * 2 + 1];
+    const c = document.createElement('canvas');
+    [c.width, c.height] = [w, h];
+    const g = c.getContext('2d');
+    const px = (col, x, y, pw = 1, ph = 1) => { g.fillStyle = col; g.fillRect(x, y, pw, ph); };
+    const INK = '#24313a';
+    const slab = (col, i, cut) => { // a rectangle with stepped corners, i in from the edge
+      px(col, i + cut, i, w - tip - (i + cut) * 2, h - i * 2);
+      for (let k = 1; k <= cut; k++) px(col, i + cut - k, i + k, w - tip - (i + cut - k) * 2, h - (i + k) * 2);
+    };
+    const screw = (x, y) => { px(INK, x, y, 3, 3); px('#c0cbdc', x + 1, y + 1); };
+    if (board === 'enamel' || board === 'tin' || board === 'brass') {
+      const cut = board === 'enamel' ? 4 : board === 'tin' ? 2 : 1;
+      slab(INK, 0, cut); slab(back, 1, cut); slab(rim, 3, cut); slab(back, 4, cut);
+      for (const x of [5, w - 8]) screw(x, Math.round(h / 2) - 1);
+      if (board === 'enamel') { // rust, where it chipped
+        for (const [x, y, n] of [[w - 15, h - 3, 5], [w - 13, h - 4, 2], [7, 1, 4], [8, 2, 2]]) px('#8f5430', x, y, n);
+        px('#5a3020', w - 14, h - 3, 2);
+      }
+      if (board === 'brass') for (let x = 8; x < w - 12; x += 17) px('#f3cf7a', x, 1, 7);
+    } else if (board === 'plank') {
+      px(INK, 0, 1, w, h - 2); px(INK, 2, 0, w - 7, h);
+      px(back, 1, 2, w - 2, h - 4); px(back, 3, 1, w - 9, h - 2);
+      for (let y = 5, k = 0; y < h - 3; y += 5, k += 1) { px(under, 4 + ((k * 23) % 30), y, 24); px(under, w - 40 + ((k * 13) % 16), y + 2, 18); }
+      px(INK, w - 1, 8, 1, 3); px(INK, w - 2, 9);
+      for (const [x, y] of [[4, 4], [w - 7, 3], [5, h - 7], [w - 7, h - 6]]) screw(x, y);
+    } else if (board === 'hazard') {
+      px(INK, 0, 0, w, h); px(back, 1, 1, w - 2, h - 2);
+      for (const y of [1, h - 4]) for (let x = 1; x < w - 1; x++) for (let k = 0; k < 3; k++) if ((x + k + (y > 5 ? 4 : 0)) % 8 < 4) px(INK, x, y + k);
+    } else if (board === 'cardboard') {
+      px(back, 1, 0, w - 4, h - 1); px(back, 0, 2, w, h - 5); px('#b9874c', 2, h - 1, w - 9);
+      for (let x = 3; x < w - 3; x += 2) px('#c39358', x, h - 2);
+      px('#b9874c', w - 6, 0, 1, 5); px('#b9874c', w - 5, 5, 4); // a bent corner
+      for (const x of [-2, w - 12]) { px('#efe6c4', x, 0, 14, 5); px('#dccf9f', x, 4, 14); } // tape
+    } else {
+      slab(INK, 0, 1);
+      for (let i = 0; i < tip; i++) px(INK, w - tip - 1 + i, Math.round((i * h) / (2 * tip)), 1, h - 2 * Math.round((i * h) / (2 * tip)));
+      slab(back, 1, 1); px(back, w - tip - 3, 1, 3, h - 2);
+      for (let i = 0; i < tip - 1; i++) { const k = Math.round((i * h) / (2 * tip)) + 1; px(back, w - tip - 1 + i, k, 1, h - 2 * k); }
+      for (let x = 6; x < w - tip; x += 8) for (const y of [2, h - 4]) { px(rim, x, y, 2, 2); }
+    }
+    const letters = (col, dx, dy) => { for (let y = u; y < b; y++) for (let x = l; x < r; x++) if (on(x, y)) px(col, x - l + padX + dx, y - u + padY + dy); };
+    letters(under, 1, 2);
+    letters(color, 0, 0);
     return save(c, 1);
   }
 </script>

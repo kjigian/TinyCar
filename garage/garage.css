@@ -1,6 +1,6 @@
 /* The garage: parts hang on a tiled wall, and the car drives by a window next to it. The look is in shared/pixel.css. */
-body { display: grid; grid-template: 57px minmax(0, 1fr) / 100%; background: var(--page); }
-.parts, .page { background: var(--wall); }
+body { overflow: hidden; display: grid; grid-template: 57px minmax(0, 1fr) / 100%; background: var(--page); }
+.page { background: var(--wall); background-attachment: local; image-rendering: pixelated; }
 .small { color: var(--page-soft); }
 .tag { display: inline-block; padding: 0 6px 1px; background: var(--rarity); color: var(--rarity-text, #fff); }
 
@@ -19,38 +19,58 @@ header .key:focus-visible { outline-color: #fff; }
 @media (max-width: 1080px) { .crate progress { display: none; } header { gap: 14px; padding: 0 12px; } nav button { padding: 0 11px; } }
 @media (max-width: 940px) { nav .icon { display: none; } }
 
-/* ---- your car ---- */
-main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 1fr); min-height: 0; }
-.left { display: flex; flex-direction: column; gap: 18px; min-height: 0; padding: 19px 3px 21px 19px; }
+/* ---- your car: the bay on the left, the parts wall on the right, the counter below it ---- */
+main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 1fr); min-height: 0; background: var(--wall); image-rendering: pixelated; }
+.left { display: flex; flex-direction: column; gap: 15px; min-height: 0; padding: 19px 3px 0 19px; }
+/* The car runs on a treadmill in the doorway. */
 .stage {
-  position: relative; flex: 1; min-height: 150px; overflow: hidden;
-  background: url('../assets/pics/ui.clouds.webp') 0 24px / 480px 120px repeat-x, url('../assets/pics/ui.hills.webp') 0 calc(100% - 40px) / 480px 102px repeat-x, #8fd0ec;
-  image-rendering: pixelated;
   --edge: var(--ink);
+  position: relative; flex: 1; min-height: 150px; overflow: hidden; image-rendering: pixelated;
+  background:
+    url('../assets/pics/shop.door.webp') 0 0 / 192px 57px repeat-x,
+    url('../assets/pics/shop.floor.webp') 0 100% / 432px 54px repeat-x,
+    url('../assets/pics/ui.clouds.webp') 0 78px / 480px 120px repeat-x,
+    url('../assets/pics/ui.hills.webp') 0 calc(100% - 51px) / 480px 102px repeat-x, #8fd0ec;
 }
+.post { position: absolute; top: 57px; bottom: 45px; left: 0; width: 21px; background: url('../assets/pics/shop.post.webp') 0 0 / 21px 48px; }
+.post + .post { left: auto; right: 0; }
+.dent { position: absolute; right: 66px; top: 21px; width: 42px; height: 27px; }
 #stage { position: absolute; inset: 0; width: 100%; height: 100%; }
-.plate { position: relative; width: fit-content; max-width: 100%; padding: 7px 12px 9px; background: rgba(143, 208, 236, 0.88); color: var(--ink); }
+/* The car's name hangs from the door on two chains. */
+.plate { position: relative; width: fit-content; max-width: calc(100% - 54px); margin: 24px 0 0 33px; padding: 5px 12px 8px; background: var(--card); color: var(--ink); box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink), inset 0 -3px var(--card-under); }
+.plate::before { content: ''; position: absolute; left: 18px; right: 18px; bottom: calc(100% + 3px); height: 21px; border: solid var(--ink); border-width: 0 3px; border-image: repeating-linear-gradient(var(--ink) 0 6px, #c0cbdc 6px 9px) 1; }
 .plate h1 { font-size: var(--big); line-height: 34px; }
-.plate p.trying { width: fit-content; margin-top: 3px; padding: 1px 8px 2px; background: var(--ink); color: #fff; }
+.plate p.trying { width: fit-content; margin-top: 2px; padding: 0 8px 2px; background: var(--ink); color: #fff; }
 .pins { display: flex; gap: 3px; }
 .pins canvas { width: 22px; height: 22px; image-rendering: pixelated; }
-.plate .pins { margin-top: 5px; }
+.plate .pins { margin-top: 4px; }
 
-.slots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+/* A red tool chest. Each drawer has a card in its window saying what's in there. */
+.chest { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-bottom: 18px; padding: 15px 9px 9px; background: linear-gradient(#d5483f 0 3px, #b8282b 3px 6px, var(--ink) 6px 9px, transparent 0), #8f1d25; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); }
+.chest::before, .chest::after { content: ''; position: absolute; top: calc(100% + 3px); left: 12px; width: 24px; height: 15px; background: url('../assets/pics/shop.caster.webp') 0 0 / 24px 15px; image-rendering: pixelated; }
+.chest::after { left: auto; right: 12px; }
 #slots { display: contents; }
-.slots .key { position: relative; min-width: 0; }
-.slots .slot { flex-direction: column; justify-content: space-between; gap: 0; height: 78px; padding: 7px 0 9px; }
-.slots .slot > img, .slots .slot > .none { width: 76px; height: 38px; object-fit: contain; }
-.slots .none { display: grid; place-items: center; opacity: 0.7; }
-.slots .wide, #surprise { grid-column: span 2; }
-.count { position: absolute; z-index: 1; right: -9px; top: -11px; min-width: 21px; padding: 0 6px 1px; background: var(--stop); color: #fff; text-align: center; clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px); }
+.chest button { position: relative; min-width: 0; padding: 0; background: #c93337; color: #fff3c9; box-shadow: inset 0 3px #e0605a, inset 0 -3px #96202a, 0 0 0 3px var(--ink); }
+.chest button:hover { background: #d5483f; }
+.chest .slot { display: flex; flex-direction: column; align-items: center; height: 82px; padding-top: 7px; }
+.chest .slot > img, .chest .slot > .none { width: calc(100% - 14px); max-width: 82px; height: 41px; padding: 2px 3px 3px; object-fit: contain; background: var(--card); color: var(--soft); box-shadow: 0 0 0 2px #c0cbdc, 0 2px 0 2px #6d7f95; }
+.chest .none { display: grid; place-items: center; }
+.chest .slot b { margin-top: 5px; line-height: 17px; }
+/* The handle. */
+.chest .slot::after { content: ''; position: absolute; left: 24%; right: 24%; bottom: 3px; height: 4px; background: #c0cbdc; box-shadow: 0 2px #6d7f95; }
+/* An open drawer sticks out. */
+.chest [aria-selected="true"] { z-index: 1; background: #e4574e; transform: translateY(3px); box-shadow: inset 0 3px #f59a80, inset 0 -3px #b8282b, 0 0 0 3px var(--ink), 0 6px 0 3px rgba(20, 10, 20, 0.45); }
+.chest [aria-selected="true"] > img, .chest [aria-selected="true"] > .none { background: var(--lit); }
+.chest .wide, #surprise { grid-column: span 2; display: flex; align-items: center; justify-content: center; gap: 9px; height: 34px; }
+.count { position: absolute; z-index: 1; right: -6px; top: -8px; min-width: 21px; padding: 0 6px 1px; background: var(--paint); color: var(--ink); text-align: center; clip-path: polygon(3px 0, calc(100% - 3px) 0, calc(100% - 3px) 3px, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 3px calc(100% - 3px), 0 calc(100% - 3px), 0 3px, 3px 3px); }
 
 .right { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
-.top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 16px 21px 13px 24px; }
-.top h2 { margin-right: auto; line-height: 34px; white-space: nowrap; }
-.top h2 span { font-size: var(--big); }
-.top small { margin-left: 5px; color: var(--page-soft); }
-#search { width: 168px; height: 34px; padding-left: 36px; background: var(--field) url('../assets/pics/ui.search.webp') 9px 7px / 20px 20px no-repeat; image-rendering: pixelated; }
+.top { display: flex; align-items: center; gap: 9px 18px; min-height: 104px; padding: 10px 21px 7px 24px; }
+.tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; max-width: 320px; }
+.top h2 { display: flex; align-items: center; gap: 12px; margin-right: auto; white-space: nowrap; }
+#sign { zoom: 2; image-rendering: pixelated; }
+.top small { padding: 1px 8px 3px; background: rgba(20, 60, 62, 0.75); color: var(--page-text); }
+#search { width: 100%; max-width: 288px; height: 34px; padding-left: 36px; background: var(--field) url('../assets/pics/ui.search.webp') 9px 7px / 20px 20px no-repeat; image-rendering: pixelated; }
 .seg { display: flex; }
 .seg button { height: 34px; padding: 0 11px 2px; background: none; color: var(--soft); }
 .seg button + button { border-left: 3px solid var(--rule); }
@@ -58,49 +78,100 @@ main { display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 
 .seg [aria-pressed="true"], .seg [aria-pressed="true"]:hover { background: var(--ink); color: #fff; }
 .seg button:focus-visible { outline-offset: -4px; }
 
-.parts { overflow-y: auto; margin-left: 12px; padding: 0 3px 18px 9px; }
+.parts { overflow-y: auto; margin-left: 12px; padding: 0 3px 12px 9px; }
 /* Only what's on screen gets laid out and painted. */
-.group { padding: 3px 6px 9px 3px; content-visibility: auto; contain-intrinsic-size: auto 500px; }
-.group > h3 { display: flex; align-items: center; gap: 9px; width: fit-content; margin-bottom: 9px; padding: 4px 9px 5px 0; background: var(--page); }
-.group > h3 i { flex: none; width: 12px; height: 12px; background: var(--rarity); box-shadow: inset -3px -3px rgba(30, 26, 43, 0.25); }
-.group > h3 small { color: var(--page-soft); }
-.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 12px; }
-.part { --edge: var(--rarity, var(--line)); position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; height: 90px; padding: 6px 2px 3px; background: var(--card); box-shadow: 0 -3px var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 3px 0 var(--edge), inset 0 -3px var(--card-under); color: var(--text); line-height: 17px; text-align: center; }
-.part img, .part canvas, .part .none { flex: none; width: 84px; height: 42px; object-fit: contain; }
-.part .none { border: 3px dashed var(--line); }
-.part span { flex: 1; display: flex; align-items: center; max-width: 100%; overflow-wrap: anywhere; }
-.part:hover { background: var(--lit); color: var(--lit-text); }
-.part.legendary { background: var(--gold); }
-.part.missing { --edge: transparent; background: var(--shade); color: var(--shade-text); box-shadow: 0 -3px var(--shade), 0 3px var(--shade), -3px 0 var(--shade), 3px 0 var(--shade), inset 0 -3px var(--rarity, var(--shade)); }
+.group { padding: 3px 6px 6px 3px; content-visibility: auto; contain-intrinsic-size: auto 500px; }
+/* A strip of painted metal for each rarity. */
+.group > h3 { display: flex; align-items: center; gap: 12px; width: fit-content; margin: 3px 3px 6px; color: var(--page-text); }
+.group > h3 b { padding: 1px 18px 3px; background: linear-gradient(#fff8, #fff8) 6px 50% / 3px 3px no-repeat, linear-gradient(#fff8, #fff8) calc(100% - 6px) 50% / 3px 3px no-repeat, var(--rarity, #4a6572); color: var(--rarity-text, #fff); box-shadow: 0 0 0 3px var(--ink), inset 0 -3px rgba(20, 20, 40, 0.25); }
+.group > h3 small { padding: 1px 8px 3px; background: rgba(20, 60, 62, 0.75); }
+/* Things stand on a shelf that runs the whole width, one row every 108 pixels. */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(106px, 1fr)); grid-auto-rows: 108px; background: url('../assets/pics/shop.shelf.webp') 0 0 / 384px 108px; image-rendering: pixelated; }
+.part { position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 6px 2px 0; background: none; line-height: 16px; text-align: center; }
+.part img, .part canvas, .part .none { flex: none; width: 84px; height: 42px; object-fit: contain; object-position: 50% 100%; image-rendering: auto; }
+/* A paper tag on a string. */
+.part span { position: relative; max-width: 104px; margin-top: 18px; padding: 2px 7px 3px; background: var(--card); color: var(--ink); box-shadow: inset 0 -3px var(--rarity, var(--card-under)); padding-bottom: 5px; overflow-wrap: anywhere; clip-path: polygon(6px 0, calc(100% - 6px) 0, calc(100% - 6px) 3px, calc(100% - 3px) 3px, calc(100% - 3px) 6px, 100% 6px, 100% 100%, 0 100%, 0 6px, 3px 6px, 3px 3px, 6px 3px); }
+.part::before { content: ''; position: absolute; top: 57px; left: calc(50% - 1px); width: 2px; height: 11px; background: #efe6c4; }
+.part.legendary span { background: var(--gold); }
+/* Nobody hung these straight. */
+.part:nth-child(5n+2) span { margin: 21px 5px 0 0; }
+.part:nth-child(7n+4) span { margin: 17px 0 0 6px; }
+.part:nth-child(9n+6) span { margin: 22px 0 0 4px; }
+.part:hover span { background: var(--lit); }
+/* Where something should be: its shape painted on the wall, and its name in chalk. */
 .part.missing img { filter: var(--ghost); }
-.part.picked { --edge: var(--ink); background: var(--paint); color: var(--ink); box-shadow: 0 -3px var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 3px 0 var(--edge), inset 0 -3px var(--paint-under); }
-.part i { position: absolute; top: 0; right: 0; padding: 0 4px 1px; background: var(--ink); color: #fff; line-height: 16px; }
-.part i.new { left: 0; right: auto; background: var(--stop); color: #fff; }
-.part i.worn { left: 0; right: auto; background: var(--go); color: #fff; }
+.part.missing::before { display: none; }
+.part.missing span { background: #1d6a66; color: #a9e2d3; box-shadow: none; clip-path: none; margin: 18px 0 0; }
+.part.missing:hover span { color: var(--page-text); }
+/* What you're looking at gets a light on it, and four corners around it. */
+.part.picked { --c: var(--paint); background:
+  linear-gradient(var(--c), var(--c)) 3px 0 / 12px 3px, linear-gradient(var(--c), var(--c)) 3px 0 / 3px 12px,
+  linear-gradient(var(--c), var(--c)) calc(100% - 3px) 0 / 12px 3px, linear-gradient(var(--c), var(--c)) calc(100% - 3px) 0 / 3px 12px,
+  linear-gradient(#fff3b84d, #fff3b84d) 50% 3px / calc(100% - 18px) 45px; background-repeat: no-repeat; }
+.part.picked span { background: var(--paint); color: var(--ink); }
+.part.picked:not(.missing) img { transform: translateY(-3px); }
+.part i { position: absolute; z-index: 1; top: 0; right: 3px; padding: 0 5px 1px; background: var(--ink); color: #fff; }
+.part i.new { left: 3px; right: auto; background: var(--stop); }
+.part i.worn { left: 3px; right: auto; background: var(--go); }
+.part:focus-visible { outline-offset: -3px; }
+/* Wheels hang on a rail. */
+.wheels .tiles { background-image: url('../assets/pics/shop.rail.webp'); }
+.wheels .part { padding-top: 15px; }
+.wheels .part::before { top: 3px; left: calc(50% - 8px); width: 15px; height: 24px; background: url('../assets/pics/shop.hook.webp') 0 0 / 15px 24px; image-rendering: pixelated; }
+.wheels .part.missing::before { display: block; }
+.wheels .part img { margin-bottom: -9px; }
+/* Trails are kept in jars, or they'd get everywhere. */
+.trail .part::after { content: ''; position: absolute; top: 0; left: calc(50% - 45px); width: 90px; height: 48px; background: url('../assets/pics/shop.jar.webp') 0 0 / 90px 48px; image-rendering: pixelated; }
+.trail .part img { width: 66px; height: 27px; margin: 12px 0 3px; }
+.trail .part.missing::after { opacity: 0.35; }
+/* Drivers are framed, like the employee of the month. */
+.driver .tiles, .scenes .tiles, .looks .tiles { background: none; grid-auto-rows: auto; gap: 21px 15px; padding: 12px 6px; }
+.driver .part { padding: 0; }
+.driver .tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
+.driver .part img { width: 78px; height: 66px; padding: 9px 3px 0; background: #8fd0ec; box-shadow: inset 0 0 0 3px #6b3b26, 0 0 0 6px #b9743d, 0 0 0 9px var(--ink); }
+.driver .part.on img { background: var(--paint); }
+.driver .part span, .driver .part:nth-child(n) span { margin: 15px 0 0; }
+.driver .part::before, .scenes .part::before, .looks .part::before { display: none; }
+/* Backgrounds are postcards, held up with tape. */
 .scenes .tiles { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-.scenes .part { height: 105px; padding: 0 0 3px; }
+.scenes .part { padding: 6px 6px 2px; background: #fdf1cf; box-shadow: 3px 3px rgba(20, 50, 55, 0.4); }
+.scenes .part::before { display: block; top: -9px; left: calc(50% - 24px); width: 48px; height: 15px; z-index: 1; background: #f3e3a4d9; }
 .scenes .part img, .scenes .part .none { width: 100%; height: 75px; object-fit: cover; object-position: 50% 80%; }
-.scenes .part .none { width: calc(100% - 18px); height: 57px; margin: 9px 0; }
-.scenes .part.missing img { filter: grayscale(0.9); opacity: 0.45; }
+.scenes .part .none { margin: 0; border: 3px dashed var(--soft); background: none; clip-path: none; box-shadow: none; }
+.scenes .part span:last-of-type, .scenes .part:nth-child(n) span:last-of-type { margin: 3px 0; background: none; box-shadow: none; clip-path: none; max-width: 100%; }
+.scenes .part:nth-child(3n+2) { transform: translateY(6px); }
+.scenes .part:nth-child(5n+4) { transform: translate(-3px, -3px); }
+.scenes .part.missing { background: #a9c4b4; }
+.scenes .part.missing img { filter: grayscale(0.9); opacity: 0.55; }
+.scenes .part.missing span { color: #24525a; }
+.scenes .part.picked, .looks .part.picked { background: var(--paint); }
+/* Outfits are snapshots with a pin through them. */
 .looks .tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
-.looks .part { height: 120px; }
-.looks .part canvas { width: 112px; height: 68px; margin-top: 5px; }
-.empty { width: fit-content; max-width: 100%; margin: 6px; padding: 9px 12px; background: var(--page); }
+.looks .part { height: 135px; padding: 9px 9px 0; background: #fdf1cf; box-shadow: 3px 3px rgba(20, 50, 55, 0.4); }
+.looks .part canvas { width: 100%; height: 81px; padding: 6px 6px 0; object-fit: contain; background: linear-gradient(#8fd0ec 75%, #76808a 0); }
+.looks .part span, .looks .part:nth-child(n) span { margin: 6px 0 0; background: none; box-shadow: none; clip-path: none; max-width: 100%; }
+.looks .part::after { content: ''; position: absolute; top: -6px; left: calc(50% - 6px); width: 12px; height: 12px; background: linear-gradient(#f08070, #f08070) 3px 3px / 3px 3px no-repeat, var(--stop); box-shadow: 0 0 0 3px var(--ink); }
+.looks .part:nth-child(3n+2) { transform: translateY(6px); }
+.empty { width: fit-content; max-width: 100%; margin: 6px; padding: 9px 12px; background: rgba(20, 60, 62, 0.75); color: var(--page-text); }
 .empty .key { margin: 12px 12px 0 0; }
-.parts > .key { margin: 3px; }
-#outfitForm { display: flex; gap: 15px; padding: 3px 3px 15px; }
+.parts > .key { margin: 9px 3px 3px; }
+#outfitForm { display: flex; gap: 15px; padding: 6px 3px 15px; }
 #outfitForm input { width: 230px; height: 34px; text-transform: uppercase; }
 #outfitForm input::placeholder { text-transform: none; }
 
-.act { position: relative; display: flex; align-items: center; gap: 18px; min-height: 90px; padding: 10px 21px 12px 24px; border-top: 3px solid var(--ink); background: var(--card); color: var(--text); }
-.info { flex: 1; min-width: 0; }
-.info h3 { margin-bottom: 4px; }
+/* The counter, with whoever drives your car behind it. What they say is what there is to know about a part. */
+.act { position: relative; display: flex; align-items: flex-start; gap: 18px; height: 150px; padding: 21px 18px 0 147px; background: url('../assets/pics/shop.counter.webp') 0 100% / 480px 42px repeat-x, linear-gradient(var(--ink) 0 3px, #dd9f5c 3px 6px, #b9743d 6px 12px, var(--ink) 12px 15px, #173f42 15px 24px, transparent 0), #1d5355; image-rendering: pixelated; }
+#keeper { position: absolute; left: 45px; bottom: 18px; width: 96px; height: 96px; }
+.mug { position: absolute; left: 12px; bottom: 30px; width: 36px; height: 39px; }
+.info { position: relative; flex: 1; min-width: 0; max-height: 102px; margin-top: 3px; padding: 6px 12px 8px; overflow: visible; }
+.info::before { content: ''; position: absolute; left: -12px; top: 36px; width: 12px; height: 12px; background: linear-gradient(var(--card), var(--card)) 3px 3px / 9px 3px no-repeat, linear-gradient(var(--card), var(--card)) 6px 6px / 6px 3px no-repeat, var(--ink); clip-path: polygon(0 0, 100% 0, 100% 12px, 6px 12px, 6px 9px, 3px 9px, 3px 6px, 0 6px); }
+.info h3 { margin-bottom: 2px; white-space: nowrap; }
 .info h3 span { margin-right: 6px; }
-.info p { color: var(--soft); }
+.info p { color: var(--soft); line-height: 18px; }
 .info small { display: block; }
-.acts { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 12px 15px; max-width: 60%; }
+.acts { position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: center; align-items: center; gap: 12px 15px; max-width: 46%; min-height: 84px; margin-top: 3px; color: var(--page-text); }
 .acts .worn { display: flex; align-items: center; gap: 8px; }
-.giving { --edge: var(--ink); position: absolute; z-index: 2; right: 21px; bottom: calc(100% + 9px); display: grid; gap: 12px; width: 260px; max-height: 300px; overflow-y: auto; padding: 14px; }
+.giving { --edge: var(--ink); position: absolute; z-index: 2; right: 0; bottom: calc(100% + 9px); display: grid; gap: 12px; width: 260px; max-height: 300px; overflow-y: auto; padding: 14px; }
 
 /* ---- collection and records ---- */
 .page { overflow-y: auto; padding: 20px 24px 30px; }
@@ -164,11 +235,22 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 #cars small { color: var(--soft); }
 #cars .pins { margin-top: 3px; }
 
-#notice { position: fixed; left: 50%; bottom: 108px; transform: translateX(-50%); z-index: 5; max-width: 80%; padding: 8px 16px 10px; background: var(--ink); color: #fff; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); visibility: hidden; }
+#notice { position: fixed; left: 50%; bottom: 165px; transform: translateX(-50%); z-index: 5; max-width: 80%; padding: 8px 16px 10px; background: var(--ink); color: #fff; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); visibility: hidden; }
 #notice.show { visibility: visible; }
-@media (max-height: 680px) {
-  .left { gap: 13px; padding: 13px 3px 15px 16px; }
-  .slots { gap: 9px; }
-  .slots .slot { height: 66px; padding: 4px 0 7px; }
-  .slots .slot > img, .slots .slot > .none { height: 32px; }
+/* In a small window the search goes under the sign. */
+@media (max-width: 1080px) {
+  .top { flex-wrap: wrap; padding: 8px 15px 5px 18px; }
+  .tools { flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; max-width: none; }
+  #search { flex: 1; min-width: 0; }
+  .act { gap: 12px; padding: 21px 12px 0 114px; }
+  #keeper { left: 12px; }
+  .mug { display: none; }
+}
+@media (max-height: 700px) {
+  .left { gap: 12px; padding: 13px 3px 0 16px; }
+  .chest { gap: 6px; margin-bottom: 15px; }
+  .chest .slot { height: 68px; padding-top: 5px; }
+  .chest .slot > img, .chest .slot > .none { height: 31px; }
+  .chest .slot b { margin-top: 3px; }
+  .chest .wide, .chest #surprise { height: 28px; }
 }

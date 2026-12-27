@@ -1,6 +1,6 @@
 /* The menu. Your car sits on a bit of road at the top next to its odometer. The look is in shared/pixel.css. */
 body { display: flex; flex-direction: column; background: var(--page); border: 3px solid var(--ink); }
-main { background: var(--wall); }
+main { background: var(--wall); image-rendering: pixelated; }
 
 header { position: relative; flex: none; height: 96px; overflow: hidden; image-rendering: pixelated; background: url('../assets/pics/ui.clouds.webp') -30px -9px / 480px 120px repeat-x, url('../assets/pics/ui.hills.webp') -60px calc(100% + 15px) / 480px 102px repeat-x, #8fd0ec; }
 header::before { content: ''; position: absolute; inset: auto 0 0; height: 27px; background: #45434f; border-top: 3px solid var(--ink); }

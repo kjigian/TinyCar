@@ -11,7 +11,7 @@
   --page: #2b8c86; /* the tiled wall */
   --page-text: #fff6d6;
   --page-soft: #b9ebdc;
-  --wall: linear-gradient(#267d78 3px, transparent 3px) 0 0/48px 48px, linear-gradient(90deg, #267d78 3px, transparent 3px) 0 0/48px 48px, #2b8c86;
+  --wall: url('../assets/pics/shop.wall.webp') 0 0 / 864px 624px, #2b8c86;
   --card: #f7e6b5; /* signs and buttons */
   --card-under: #dcc48a;
   --text: #24313a;

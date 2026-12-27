@@ -109,7 +109,7 @@
   const slots = {};
   function buildSlots() {
     for (const { id, one } of TABS) {
-      const b = button('', () => openTab(id), { className: `key ${id === LOOKS ? 'wide' : 'slot'}` });
+      const b = button('', () => openTab(id), { className: id === LOOKS ? 'wide' : 'slot' });
       attrs(b, { role: 'tab', 'aria-controls': 'parts' });
       slots[id] = b;
       b.dataset.name = one;
@@ -135,7 +135,7 @@
       draw(`slot-${id}`, [look[id], news, id === LOOKS && outfits.length], () => {
         const on = look[id];
         const art = [id === LOOKS ? icon('shirt') : !on ? el('span', { className: 'none', textContent: 'None' }) : id === SCENE ? scenePic(on) : pic(id === DRIVER ? `driver.${on}` : on)];
-        b.replaceChildren(...art, id === LOOKS && outfits.length ? `${b.dataset.name} (${outfits.length})` : b.dataset.name);
+        b.replaceChildren(...art, el('b', { textContent: id === LOOKS && outfits.length ? `${b.dataset.name} (${outfits.length})` : b.dataset.name }));
         if (news) b.append(attrs(el('span', { className: 'count', textContent: news }), { 'aria-label': `${news} new` }));
       });
       attrs(b, { 'aria-selected': id === open }).tabIndex = id === open ? 0 : -1;
@@ -193,12 +193,12 @@
     draw('parts', [open, show, list.length ? '' : search, list], () => {
       const focused = document.activeElement && document.activeElement.dataset.id;
       const kids = list.map((g) => el('section', { className: 'group' },
-        ...(g.title ? [el('h3', {}, ...(g.rarity ? [paint(el('i'), g.rarity)] : []), g.title, el('small', { textContent: g.note }))] : []),
+        ...(g.title ? [el('h3', {}, g.rarity ? paint(el('b', { textContent: g.title }), g.rarity) : el('b', { textContent: g.title }), ...(g.note ? [el('small', { textContent: g.note })] : []))] : []),
         el('div', { className: 'tiles' }, ...g.tiles.map(makeTile))));
       if (open === LOOKS) kids.unshift(outfitForm());
       if (!list.length) kids.push(nothing());
       if (show === 'new' && isParts(open) && list.length) kids.push(button('Mark these as seen', () => garage.seen(inSlot(open).map((i) => i.id)), { className: 'key' }));
-      $('parts').className = `parts ${open === SCENE ? 'scenes' : open === LOOKS ? 'looks' : ''}`;
+      $('parts').className = `parts ${open === SCENE ? 'scenes' : open}`;
       $('parts').replaceChildren(...kids);
       const again = focused && tileOf(focused);
       if (again) again.focus({ preventScroll: true });
@@ -224,7 +224,7 @@
       else if (id === on) b.append(el('i', { className: 'worn', textContent: 'On' }));
     }
 
-    $('slotTitle').textContent = tab.many;
+    if ($('sign').alt !== tab.many) Object.assign($('sign'), { src: `../assets/pics/sign.${open}.webp`, alt: tab.many });
     const all = ALL.filter((i) => i.slot === open && i.rarity !== 'starter');
     $('slotCount').textContent = open === DRIVER ? 'All free to pick'
       : open === LOOKS ? `${state.outfits.length} of ${state.maxOutfits} saved`
@@ -274,6 +274,7 @@
   function choose(id) {
     if (id !== picked && open === 'horn' && has(id)) hear(id);
     picked = id;
+    if (!usable(id)) keeper.no = performance.now() + 700; // shakes their head
     giving = false;
     if (isParts(open) && state.fresh.includes(id)) seen(id);
     render();
@@ -285,6 +286,7 @@
   }
   function putOn() {
     if (picked === null || picked === current() || !usable(picked)) return;
+    keeper.glad = performance.now() + 800;
     if (open === LOOKS) garage.outfit('wear', Number(picked));
     else garage.equip(open, picked === NONE ? null : picked);
     if (open === 'horn' && Date.now() - heardAt > 1200) garage.honk();
@@ -606,9 +608,7 @@
   let queued = null; // a signature move to play next
   let awake = 60; // frames still to draw while the window isn't being used
   let dashes = 0;
-  let gone = 0;
-  let seenAt = '';
-  const ROAD = 40;
+  const BELT = 27; // how high the treadmill is
   function fit() {
     const { clientWidth: w, clientHeight: h } = $('stageBox');
     if (!w || !h) return;
@@ -616,6 +616,91 @@
     world.resize();
     awake = Math.max(awake, 2);
   }
+  // It has to go somewhere, and the garage doesn't.
+  function treadmill(g, dpr) {
+    const b = Math.round(3 * dpr); // one block
+    const ground = world.cv.height - Math.round(6 * dpr);
+    const half = Math.min(world.W / 2 - 24, car.w / 2 + 24);
+    const [l, r] = [world.W / 2 - half, world.W / 2 + half].map((x) => Math.round((x * dpr) / b) * b);
+    const top = world.cv.height - Math.round(BELT * dpr);
+    const box = (color, x, y, w, h) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    box('rgba(20, 22, 34, 0.35)', l - b, ground - b, r - l + 2 * b, 2 * b);
+    for (const x of [l + 3 * b, r - 6 * b]) box('#24313a', x, top + 3 * b, 3 * b, ground - top - 3 * b);
+    box('#24313a', l, top - b, r - l, 6 * b);
+    box('#24313a', l - b, top, r - l + 2 * b, 4 * b);
+    box('#5a6988', l, top, r - l, b);
+    box('#3a4466', l, top + b, r - l, 2 * b);
+    // The treads go by on top and come back underneath.
+    const step = Math.round((dashes * dpr) / b) * b;
+    for (let x = l + 8 * b - step; x < r; x += 8 * b) if (x >= l) box('#8b9bb4', x, top, 2 * b, b);
+    box('#ffc83d', l + 2 * b, top + 2 * b, r - l - 4 * b, b);
+    for (const x of [l, r - 3 * b]) {
+      box('#8b9bb4', x, top + b, 3 * b, 2 * b);
+      box('#24313a', x + (Math.floor(dashes / 6) % 2 ? 0 : 2) * b, top + b, b, b);
+    }
+  }
+
+  // ---------- the one behind the counter ----------
+  // It's whoever drives your car. They watch the mouse, like it when you put something on, and nod off without company.
+  const keeper = { look: 0, moved: 0, glad: 0, no: 0, drawn: '' };
+  const furs = {};
+  function furOf(who) { // the color there's most of
+    const { img } = Drivers.pixel(who, 0, 'ok');
+    const { data } = img.getContext('2d').getImageData(0, 0, img.width, img.height);
+    const seen = {};
+    for (let i = 0; i < data.length; i += 4) {
+      const c = `rgb(${data[i]}, ${data[i + 1]}, ${data[i + 2]})`;
+      if (data[i + 3] > 200) seen[c] = (seen[c] || 0) + 1;
+    }
+    return Object.keys(seen).sort((x, y) => seen[y] - seen[x])[0];
+  }
+  function drawKeeper(now) {
+    const who = state.look.driver;
+    const idle = now - keeper.moved > 45000;
+    const glad = now < keeper.glad;
+    const no = now < keeper.no;
+    const mood = idle || now % 4300 < 140 ? 'blink' : 'ok';
+    const eyes = no ? (Math.floor(now / 170) % 2 ? 1 : -1) : keeper.look;
+    const up = glad ? (Math.floor(now / 130) % 2 ? 2 : 0) : idle ? -1 : Math.floor(now / 1300) % 2;
+    const z = idle ? Math.floor(now / 700) % 4 : -1;
+    const key = [who, mood, eyes, up, z].join();
+    if (key === keeper.drawn) return;
+    keeper.drawn = key;
+    const g = $('keeper').getContext('2d');
+    const box = (color, x, y, w, h) => {
+      g.fillStyle = color;
+      g.fillRect(x, y, w, h);
+    };
+    g.clearRect(0, 0, 24, 24);
+    const { img } = Drivers.edged(who, eyes, mood);
+    const fur = (furs[who] = furs[who] || furOf(who));
+    const chest = 15 - up;
+    box('#24313a', 5, chest, 14, 10);
+    box('#24313a', 4, chest + 1, 16, 9);
+    box('#fff3c9', 5, chest + 1, 14, 8); // shirt
+    box('#2f5fa0', 7, chest + 1, 2, 3); // overalls
+    box('#2f5fa0', 15, chest + 1, 2, 3);
+    box('#2f5fa0', 7, chest + 4, 10, 5);
+    box('#ffc83d', 7, chest + 3, 1, 1);
+    box('#ffc83d', 16, chest + 3, 1, 1);
+    box('#cc2d30', 10, chest + 5, 4, 2); // name patch
+    g.drawImage(img, 12 - Math.floor(img.width / 2), chest + 2 - img.height);
+    for (const x of [2, 17]) { // hands on the counter, or in the air
+      const y = glad ? chest - 1 : 19;
+      box('#24313a', x, y, 5, 4);
+      box(fur, x + 1, y + 1, 3, 2);
+    }
+    for (let i = 0; i < z; i++) {
+      const [x, y] = [18 + i * 2, 7 - i * 3];
+      box('#fff3c9', x, y, 3, 1);
+      box('#fff3c9', x + 1, y + 1, 1, 1);
+      box('#fff3c9', x, y + 2, 3, 1);
+    }
+  }
+
   function animate() {
     const dt = 1 / 30;
     if (queued && Items.worn(car.look).includes(queued)) {
@@ -635,24 +720,12 @@
       car.backfire(false);
       car.note = null;
     }
-    dashes = (dashes + car.v * dt) % 72;
-    // The view goes by in whole pixels of its own, the hills quicker than the clouds.
-    gone += car.v * dt;
-    const at = [gone * 0.03, gone * 0.1].map((x) => `${-Math.round(x / 3) * 3}px`).join();
-    if (at !== seenAt) $('stageBox').style.setProperty('background-position-x', (seenAt = at));
+    dashes = (dashes + car.v * dt) % 24;
     world.clear();
     const { g, dpr } = world;
-    const { width, height } = world.cv;
-    const bar = (color, from, tall) => {
-      g.fillStyle = color;
-      g.fillRect(0, height - Math.round(from * dpr), width, Math.round(tall * dpr));
-    };
-    bar('#1e1a2b', ROAD + 3, 3);
-    bar('#45434f', ROAD, ROAD);
-    g.fillStyle = '#f4f2f8';
-    for (let x = -dashes; x < world.W; x += 72) g.fillRect(Math.round(x * dpr), height - Math.round(13 * dpr), Math.round(36 * dpr), Math.round(4 * dpr));
+    treadmill(g, dpr);
     g.save();
-    g.translate(0, -Math.round(24 * dpr));
+    g.translate(0, -Math.round(BELT * dpr));
     car.drawSet();
     world.drawBits(false);
     car.draw();
@@ -736,6 +809,12 @@
     else picked = null;
     render();
   });
+  window.addEventListener('mousemove', (e) => {
+    keeper.moved = performance.now();
+    const box = $('keeper').getBoundingClientRect();
+    const off = e.clientX - (box.left + box.width / 2);
+    keeper.look = Math.abs(off) < 60 ? 0 : Math.sign(off);
+  });
   window.addEventListener('mousedown', (e) => {
     if (!giving || $('itemActs').contains(e.target)) return;
     giving = false;
@@ -750,6 +829,7 @@
     if (toTake.length) takePhoto(...toTake.shift());
     // The car stops when you're doing something else.
     if (!document.hasFocus() && awake <= 0) return;
+    drawKeeper(performance.now());
     awake -= 1;
     animate();
   }, 1000 / 30);
