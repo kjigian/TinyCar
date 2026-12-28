@@ -122,6 +122,7 @@ class Crates {
     if (!crate) return;
     const { g, unit, S } = world;
     const ground = world.cv.height;
+    const roof = ground - Math.round(world.H * world.dpr); // the top of the strip, also while the tall window is open
     const opening = crate.state === 'opening';
     const k = opening ? crate.t / Crates.SUSPENSE[crate.rarity] : 0;
     const shake = opening ? Math.round(Math.sin(crate.t * 60) * (1 + k * 2)) : 0;
@@ -134,7 +135,7 @@ class Crates {
       for (let i = 0; i < 3; i++) {
         g.globalAlpha = 0.16 + 0.04 * Math.sin(world.time * 5);
         g.fillStyle = '#ffd23f';
-        g.fillRect(mid - (15 - i * 4) * unit, 0, (30 - i * 8) * unit, ground);
+        g.fillRect(mid - (15 - i * 4) * unit, roof, (30 - i * 8) * unit, ground - roof);
       }
       g.globalAlpha = 1;
     }
@@ -192,7 +193,8 @@ class Crates {
     const pop = Math.min(1, show.t / 0.25);
     const fade = clamp((show.length - show.t) * 2, 0, 1);
     const bounce = show.t < 0.45 ? 1 + Math.sin((show.t / 0.45) * Math.PI) * 0.25 : 1;
-    const midY = (top + h / 2) * dpr;
+    // Down from the top of the strip. The tall window's picture starts at the top of the monitor.
+    const midY = world.cv.height - Math.round((H - top - h / 2) * dpr);
 
     g.globalAlpha = fade;
     if (show.big) {
