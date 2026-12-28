@@ -13,25 +13,28 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
   const DROPS = [0.4, 0.72, 1.04];
   const [SPIN, JAM, KICK, OUT, END] = [1.5, 2.65, 3.15, 3.4, 3.8];
   const LAST = 11; // the picture the reel stops on
+  const LAG = 0.13; // three machines at once run a moment apart, so the kick goes down the line
 
-  const blockOf = () => (window.innerHeight >= 760 ? 4 : 3); // how many pixels wide one is
+  const APART = MW + 5;
+  const blockOf = () => (window.innerHeight >= 760 && window.innerWidth > APART * 4 * won.length + 24 ? 4 : 3); // how many pixels wide one is
 
-  let got = null;
-  let t = 0;
+  // One for each trade: { got, given, reel, part, road, world, car }. The canvases and little worlds are kept for next time.
+  const spots = [];
+  let won = [];
+  let t = 0; // since the start
+  let own = 0; // the same, on the clock of the machine being drawn
   let speed = 1;
   let before = 0;
   let ticks = 0;
   let heard = new Set();
   let bits = [];
-  let reel = [];
-  let world = null;
-  let car = null;
   let calm = false;
 
   const clamp = (n, a, b) => Math.max(a, Math.min(b, n));
-  const part = (from, to) => clamp((t - from) / (to - from), 0, 1);
+  const part = (from, to) => clamp((own - from) / (to - from), 0, 1);
   const running = () => box.classList.contains('running');
   const picture = (id) => Object.assign(new Image(), { src: `../assets/pics/${id}.webp` });
+  const over = () => END + LAG * (won.length - 1);
   const once = (name, at, sound) => {
     if (t < at || heard.has(name)) return;
     heard.add(name);
@@ -94,20 +97,22 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
   ));
 
   const reelAt = () => {
-    if (t >= KICK) return LAST;
-    if (t >= JAM) return LAST - 0.5 + Math.sin(t * 70) * 0.03;
+    if (own >= KICK) return LAST;
+    if (own >= JAM) return LAST - 0.5 + Math.sin(own * 70) * 0.03;
     return (LAST - 0.5) * (1 - (1 - part(SPIN, JAM)) ** 2.3);
   };
 
-  function drawMachine(g, u, W, H) {
+  function drawMachine(g, u, W, H, n) {
+    const { got, given, reel } = won[n];
+    const middle = Math.round(W / 2 + (n - (won.length - 1) / 2) * APART);
     const land = part(0, 0.22);
-    const thud = t > 0.22 && t < 0.4 ? Math.round(Math.sin(part(0.22, 0.4) * Math.PI) * 3) : 0;
-    const spinning = t > SPIN && t < JAM;
-    const stuck = t >= JAM && t < KICK;
-    const jolt = t >= KICK ? Math.round(Math.cos((t - KICK) * 38) * 5 * Math.max(0, 1 - (t - KICK) / 0.3)) : 0;
-    const shake = spinning ? Math.round(Math.sin(t * 55)) : stuck ? Math.round(Math.sin(t * 90) * 0.9) : 0;
-    const hit = DROPS.some((d) => t > d && t < d + 0.09) ? 1 : 0;
-    const left = Math.round((W - MW) / 2) + jolt + shake;
+    const thud = own > 0.22 && own < 0.4 ? Math.round(Math.sin(part(0.22, 0.4) * Math.PI) * 3) : 0;
+    const spinning = own > SPIN && own < JAM;
+    const stuck = own >= JAM && own < KICK;
+    const jolt = own >= KICK ? Math.round(Math.cos((own - KICK) * 38) * 5 * Math.max(0, 1 - (own - KICK) / 0.3)) : 0;
+    const shake = spinning ? Math.round(Math.sin(own * 55)) : stuck ? Math.round(Math.sin(own * 90) * 0.9) : 0;
+    const hit = DROPS.some((d) => own > d && own < d + 0.09) ? 1 : 0;
+    const left = middle - MW / 2 + jolt + shake;
     const floor = Math.round(H / 2 + MH / 2 + 14);
     const top = Math.round(floor - MH - (1 - land * land) * (floor + 4)) + thud + hit;
     const put = (color, x, y, w = 1, h = 1) => {
@@ -123,8 +128,8 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
     // A pool of light on the floor, and what stands in it.
     for (const [w, a] of [[120, 0.05], [104, 0.07], [90, 0.1]]) {
       g.fillStyle = `rgba(255, 226, 122, ${a})`;
-      g.fillRect(((W - w) / 2) * u, floor * u, w * u, 5 * u);
-      g.fillRect(((W - w) / 2 + 5) * u, (floor - 2) * u, (w - 10) * u, 9 * u);
+      g.fillRect((middle - w / 2) * u, floor * u, w * u, 5 * u);
+      g.fillRect((middle - w / 2 + 5) * u, (floor - 2) * u, (w - 10) * u, 9 * u);
     }
 
     // The hopper's back, the spares going in, then its front.
@@ -141,7 +146,7 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
       g.beginPath();
       g.rect(0, 0, W * u, (top + 11) * u);
       g.clip();
-      g.translate((W / 2 + (i - 1) * 9 * (1 - k)) * u, y * u);
+      g.translate((middle + (i - 1) * 9 * (1 - k)) * u, y * u);
       g.rotate((i - 1 || 0.6) * 0.5 * (1 - k));
       g.imageSmoothingEnabled = true;
       if (img.complete && img.naturalWidth) g.drawImage(img, -26 * size * u, -13 * size * u, 52 * size * u, 26 * size * u);
@@ -157,8 +162,8 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
 
     // One lamp for each spare. While it's thinking they chase each other, and when it's stuck they're all red.
     for (let i = 0; i < 3; i++) {
-      const lit = t < SPIN ? t > DROPS[i] : spinning ? Math.floor(t * 9) % 3 === i : stuck ? Math.floor(t * 8) % 2 : true;
-      const color = !lit ? '#6b3b26' : stuck ? '#ff6a4d' : t >= KICK ? '#8df0a8' : '#ffc83d';
+      const lit = own < SPIN ? own > DROPS[i] : spinning ? Math.floor(own * 9) % 3 === i : stuck ? Math.floor(own * 8) % 2 : true;
+      const color = !lit ? '#6b3b26' : stuck ? '#ff6a4d' : own >= KICK ? '#8df0a8' : '#ffc83d';
       put(INK, 76, 36 + i * 8, 5, 6);
       put(color, 76, 37 + i * 8, 4, 4);
       if (lit) put('#fff8dc', 77, 38 + i * 8, 1, 1);
@@ -169,7 +174,7 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
     g.beginPath();
     g.rect((left + 15) * u, (top + 35) * u, 54 * u, 26 * u);
     g.clip();
-    const on = t >= DROPS[2];
+    const on = own >= DROPS[2];
     put(on ? '#fff3c9' : '#2b3947', 15, 35, 54, 26);
     if (on) {
       const pos = reelAt();
@@ -201,23 +206,27 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
       put('#5a6988', 38, 69 + flap - 3, 8, 1);
     }
 
-    // The fix.
-    if (t > KICK - 0.2 && t < KICK + 0.4) {
-      const k = t < KICK ? part(KICK - 0.2, KICK) ** 2 : 1 - part(KICK + 0.08, KICK + 0.4);
+    // The fix. Only the first machine gets one. The rest get the first machine.
+    if (!n && own > KICK - 0.2 && own < KICK + 0.4) {
+      const k = own < KICK ? part(KICK - 0.2, KICK) ** 2 : 1 - part(KICK + 0.08, KICK + 0.4);
       const img = boot();
-      at(img, Math.round((W - MW) / 2) + 8 - img.width - Math.round((1 - k) * (W / 2 - 30)), top + 70, img.width, img.height);
-      if (t >= KICK && t < KICK + 0.12) for (const [dx, dy, w, h] of [[-3, -5, 1, 4], [-7, -3, 3, 1], [-6, 11, 3, 1], [-2, 11, 1, 4]]) put('#fff3c9', 8 + dx, 70 + dy, w, h);
+      at(img, middle - MW / 2 + 8 - img.width - Math.round((1 - k) * (W / 2 - 30)), top + 70, img.width, img.height);
+      if (own >= KICK && own < KICK + 0.12) for (const [dx, dy, w, h] of [[-3, -5, 1, 4], [-7, -3, 3, 1], [-6, 11, 3, 1], [-2, 11, 1, 4]]) put('#fff3c9', 8 + dx, 70 + dy, w, h);
     }
+  }
 
-    // And out it comes, up to its place on the card.
-    if (t >= OUT) {
+  // And out it comes, up to its place on the card.
+  function drawFlight(g, u, W, H, n) {
+    const { got, part: canvas } = won[n];
+    const [left, top] = [W / 2 + (n - (won.length - 1) / 2) * APART - MW / 2, Math.round(H / 2 + MH / 2 + 14) - MH];
+    if (own >= OUT) {
       const k = part(OUT, END);
       const ease = 1 - (1 - k) ** 2;
-      const spot = $('swapPart').getBoundingClientRect();
+      const spot = canvas.getBoundingClientRect();
       const k3 = window.innerWidth / W;
       const from = [left + 42, top + 75];
       const to = [(spot.left + spot.width / 2) / k3, (spot.top + spot.height / 2) / k3];
-      const size = 0.45 + ease * (5 / blockOf() - 0.45);
+      const size = 0.45 + ease * (zoom() / blockOf() - 0.45);
       const x = from[0] + (to[0] - from[0]) * ease;
       const y = from[1] + (to[1] - from[1]) * ease - Math.sin(k * Math.PI) * 34;
       const art = Sprites.icon(got.item);
@@ -232,14 +241,29 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
   }
 
   // ---------- the card ----------
+  const zoom = () => (won.length > 1 ? 4 : 5); // the part up close: pixels for each of its own
+  const el = (tag, className, ...kids) => {
+    const node = Object.assign(document.createElement(tag), { className });
+    node.append(...kids);
+    return node;
+  };
+  function spot(i) {
+    if (!spots[i]) {
+      const [part, road] = [el('canvas', ''), el('canvas', '')];
+      for (const c of [part, road]) c.setAttribute('aria-hidden', 'true');
+      const world = new World(road);
+      world.sets = false;
+      spots[i] = { part, road, world, car: new Car(world) };
+    }
+    return spots[i];
+  }
   const sizeOf = (c) => {
     const dpr = window.devicePixelRatio || 1;
     const [w, h] = [Math.round(c.clientWidth * dpr), Math.round(c.clientHeight * dpr)];
     if (c.width !== w || c.height !== h) Object.assign(c, { width: w, height: h });
     return dpr;
   };
-  function drawPart() {
-    const c = $('swapPart');
+  function drawPart({ got, part: c }) {
     const dpr = sizeOf(c);
     const g = c.getContext('2d');
     const { color } = Items.RARITY[Items.ITEMS[got.item].rarity];
@@ -249,14 +273,14 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
     const s = 3 * dpr;
     g.drawImage(rays, c.width / 2 - 50.5 * s, c.height / 2 - 50.5 * s, 101 * s, 101 * s);
     const art = Sprites.icon(got.item);
-    const since = t - END;
+    const since = t - over();
     const pop = calm ? 1 : since < 0.3 ? 1 + Math.sin((since / 0.3) * Math.PI) * 0.16 : 1;
-    const px = Math.round(5 * dpr) * pop;
+    const px = Math.round(zoom() * dpr) * pop;
     const y = calm ? 0 : Math.round(Math.sin(since * 2.6) * 2) * s;
     g.imageSmoothingEnabled = !!art.k || pop !== 1;
     g.drawImage(art, Math.round(c.width / 2 - 26 * px), Math.round(c.height / 2 - 13 * px + y), 52 * px, 26 * px);
   }
-  function drawCar(dt) {
+  function drawCar({ world, car }, dt) {
     car.v = 150;
     car.x = world.W / 2 - car.w / 2;
     world.step(dt);
@@ -273,80 +297,123 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
     g.restore();
   }
 
-  function fill() {
+  const key = (text, click, main) => button(text, click, { className: main ? 'key main' : 'key' });
+  const setOf = (item) => item.style && Items.STYLES.find((s) => s.id === item.style);
+  const howFar = (style, got) => {
+    const { have, total } = Items.setProgress(state().owned, style.id);
+    return `${style.name} set: ${got.set ? 'finished!' : `${have.length} of ${total}`}`;
+  };
+  // What there is to say about one part, next to or under its pictures.
+  function about({ got, part, road }) {
     const item = Items.ITEMS[got.item];
-    const { extras, tradeCost, look, owned } = state();
-    $('swapWhat').textContent = got.isNew ? `You got a new ${NAMES[item.slot]}!` : `Another ${NAMES[item.slot]} for the pile`;
-    $('swapName').textContent = item.name;
-    paint($('swapRarity'), item.rarity).textContent = Items.RARITY[item.rarity].name;
-    $('swapNote').textContent = item.note;
+    const views = el('div', 'views', el('div', 'prize', part), el('div', 'road', road, el('b', '', 'On your car')));
+    const box = el('div', 'won', views, el('h3', '', item.name, ' ', paint(el('em', 'tag', Items.RARITY[item.rarity].name), item.rarity)), el('p', '', item.note));
+    const style = setOf(item);
+    if (won.length > 1 && style) box.append(el('p', got.set ? 'set done' : 'set', howFar(style, got)));
+    return box;
+  }
+  function fill() {
+    const three = won.length > 1;
+    const { extras, tradeCost, look } = state();
+    const all = won.map(({ got }) => ({ got, item: Items.ITEMS[got.item] }));
+    const [{ got, item }] = all;
+    const fresh = all.filter((w) => w.got.isNew).length;
+    $('swapCard').classList.toggle('three', three);
+    $('swapWhat').textContent = three ? (fresh === all.length ? `You got ${all.length} new parts!` : fresh ? `${fresh} new, and ${all.length - fresh} for the pile` : `${all.length} more for the pile`)
+      : got.isNew ? `You got a new ${NAMES[item.slot]}!` : `Another ${NAMES[item.slot]} for the pile`;
+    const cards = won.map(about);
+    $('swapPrizes').replaceChildren(...cards);
+    $('swapGave').hidden = three; // nine names is a lot to read
     $('swapGave').textContent = `Traded in: ${listOf(got.gave.map((id) => Items.ITEMS[id].name))}`;
-    const style = item.style && Items.STYLES.find((s) => s.id === item.style);
+
+    const style = !three && setOf(item);
     $('swapSet').hidden = !style;
     if (style) {
-      const { have, total } = Items.setProgress(owned, style.id);
       $('swapSet').classList.toggle('done', !!got.set);
-      $('swapSetText').textContent = got.set ? `That finishes the ${style.name} set! Its backgrounds work with any car now.` : `${style.name} set: ${have.length} of ${total}`;
+      $('swapSetText').textContent = got.set ? `That finishes the ${style.name} set! Its backgrounds work with any car now.` : howFar(style, got);
       $('swapPieces').replaceChildren(...pieces(style.id).map((p) => (item.slot === 'body' && p.id.startsWith('body.') ? { id: got.item, got: true } : p)).map((p) => {
-        const span = document.createElement('span');
-        span.className = p.id === got.item ? 'now' : p.got ? '' : 'no';
         const img = pic(p.id);
         img.loading = 'eager';
-        span.append(img);
-        return span;
+        return el('span', p.id === got.item ? 'now' : p.got ? '' : 'no', img);
       }));
     }
-    const key = (text, click, main) => button(text, click, { className: main ? 'key main' : 'key' });
+
     const acts = [];
-    if (look[item.slot] !== got.item) {
-      acts.push(key('Put it on', () => {
-        box.close();
-        wear(got.item);
-      }, true));
+    if (three) {
+      // Each has its own button, and you can put on more than one.
+      const on = { ...look };
+      const rows = cards.map((card) => card.appendChild(el('div', 'acts')));
+      const redo = () => all.forEach((w, i) => {
+        const worn = on[w.item.slot] === w.got.item;
+        const wearIt = key(worn ? "It's on" : 'Put it on', () => {
+          on[w.item.slot] = w.got.item;
+          wear(w.got.item, true);
+          redo();
+          $('swapActs').lastChild.focus({ preventScroll: true });
+        }, !worn);
+        wearIt.disabled = worn;
+        rows[i].replaceChildren(wearIt, ...(w.item.slot === 'horn' ? [key('Hear it', () => garage.hear(w.got.item))] : []));
+      });
+      redo();
+    } else {
+      if (look[item.slot] !== got.item) {
+        acts.push(key('Put it on', () => {
+          box.close();
+          wear(got.item);
+        }, true));
+      }
+      if (item.slot === 'horn') acts.push(key('Hear it', () => garage.hear(got.item)));
     }
-    if (item.slot === 'horn') acts.push(key('Hear it', () => garage.hear(got.item)));
-    if (got.set) {
+    const finished = all.find((w) => w.got.set);
+    if (finished) {
       acts.push(key('Pick a background', () => {
         box.close();
-        backgrounds(style.id);
+        backgrounds(finished.got.set);
       }));
     }
-    if (extras >= tradeCost) acts.push(key(`Trade ${tradeCost} more (${extras} left)`, () => garage.trade()));
+    if (extras >= tradeCost) acts.push(key(`Trade ${tradeCost} more`, () => garage.trade()));
+    if (extras >= tradeCost * 3) acts.push(key(`Trade ${tradeCost * 3} for 3`, () => garage.trade(true)));
     acts.push(key('Done', () => box.close()));
     $('swapActs').replaceChildren(...acts);
+    $('swapLeft').textContent = extras ? `${extras} ${extras === 1 ? 'spare' : 'spares'} left` : 'No spares left';
   }
 
   function reveal() {
-    const item = Items.ITEMS[got.item];
-    t = Math.max(t, END);
+    t = Math.max(t, over());
     box.classList.remove('running');
-    garage.swapSound(got.set ? 'legendary' : 'prize');
-    if (item.slot === 'horn') {
+    garage.swapSound(won.some((w) => w.got.set) ? 'legendary' : 'prize');
+    const now = won;
+    won.filter((w) => Items.ITEMS[w.got.item].slot === 'horn').forEach((w, i) => {
       setTimeout(() => {
-        if (!box.open || running() || got.item !== item.id) return;
-        garage.hear(item.id);
-        car.hop(160);
-      }, 900);
+        if (!box.open || running() || won !== now) return;
+        garage.hear(w.got.item);
+        w.car.hop(160);
+      }, 900 + i * 1800);
+    });
+    for (const { got, world, car } of won) {
+      const item = Items.ITEMS[got.item];
+      world.resize();
+      car.setLook({ ...state().look, scene: null, [item.slot]: got.item });
+      const { width, height } = car.body.front;
+      const headroom = !car.look.topper ? 8 : item.slot === 'topper' ? 24 : 16;
+      world.S = [4, 3].find((s) => (width + 12) * s < world.W && (height + headroom) * s < world.H) || 2;
     }
-    world.resize();
-    car.setLook({ ...state().look, scene: null, [item.slot]: got.item });
-    const { width, height } = car.body.front;
-    const headroom = !car.look.topper ? 8 : item.slot === 'topper' ? 24 : 16;
-    world.S = [4, 3].find((s) => (width + 12) * s < world.W && (height + headroom) * s < world.H) || 2;
-    const spot = $('swapPart').getBoundingClientRect();
-    const colors = [Items.RARITY[item.rarity].color, '#ffc83d', '#fff3c9', '#e8484f', '#4fc9a4'];
     if (!calm) {
-      bits = Array.from({ length: got.set ? 120 : 60 }, (_, i) => {
-        const a = Math.random() * Math.PI * 2;
-        const v = 60 + Math.random() * 170;
-        return { x: spot.left + spot.width / 2, y: spot.top + spot.height / 2, vx: Math.cos(a) * v * 2.2, vy: Math.sin(a) * v - 260, color: colors[i % colors.length], size: i % 3 ? 6 : 3, life: 1.4 + Math.random() * 0.8 };
+      bits = won.flatMap(({ got, part }) => {
+        const at = part.getBoundingClientRect();
+        const colors = [Items.RARITY[Items.ITEMS[got.item].rarity].color, '#ffc83d', '#fff3c9', '#e8484f', '#4fc9a4'];
+        return Array.from({ length: got.set ? 110 : won.length > 1 ? 34 : 60 }, (_, i) => {
+          const a = Math.random() * Math.PI * 2;
+          const v = 60 + Math.random() * 170;
+          return { x: at.left + at.width / 2, y: at.top + at.height / 2, vx: Math.cos(a) * v * 2.2, vy: Math.sin(a) * v - 260, color: colors[i % colors.length], size: i % 3 ? 6 : 3, life: 1.4 + Math.random() * 0.8 };
+        });
       });
     }
-    $('swapActs').firstChild.focus({ preventScroll: true });
+    const first = $('swapCard').querySelector('button:enabled');
+    first.focus({ preventScroll: true });
   }
 
   // ---------- running it ----------
-  let given = [];
   let frame = 0;
   function step(now) {
     if (!box.open) return;
@@ -362,19 +429,32 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
     const g = show.getContext('2d');
     g.clearRect(0, 0, show.width, show.height);
     if (running()) {
-      DROPS.forEach((d, i) => once(`in${i}`, d, 'swapin'));
+      won.forEach((_, n) => {
+        DROPS.forEach((d, i) => once(`in${n}${i}`, d + n * LAG, 'swapin'));
+        once(`kick${n}`, KICK + n * LAG, 'swapkick');
+      });
+      own = t;
       const passed = t < JAM ? Math.floor(reelAt() + 0.5) : ticks;
       if (passed > ticks) garage.swapSound('swaptick');
       ticks = Math.max(ticks, passed);
-      once('kick', KICK, 'swapkick');
-      if (t >= END) reveal();
+      if (t >= over()) reveal();
       else {
         const m = blockOf() * dpr;
-        return drawMachine(g, m, show.width / m, show.height / m);
+        // Back to front, and what flies out goes over all of them.
+        for (const flying of [false, true]) {
+          won.forEach((_, n) => {
+            own = Math.max(0, t - n * LAG);
+            if (flying) drawFlight(g, m, show.width / m, show.height / m, n);
+            else drawMachine(g, m, show.width / m, show.height / m, n);
+          });
+        }
+        return;
       }
     }
-    drawPart();
-    drawCar(Math.min(dt, 1 / 30));
+    for (const w of won) {
+      drawPart(w);
+      drawCar(w, Math.min(dt, 1 / 30));
+    }
     bits = bits.filter((b) => (b.life -= dt) > 0);
     for (const b of bits) {
       b.vy += 620 * dt;
@@ -384,22 +464,18 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
       g.fillStyle = b.color;
       g.fillRect(Math.round(b.x / 3) * u, Math.round(b.y / 3) * u, (b.size / 3) * u, u);
     }
-    return undefined;
   }
 
-  function start(what) {
+  function start(list) {
     const again = box.open;
-    got = what;
     calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    [t, ticks, heard, bits, speed] = [0, 0, new Set(), [], again ? 1.7 : 1];
-    if (!world) {
-      world = new World($('swapCar'));
-      world.sets = false;
-      car = new Car(world);
-    }
-    given = got.gave.map(picture);
+    [t, own, ticks, heard, bits, speed] = [0, 0, 0, new Set(), [], again ? 1.7 : 1];
     const pool = Object.values(Items.ITEMS).filter((i) => !Items.isBig(i.id) && !['starter', 'souvenir'].includes(i.rarity));
-    reel = Array.from({ length: LAST + 1 }, () => picture(pool[Math.floor(Math.random() * pool.length)].id));
+    won = list.map((got, i) => Object.assign(spot(i), {
+      got,
+      given: got.gave.map(picture),
+      reel: Array.from({ length: LAST + 1 }, () => picture(pool[Math.floor(Math.random() * pool.length)].id)),
+    }));
     box.classList.add('running');
     fill();
     if (!again) box.showModal();
@@ -424,8 +500,7 @@ const Swap = ({ state, pieces, paint, pic, button, listOf, wear, backgrounds }) 
   });
   box.addEventListener('close', () => {
     bits = [];
-    world.bits = [];
+    for (const { world } of spots) world.bits = [];
   });
-  start.tick = tick; // for filming it one frame at a time
   return start;
 };

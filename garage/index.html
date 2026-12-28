@@ -16,6 +16,7 @@
   </nav>
   <div class="crate"><img class="icon" src="../assets/pics/ui.crate.webp" alt=""><span id="nextText"></span><progress id="next" max="1" value="0" aria-labelledby="nextText"></progress></div>
   <button id="trade" class="key main"><img class="icon" src="../assets/pics/ui.swap.webp" alt=""><span id="tradeText"></span></button>
+  <button id="trade3" class="key main" hidden></button>
   <button id="menu" class="key"><img class="icon" src="../assets/pics/ui.friends.webp" alt="">Friends and settings</button>
 </header>
 
@@ -105,20 +106,16 @@
   </section>
 </div>
 
-<dialog id="swap" aria-labelledby="swapName">
+<dialog id="swap" aria-labelledby="swapWhat">
   <canvas id="swapShow" aria-hidden="true"></canvas>
   <p id="swapSkip">Click to skip</p>
   <div id="swapCard" class="box">
     <h2 id="swapWhat"></h2>
-    <div class="views">
-      <div class="prize"><canvas id="swapPart" aria-hidden="true"></canvas></div>
-      <div class="road"><canvas id="swapCar" aria-hidden="true"></canvas><b>On your car</b></div>
-    </div>
-    <h3><span id="swapName"></span> <em class="tag" id="swapRarity"></em></h3>
-    <p id="swapNote"></p>
+    <div id="swapPrizes"></div>
     <div id="swapSet" hidden><p id="swapSetText"></p><div id="swapPieces"></div></div>
     <p id="swapGave"></p>
     <div class="acts" id="swapActs"></div>
+    <p id="swapLeft"></p>
   </div>
 </dialog>
 

@@ -707,10 +707,15 @@ function listen() {
     if (fresh.length < save.fresh.length) changed({ fresh });
   });
   ipcMain.on('hear', (_e, id) => isItem(id) && Items.ITEMS[id].slot === 'horn' && act('hear', id));
-  ipcMain.on('trade', () => {
-    const got = loot.trade(save);
-    if (!got) return;
-    loot.tally(save, 'trades');
+  ipcMain.on('trade', (_e, three) => { // one trade, or three in one go
+    const got = [];
+    while (got.length < (three === true ? 3 : 1)) {
+      const one = loot.trade(save);
+      if (!one) break;
+      loot.tally(save, 'trades');
+      got.push(one);
+    }
+    if (!got.length) return;
     deliver([]);
     if (garage) garage.webContents.send('garage-traded', got);
   });

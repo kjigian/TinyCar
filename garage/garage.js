@@ -584,6 +584,9 @@
     $('trade').disabled = !enough;
     $('tradeText').textContent = enough ? `Trade ${state.tradeCost} spares` : `${state.extras} of ${state.tradeCost} spares to trade`;
     $('trade').title = `${state.tradeCost} spares get you a new part, up to rare. You have ${state.extras}.`;
+    $('trade3').hidden = state.extras < state.tradeCost * 3;
+    $('trade3').textContent = `Trade ${state.tradeCost * 3} for 3`;
+    $('trade3').title = `Three trades at once: ${state.tradeCost * 3} spares for 3 new parts.`;
   }
   function render() {
     if (open === LOOKS && picked !== null && !state.outfits[picked]) picked = null;
@@ -1003,11 +1006,11 @@
       return { id: id || its[0], got: !!id };
     }),
     paint, pic, button, listOf,
-    wear(id) {
+    wear(id, stay) {
       const { slot } = Items.ITEMS[id];
       keeper.glad = performance.now() + 800;
       garage.equip(slot, id);
-      openTab(slot, { pick: id });
+      if (!stay) openTab(slot, { pick: id });
     },
     backgrounds: (style) => openTab(SCENE, { pick: Items.STYLES.find((s) => s.id === style).bodies.map((b) => `body.${b}`).find(has) }),
   });
@@ -1020,6 +1023,7 @@
   for (const p of PAGES) $(`tab-${p}`).addEventListener('click', () => turnTo(p));
   wireArrows($('pages'), () => PAGES.map((p) => $(`tab-${p}`)));
   $('trade').addEventListener('click', () => garage.trade());
+  $('trade3').addEventListener('click', () => garage.trade(true));
   $('menu').addEventListener('click', () => garage.menu());
   $('surprise').addEventListener('click', () => {
     picked = null;

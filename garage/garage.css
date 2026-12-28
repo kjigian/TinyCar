@@ -17,7 +17,10 @@ header .key:not(:disabled) { --edge: var(--ink); }
 header .key:hover:enabled { --edge: #fff; }
 header .key:focus-visible { outline-color: #fff; }
 @media (max-width: 1080px) { .crate progress { display: none; } header { gap: 14px; padding: 0 12px; } nav button { padding: 0 11px; } }
-@media (max-width: 940px) { nav .icon { display: none; } }
+@media (max-width: 1340px) { header:has(#trade3:not([hidden])) .crate progress { display: none; } }
+@media (max-width: 1180px) { .crate progress { display: none; } }
+@media (max-width: 1140px) { header:has(#trade3:not([hidden])) nav .icon { display: none; } }
+@media (max-width: 1000px) { header { gap: 9px; } nav .icon { display: none; } }
 
 /* ---- your car: the bay on the left, the parts wall on the right, the counter below it ---- */
 main { --side: 51px; --ceiling: 54px; --floor: 78px; position: relative; display: grid; grid-template-columns: clamp(376px, 37%, 440px) minmax(0, 1fr); min-height: 0; padding: var(--ceiling) var(--side) 0; image-rendering: pixelated; }
@@ -284,8 +287,8 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 .road b { position: absolute; left: 6px; top: 6px; padding: 0 7px 2px; background: var(--ink); color: #fff; }
 #swapCard h3 { font-size: var(--big); line-height: 34px; }
 #swapCard h3 .tag { font-size: 18.6667px; line-height: 20px; vertical-align: 7px; margin-left: 6px; }
-#swapNote { margin-top: 2px; }
 #swapGave { margin-top: 10px; color: var(--soft); }
+#swapLeft { margin-top: 12px; color: var(--soft); }
 #swapSet { margin: 10px 3px 0; padding: 6px 9px 9px; background: var(--rule); }
 #swapSet.done { background: var(--go); color: #fff; }
 #swapPieces { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
@@ -295,6 +298,19 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 #swapPieces span.no img { filter: var(--ghost); }
 #swapPieces img { width: 60px; height: 30px; object-fit: contain; }
 #swapCard .acts { justify-content: center; max-width: none; min-height: 0; margin-top: 16px; }
+/* Three at once: a column each, part above car. */
+#swapCard.three { width: 834px; }
+#swapCard.three #swapPrizes { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
+#swapCard.three .won { display: flex; flex-direction: column; align-items: center; }
+#swapCard.three .views { width: calc(100% - 6px); grid-template-columns: 1fr; gap: 3px; margin: 9px 3px 8px; }
+#swapCard.three .views .prize { height: 123px; }
+#swapCard.three .views .road { height: 144px; }
+#swapCard.three .won h3 { font-size: inherit; line-height: 22px; }
+#swapCard.three .won h3 .tag { vertical-align: 0; }
+#swapCard.three .won p { color: var(--soft); }
+#swapCard.three .won .set { margin-top: 3px; }
+#swapCard.three .won .set.done { padding: 0 8px 2px; background: var(--go); color: #fff; }
+#swapCard.three .won .acts { margin: 10px 0 0; padding-top: 0; flex: 1; align-items: flex-end; align-content: flex-end; }
 @media (prefers-reduced-motion: reduce) { #swap:not(.running) #swapCard { animation: none; } }
 /* In a small window the search goes under the sign. */
 @media (max-width: 1080px) {
