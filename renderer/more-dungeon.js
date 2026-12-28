@@ -59,15 +59,15 @@
   const near = (u, v, list, r) => list.some(([a, b]) => hypot(u - a, v - b) < r);
   const ringOf = (n, r, off = 0) => Array.from({ length: n }, (_, i) => [cos((i / n) * PI * 2 + off) * r, sin((i / n) * PI * 2 + off) * r]);
   wheel('shield', 11, (u, v, d) => (d > 4.5 ? 'S' : d < 1.5 ? (d < 0.8 ? 's' : 'S') : abs(v) < 1 && d < 4.5 ? 'r' : abs(u - 2.4) < 0.45 || abs(u + 2.4) < 0.45 ? 'N' : 'T'), { whole: true });
-  wheel('millstone', 11, (u, v, d, a) => (d < 1 ? null : d < 1.9 ? 'K' : d > 4.7 ? 'S' : abs(sin(a * 4 + d * 0.25)) < 0.34 ? 'S' : 's'), { whole: true }, { gap: 90, colors: [tint('e'), tint('l')] });
-  wheel('barrellid', 11, (u, v, d) => (d > 4.5 ? 'K' : abs(v) < 0.9 ? (abs(u) < 3.4 ? 'n' : 'S') : abs((u + 20) % 2.6) < 0.7 ? 'N' : 't'), { whole: true });
+  wheel('millstone', 11, (u, v, d, a) => (d < 1 ? null : d < 1.9 ? 'K' : d > 4.7 ? 'S' : abs(sin(a * 3 + d * 0.25)) < 0.34 ? 'S' : 's'), { whole: true }, { gap: 90, colors: [tint('e'), tint('l')] });
+  wheel('barrellid', 11, (u, v, d) => (d > 4.5 ? 'K' : abs(v) < 0.9 ? (abs(u) < 3.4 ? 'n' : 'S') : abs(abs(u) - 2.4) < 0.45 ? 'N' : 't'), { whole: true, snap: 8 });
   wheel('waxseal', 11, (u, v, d, a) => (d > 4.7 + sin(a * 7) * 0.45 ? null : d > 3.5 ? 'd' : d > 2.9 ? 'R' : (abs(u) < 0.7 && abs(v) < 2.3) || (abs(v + 0.6) < 0.7 && abs(u) < 1.9) ? 'R' : 'r'), { whole: true });
   wheel('rope', 11, (u, v, d, a) => (d < 0.7 ? 'N' : (d % 1.7) < 0.5 ? 'N' : sin(a * 7 + d * 2) > 0.2 ? 'l' : 't'), { whole: true });
   // A six-cornered outline with the big triangle in the middle, and a twenty on it.
   const hexed = (u, v) => max(abs(v), abs(v) * 0.5 + abs(u) * 0.866);
   wheel('d20', 13, (u, v, d) => { const h = hexed(v, u); if (h > 5.3) return null; const tri = max(v - 2.2, -v * 0.5 + abs(u) * 0.866 - 2.2); return h > 4.6 ? 'V' : abs(tri) < 0.5 ? '#c8b2f2' : tri < 0 ? (near(u, v, [[0, -0.9], [0, 0.3], [0, 1.1]], 0.75) ? 'w' : 'v') : v > 2 ? 'V' : u > 0 ? '#7450bd' : '#a583e6'; }, { whole: true, r: 5 }, { gap: 1e9, bounce: 0.35 });
   wheel('skull', 11, (u, v, d) => (hypot(u * 0.95, v + 0.8) < 4.4 || (abs(u) < 2.4 && v > 0 && v < 4.6) ? (hypot(u - 1.8, v + 0.4) < 1.3 || hypot(u + 1.8, v + 0.4) < 1.3 ? 'k' : abs(u) < 0.6 && v > 1 && v < 2 ? 'k' : v > 3 && abs(abs(u) - 1) < 0.4 ? 'K' : v > 2.4 ? 's' : 'w') : null), { whole: true }, { gap: 1e9, bounce: 0.3 });
-  wheel('rune', 11, (u, v, d, a) => (d > 4.8 ? 'K' : (abs(u) < 0.6 && abs(v) < 3) || (abs(u - v * 0.7 - 1.6) < 0.7 && v < 0 && v > -3) || (abs(u + v * 0.7 + 1.2) < 0.7 && v > 0 && v < 2.6 && u < 0) ? 'i' : near(u, v, ringOf(6, 4), 0.55) ? 'm' : sin(u * 3 + v * 2) > 0.7 ? '#6f7488' : 'S'), { whole: true }, { gap: 60, bit: () => ({ y: 3, vy: 30, life: 0.8, color: tint(pick(['i', 'm'])) }) });
+  wheel('rune', 11, (u, v, d, a) => (d > 4.8 ? 'K' : abs(hypot(u, v + 1) - 1.6) < 0.5 || (abs(u) < 0.6 && v > 0.6 && v < 3.6) || (abs(v - 2.6) < 0.5 && u > 0 && u < 1.6) ? 'i' : near(u, v, ringOf(6, 4), 0.55) ? 'm' : sin(u * 3 + v * 2) > 0.7 ? '#6f7488' : 'S'), { whole: true }, { gap: 60, bit: () => ({ y: 3, vy: 30, life: 0.8, color: tint(pick(['i', 'm'])) }) });
   wheel('geode', 11, (u, v, d, a) => (d > 4.2 + sin(a * 4) * 0.4 ? 'S' : d > 3.4 ? '#6f7488' : d > 2.7 ? 'w' : d < 0.9 ? 'V' : sin(a * 7) > 0 ? (d > 1.8 ? '#c8b2f2' : 'v') : 'v'), { whole: true });
   wheel('vault', 11, (u, v, d, a) => (d > 4.7 ? 'K' : near(u, v, ringOf(8, 3.9), 0.6) ? 'K' : d > 3.1 ? 's' : d < 0.8 ? 'Y' : abs(sin(a * 1.5)) < 0.3 ? 'y' : d > 2.3 ? 'Y' : 'S'), { whole: true });
 

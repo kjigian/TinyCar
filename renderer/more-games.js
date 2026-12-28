@@ -62,12 +62,12 @@
   const near = (u, v, list, r) => list.some(([a, b]) => hypot(u - a, v - b) < r);
   // Seen from above, the stick always leaning the same way.
   wheel('joystick', 11, (u, v, d, a, x, y) => (d > 4.6 ? 'K' : hypot(u - 1.6, v) < 1.9 ? (hypot(x - 5 + 0.6, y - 5 + 0.8) < 1 ? 'R' : 'r') : hypot(u - 1.6, v) < 2.5 ? 'd' : abs(v) < 0.7 && u > -0.5 && u < 1.5 ? 's' : d > 3.6 ? 'S' : 's'), { whole: true });
-  wheel('dpad', 11, (u, v, d) => (d > 4.7 ? 'S' : (abs(u) < 1.4 && abs(v) < 4) || (abs(v) < 1.4 && abs(u) < 4) ? (d < 0.8 ? 'S' : (abs(u) > 2.6 && abs(v) < 0.6) || (abs(v) > 2.6 && abs(u) < 0.6) ? 's' : 'K') : 's'), { whole: true });
-  wheel('facebuttons', 11, (u, v, d) => (hypot(u - 2.7, v) < 1.5 ? 'r' : hypot(u + 2.7, v) < 1.5 ? 'b' : hypot(u, v - 2.7) < 1.5 ? 'g' : hypot(u, v + 2.7) < 1.5 ? 'y' : d > 4.6 ? 'k' : 'K'), { whole: true });
+  wheel('dpad', 11, (u, v, d) => (d > 4.7 ? 'S' : (abs(u) < 1.45 && abs(v) < 3.6) || (abs(v) < 1.45 && abs(u) < 3.6) ? (d < 0.8 ? 'S' : (abs(u) > 2.6 && abs(v) < 0.6) || (abs(v) > 2.6 && abs(u) < 0.6) ? 's' : 'K') : 's'), { whole: true, snap: 8 });
+  wheel('facebuttons', 11, (u, v, d) => (hypot(u - 2.7, v) < 1.5 ? 'r' : hypot(u + 2.7, v) < 1.5 ? 'b' : hypot(u, v - 2.7) < 1.5 ? 'g' : hypot(u, v + 2.7) < 1.5 ? 'y' : d > 4.6 ? 'k' : 'K'), { whole: true, snap: 8 });
   wheel('power', 9, (u, v, d) => (d > 3.8 ? 'S' : abs(u) < 0.6 && v < -0.4 && v > -3.2 ? 'w' : d > 1.7 && d < 2.8 && !(v < 0 && abs(u) < 1.4) ? 'w' : 'g'), { whole: true });
-  wheel('steering', 11, (u, v, d) => (d > 3.6 ? (abs(u) < 0.8 && v < -3 ? 'r' : 'K') : d < 1.4 ? (d < 0.7 ? 'y' : 'S') : abs(v) < 0.7 || (abs(u) < 0.7 && v > 0) ? 'S' : null), { whole: true });
+  wheel('steering', 11, (u, v, d) => (d > 3.6 ? (abs(u) < 0.8 && v < -3 ? 'r' : 'K') : d < 1.4 ? (d < 0.7 ? 'y' : 'S') : abs(v) < 0.75 || (abs(u) < 0.75 && v > 0) ? 'S' : null), { whole: true, snap: 8 });
   // Turning it doesn't help: it's blocky from every side.
-  wheel('pixelround', 11, (u, v, d, a, x, y) => { const [i, j] = [abs(floor(x / 2) * 2 - 4), abs(floor(y / 2) * 2 - 4)]; return i + j > 6 ? null : i + j > 4 ? 'v' : (floor((u + 20) / 2) + floor((v + 20) / 2)) % 2 ? 'p' : 'w'; }, { whole: true });
+  wheel('pixelround', 11, (u, v, d, a, x, y) => { const [i, j] = [abs(floor(x / 2) * 2 - 4), abs(floor(y / 2) * 2 - 4)]; return i + j > 6 ? null : i + j > 4 ? 'v' : cos(a * 4) > 0 === d > 2.2 ? 'p' : 'w'; }, { whole: true, snap: 8 });
   wheel('knob', 11, (u, v, d, a) => (d > 4.7 ? (sin(a * 9) > 0 ? 'K' : 'S') : d > 3.7 ? 'K' : abs(v) < 0.7 && u > 0.6 ? 'o' : d > 3 ? 'S' : 's'), { whole: true });
   // The wedge sweeps round as it rolls.
   wheel('cooldown', 11, (u, v, d, a, x, y) => { const turn = (Math.atan2(v, u) + PI * 2) % (PI * 2); return d > 4.6 ? 'Y' : d < 0.7 ? 'w' : turn < PI * 1.25 ? (d > 3.6 ? 'i' : 'b') : 'B'; }, { whole: true });

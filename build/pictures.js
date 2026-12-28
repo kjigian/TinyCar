@@ -39,6 +39,22 @@ async function make() {
   for (const f of scripts()) {
     await js(`new Promise((done, bad) => document.head.append(Object.assign(document.createElement('script'), { src: ${JSON.stringify(`../${f}`)}, onload: () => done(), onerror: () => bad(new Error(${JSON.stringify(f)})) })))`);
   }
+  // A shape that looks the same after a quarter turn but not in a mirror has four bent arms: a swastika, near enough.
+  // Small pixel wheels fall into it by accident as they turn. See disc in sprites.js for the way out.
+  const bent = await js(`(() => {
+    const read = (c) => { const g = Sprites.canvas(c.width, c.width).getContext('2d'); g.fillStyle = '#bebebe'; g.fillRect(0, 0, c.width, c.width); g.drawImage(c, 0, 0); return g.getImageData(0, 0, c.width, c.width).data; };
+    const share = (px, n, move) => { let off = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const [u, v] = move(x, y, n - 1); const [i, j] = [(y * n + x) * 4, (v * n + u) * 4]; if (Math.abs(px[i] - px[j]) + Math.abs(px[i + 1] - px[j + 1]) + Math.abs(px[i + 2] - px[j + 2]) > 90) off++; } return off / n / n; };
+    return Object.values(Items.ITEMS).filter((it) => it.slot === 'wheels' && !it.style).filter((it) => Sprites.wheel(it.id).frames.some((c) => {
+      if (c.width !== c.height) return false;
+      const px = read(c), n = c.width;
+      const turned = share(px, n, (x, y, e) => [y, e - x]);
+      const flipped = Math.min(share(px, n, (x, y, e) => [e - x, y]), share(px, n, (x, y, e) => [x, e - y]), share(px, n, (x, y) => [y, x]), share(px, n, (x, y, e) => [e - y, e - x]));
+      return turned < 0.1 && flipped - turned > 0.1;
+    })).map((it) => it.id);
+  })()`);
+  const HARMLESS = ['wheels.web', 'wheels.pie']; // looked at: a cobweb with a spider on it, and a lattice crust
+  const wrong = bent.filter((id) => !HARMLESS.includes(id));
+  if (wrong.length) throw new Error(`these wheels have four bent arms at some angle, like a swastika: ${wrong.join(', ')}`);
   const jobs = [
     ...Object.keys(Items.ITEMS).map((id) => [id, `part(${JSON.stringify(id)})`]),
     ...Items.DRIVERS.map((d) => [`driver.${d.id}`, `portrait(${JSON.stringify(d.id)})`]),

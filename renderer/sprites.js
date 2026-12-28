@@ -277,19 +277,20 @@ const Sprites = (() => {
   // ---------- wheels ----------
   // r: rows from the wheel's centre down to the road. lift(angle): extra ride height as it turns.
   const FRAMES = 6;
-  function round(size, colorAt, r = (size - 1) / 2) {
+  function round(size, colorAt, r = (size - 1) / 2, snap = 0) {
     const mid = (size - 1) / 2;
     const frames = [];
     for (let f = 0; f < FRAMES; f++) {
       const c = canvas(size, size);
       const px = painter(c);
+      const by = snap ? Math.round((f / FRAMES / 2) * snap) * ((Math.PI * 2) / snap) : (f / FRAMES) * Math.PI; // see disc
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const dx = x - mid;
           const dy = y - mid;
           const d = Math.hypot(dx, dy);
           if (d > mid + 0.5) continue;
-          const color = colorAt(d, Math.atan2(dy, dx) - (f / FRAMES) * Math.PI, x, y);
+          const color = colorAt(d, Math.atan2(dy, dx) - by, x, y);
           if (color) px(color, x, y);
         }
       }
@@ -303,18 +304,23 @@ const Sprites = (() => {
 
   // A wheel drawn from coordinates that turn with it (u, v) and ones that don't (x, y).
   // whole: the picture only repeats after a full turn, not a half one.
-  function disc(size, colorAt, { r = (size - 1) / 2, whole = false } = {}) {
+  // snap: 8 for crosses, grids and anything else with four arms, 16 for eight. Turned to an odd angle, pixels bend the
+  // arms into hooks, and a hooked cross is a swastika. So these only stop at eighths (or sixteenths) of a turn, where
+  // both sides mirror each other. `npm run pictures` stops if a wheel gets this wrong.
+  const neat = (n) => Math.round(n * 1e6) / 1e6; // or a row meant for the edge of a square lands on both sides of it
+  function disc(size, colorAt, { r = (size - 1) / 2, whole = false, snap = 0 } = {}) {
     const mid = (size - 1) / 2;
     const frames = Array.from({ length: FRAMES }, (_, f) => {
       const c = canvas(size, size);
       const px = painter(c);
-      const by = (f / FRAMES) * Math.PI * (whole ? 2 : 1);
+      const at = (f / FRAMES) * Math.PI * (whole ? 2 : 1);
+      const by = snap ? Math.round((at / Math.PI / 2) * snap) * ((Math.PI * 2) / snap) : at;
       for (let y = 0; y < size; y++) {
         for (let x = 0; x < size; x++) {
           const d = Math.hypot(x - mid, y - mid);
           if (d > mid + 0.5) continue;
           const a = Math.atan2(y - mid, x - mid) - by;
-          const color = colorAt(Math.cos(a) * d, Math.sin(a) * d, d, a, x, y);
+          const color = colorAt(neat(Math.cos(a) * d), neat(Math.sin(a) * d), d, a, x, y);
           if (color) px(color, x, y);
         }
       }
@@ -355,7 +361,7 @@ const Sprites = (() => {
       for (let f = 0; f < FRAMES; f++) {
         const c = canvas(11, 11);
         const px = painter(c);
-        const a = (f / FRAMES) * Math.PI;
+        const a = Math.round((f / FRAMES) * 4) * (Math.PI / 4); // flat or on a corner, see disc
         for (let y = 0; y < 11; y++) {
           for (let x = 0; x < 11; x++) {
             const u = (x - mid) * Math.cos(a) + (y - mid) * Math.sin(a);
@@ -386,13 +392,13 @@ const Sprites = (() => {
       }),
     'wheels.saw': () =>
       round(11, (d, a) => {
-        const tooth = (((a * 8) / (Math.PI * 2)) % 1 + 1) % 1;
+        const tooth = Math.acos(Math.cos(a * 6)) / Math.PI;
         if (d > 5.4 - tooth * 1.8) return null;
         return d < 1 ? INK : d < 2.2 ? '#e8484f' : d > 4.2 - tooth ? '#8b91a6' : '#dfe3ee';
       }, 4),
     'wheels.gear': () =>
       round(11, (d, a) => {
-        const tooth = Math.cos(a * 8) > 0;
+        const tooth = Math.cos(a * 6) > 0;
         if (d > (tooth ? 5.4 : 4)) return null;
         return d < 1.2 ? INK : d < 2 ? '#8a5a12' : d > (tooth ? 4.6 : 3.4) ? '#8a5a12' : '#e8b23a';
       }),

@@ -411,17 +411,17 @@ const Parts = (() => {
   const near = (u, v, list, r) => list.some(([a, b]) => Math.hypot(u - a, v - b) < r);
   const petals = (a, n) => Math.cos(a * n) > -0.2;
   Object.assign(WHEELS, {
-    'wheels.whitewall': () => disc(9, (u, v, d) => (d > 3.9 ? INK : d > 2.7 ? '#ffffff' : d < 0.8 ? '#8b91a6' : Math.abs(u) < 0.6 || Math.abs(v) < 0.6 ? '#c3c9d8' : '#e8484f')),
-    'wheels.wood': () => disc(9, (u, v, d) => (d > 3.7 ? '#54331d' : d > 2.8 ? '#8a5a34' : d < 0.9 ? '#54331d' : Math.abs(u) < 0.6 || Math.abs(v) < 0.6 ? '#b9803f' : null)),
-    'wheels.button': () => disc(9, (u, v, d) => (d > 3.9 ? '#2b5aa3' : near(u, v, [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]], 0.72) ? INK : d > 2.9 ? '#8ab4f0' : '#3f7fd6')),
-    'wheels.coin': () => disc(9, (u, v, d) => (d > 3.9 ? '#a86a10' : d > 3 ? '#ffe37a' : Math.abs(u) < 0.6 && Math.abs(v) < 2.2 ? '#a86a10' : Math.abs(v) < 0.6 && Math.abs(u) < 1.4 ? '#a86a10' : '#ffc928')),
+    'wheels.whitewall': () => disc(9, (u, v, d) => (d > 3.9 ? INK : d > 2.7 ? '#ffffff' : d < 0.8 ? '#8b91a6' : Math.abs(u) < 0.72 || Math.abs(v) < 0.72 ? '#c3c9d8' : '#e8484f'), { snap: 8 }),
+    'wheels.wood': () => disc(9, (u, v, d) => (d > 3.7 ? '#54331d' : d > 2.8 ? '#8a5a34' : d < 0.9 ? '#54331d' : Math.abs(u) < 0.72 || Math.abs(v) < 0.72 ? '#b9803f' : null), { snap: 8 }),
+    'wheels.button': () => disc(9, (u, v, d) => (d > 3.9 ? '#2b5aa3' : near(u, v, [[1.1, 1.1], [-1.1, 1.1], [1.1, -1.1], [-1.1, -1.1]], 0.72) ? INK : d > 2.9 ? '#8ab4f0' : '#3f7fd6'), { snap: 8 }),
+    'wheels.coin': () => disc(9, (u, v, d) => (d > 3.9 ? '#a86a10' : d > 3 ? '#ffe37a' : Math.abs(u) < 0.6 && Math.abs(v) < 2.2 ? '#a86a10' : Math.abs(v) < 0.6 && Math.abs(u) < 1.4 ? '#a86a10' : '#ffc928'), { snap: 8 }),
     'wheels.orange': () => disc(9, (u, v, d, a) => (d > 3.8 ? '#e0701c' : d > 3 || d < 0.6 || Math.abs(Math.sin(a * 3)) < 0.28 ? '#fff0d0' : '#ff9a2e')),
-    'wheels.pizza': () => disc(9, (u, v, d, a) => (d > 3.8 ? '#b9803f' : d > 3.1 ? '#d9a05b' : near(u, v, [[1.6, 1], [-1.6, -1], [-0.8, 1.7], [0.8, -1.7]], 0.85) ? '#c9402e' : Math.abs(Math.sin(a * 2)) < 0.16 && d > 0.7 ? '#e0a030' : '#ffd766')),
-    'wheels.mint': () => disc(9, (u, v, d, a) => (d > 3.9 ? '#b32c42' : Math.sin(a * 4 + d * 0.9) > 0 ? '#e8484f' : '#ffffff')),
+    'wheels.pizza': () => disc(11, (u, v, d) => (d > 4.8 ? '#b9803f' : d > 4.1 ? '#d9a05b' : near(u, v, [[1.9, 1.9], [-1.9, 1.9], [1.9, -1.9], [-1.9, -1.9]], 1.1) ? '#c9402e' : Math.abs(u) < 0.4 || Math.abs(v) < 0.4 ? '#e0a030' : '#ffd766'), { snap: 8 }),
+    'wheels.mint': () => disc(11, (u, v, d, a) => (d > 4.8 ? '#b32c42' : d < 1.2 || Math.cos(a * 6) > 0 ? '#e8484f' : '#ffffff')),
     'wheels.tennis': () => disc(9, (u, v, d) => (d > 3.9 ? '#7fa020' : Math.abs(Math.hypot(u - 4.6, v) - 3.2) < 0.55 || Math.abs(Math.hypot(u + 4.6, v) - 3.2) < 0.55 ? '#ffffff' : '#cde04a')),
     'wheels.yarn': () => disc(9, (u, v, d, a) => (d > 3.9 ? '#a8437a' : Math.sin(u * 2.6 + v * 1.1) > 0.35 || Math.sin(v * 2.6 - u) > 0.75 ? '#c9588f' : '#f48fb8')),
     'wheels.clock': () => disc(11, (u, v, d, a) => (d > 4.7 ? INK : d > 4 ? '#c9a24a' : (Math.abs(v) < 0.55 && u > -0.6 && u < 3.4) || (Math.abs(u) < 0.55 && v < 0.6 && v > -2.4) ? INK : d > 3 && Math.abs(Math.sin(a * 2)) < 0.2 ? '#8b91a6' : '#fff6e6'), { whole: true }),
-    'wheels.sunflower': () => disc(11, (u, v, d, a) => (d > (petals(a, 8) ? 5.4 : 3.9) ? null : d < 2.6 ? ((Math.round(u) + Math.round(v)) % 2 ? '#54331d' : '#7a4a26') : d > 4.5 ? '#e0a91b' : '#ffd23f')),
+    'wheels.sunflower': () => disc(11, (u, v, d, a) => (d > (petals(a, 6) ? 5.4 : 3.9) ? null : d < 2.6 ? ((Math.round(u) + Math.round(v)) % 2 ? '#54331d' : '#7a4a26') : d > 4.5 ? '#e0a91b' : '#ffd23f')),
     'wheels.snowball': () => disc(11, (u, v, d, a, x, y) => (d > 4.8 ? '#8fb0d0' : near(u, v, [[2, 1], [-1, -2.4], [-2.4, 1.6]], 0.8) ? '#c9dcf0' : y > 7 ? '#dbe8f6' : '#ffffff')),
     'wheels.eyeball': () => disc(9, (u, v, d) => {
       const e = Math.hypot(u - 1.7, v);
