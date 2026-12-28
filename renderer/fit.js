@@ -7,8 +7,8 @@ const Fit = (() => {
   const { INK, canvas } = Sprites;
   const { painter, remember } = Sprites.tools;
   const list = (names) => new Set(names.split(' ').map((n) => `topper.${n}`));
-  const WORN = list('party tophat bow cowboy propeller crown beanie chef hardhat papercrown nightcap wizard pirate viking antlers bunny unicorn herohair rivalhair pompadour princesscut buns headband foxmask catears onimask finalform fluffyhat halo sweatdrop angermark brain mistletoe');
-  const HOVERS = list('halo sweatdrop angermark brain cloud saucer ghost drone oracle sidekick sun twister claw disco moon paperplane eyes manga comic aero');
+  const WORN = list('knighthelm jester headset goggles party tophat bow cowboy propeller crown beanie chef hardhat papercrown nightcap wizard pirate viking antlers bunny unicorn herohair rivalhair pompadour princesscut buns headband foxmask catears onimask finalform fluffyhat halo sweatdrop angermark brain mistletoe');
+  const HOVERS = list('quest healthbar lowbattery extralife playerone fairy combo halo sweatdrop angermark brain cloud saucer ghost drone oracle sidekick sun twister claw disco moon paperplane eyes manga comic aero');
   const HEAD = 8; // how wide a driver's head is
 
   // For each column of a car: how far down its top edge is. 99 where there's no car.

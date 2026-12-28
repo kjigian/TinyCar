@@ -33,15 +33,15 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
   Search by name, or show only what's yours, missing or new
 - **Your own shop:** click the red sign in the garage and type a name, up to 18 letters
 - **Behind the counter:** whoever drives your car. They watch the mouse, tell you about the part you picked, and nod off if you leave
-- **Garage:** 902 parts to find, 30 combos, 13 sets, and 3 spares trade for a part you don't have, up to rare
+- **Garage:** 967 parts to find, 30 combos, 18 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 54.7% | 352 |
-| Uncommon | 29.8% | 290 |
-| Rare | 11.9% | 159 |
-| Epic | 3% | 54 |
-| Legendary | 0.6% | 42 |
+| Common | 54.7% | 367 |
+| Uncommon | 29.8% | 305 |
+| Rare | 11.9% | 174 |
+| Epic | 3% | 64 |
+| Legendary | 0.6% | 52 |
 | Souvenir | visits only | 5 |
 
 ### Sounds
@@ -70,9 +70,10 @@ its parts to `shared/more.js` with the season's id.
 
 ### Sets and backgrounds
 
-A hundred and four of the bodies come from thirteen other art styles: claymation, manga, comic book, marble, glossy
+A hundred and forty-four of the bodies come from eighteen other art styles: claymation, manga, comic book, marble, glossy
 2000s, stained glass, origami, felt and yarn, 1930s cartoon, chalkboard, foil balloons,
-woodblock prints and early 3D. Each style also has its own wheels, topper, exhaust, horn and trail. Find those five and any one
+woodblock prints, early 3D, medieval manuscripts, neon signs, toy bricks, an old computer terminal and ice
+sculptures. Each style also has its own wheels, topper, exhaust, horn and trail. Find those five and any one
 body of the style, and the set is complete.
 
 A finished set unlocks backgrounds: the scenery of every body you own in that style. Pick one in the
@@ -202,6 +203,13 @@ every friend's computer.
 | `renderer/foil.js`, `renderer/foilscenes.js`, `renderer/foilmoves.js` | The same for foil balloons: how light bends on foil, eight bodies, scenery and moves |
 | `renderer/print.js`, `renderer/printscenes.js`, `renderer/printmoves.js` | The same for woodblock prints: wood grain, paper, carved lines, eight bodies, scenery and moves |
 | `renderer/retro.js`, `renderer/retroscenes.js`, `renderer/retromoves.js` | The same for early 3D, starting with a small software 3D renderer: `render` draws one model, `place` a whole landscape |
+| `renderer/workshop.js`, `renderer/showtime.js` | What the newest five styles share: scrap sheets and edges, and helpers for scenery and moves |
+| `renderer/scribe.js`, `renderer/scribescenes.js`, `renderer/scribemoves.js` | Medieval manuscript: ink, gold leaf and parchment cut-outs, eight bodies, scenery and moves |
+| `renderer/sign.js`, `renderer/signscenes.js`, `renderer/signmoves.js` | The same for neon signs: tubes, boards and a single-stroke alphabet |
+| `renderer/studs.js`, `renderer/studsscenes.js`, `renderer/studsmoves.js` | The same for toy bricks: rows of letters become pieces, with the joints staggered |
+| `renderer/ascii.js`, `renderer/asciiscenes.js`, `renderer/asciimoves.js` | The same for the old terminal: everything is typed |
+| `renderer/frozen.js`, `renderer/frozenscenes.js`, `renderer/frozenmoves.js` | The same for ice: how it bends light, chisel marks and melting |
+| `renderer/newkits.js`, `renderer/newshows.js` | The matching parts of those five, and how their moves sound |
 | `renderer/kits.js` | Each style's wheels, topper, exhaust, horn and trail |
 | `renderer/scenes.js` | Scenery for five of the first ten bodies |
 | `renderer/world.js` | Cars: driving, how each part behaves, drawing |

@@ -851,4 +851,46 @@
     s.air(1.5, 0.7, [[0, 5200], [1, 2600]], { q: 0.6, shape: [[0.08, 1], [1, 0]], vol: 0.12 }); // into the bucket
     s.room('hall', 0.3);
   });
+
+  // ==================== the newest five collections ====================
+  horn('scribe', 0.405, (s) => { // straight, brass, and not quite warmed up
+    for (const [at, len, f] of [[0, 0.16, 392], [0.2, 0.12, 392], [0.36, 0.3, 523], [0.72, 0.85, 587]]) {
+      s.brass(at, len, [[0, f * 0.94], [0.15, f], [0.8, f], [1, f * (at > 0.6 ? 0.97 : 1)]], { bright: 8, attack: 0.025, release: 0.06, vol: 0.15, vib: at > 0.6 ? [6, 24, 0.3] : undefined });
+      s.air(at, 0.05, 1600, { q: 1, shape: 'ring', vol: 0.12 });
+    }
+    s.throat(0.72, 0.1, [[0, 900], [1, 500]], { v: 'i', grit: 0.6, vol: 0.06 });
+    s.room('hall', 0.5);
+  });
+  horn('sign', 0.368, (s) => {
+    const to = s.box(['peaking', 900, 1, 6], ['lowpass', 3600], ['gain', 0.7]);
+    for (const [at, len] of [[0, 0.22], [0.3, 0.1], [0.62, 0.75]]) for (const [f, v] of [[120, 0.16], [240, 0.1], [360, 0.07], [720, 0.03]]) s.tone(at, len, f, { wave: 'sawtooth', attack: 0.004, release: 0.012, jit: 8, vol: v, to });
+    for (const at of [0, 0.3, 0.47, 0.62, 0.9, 1.1]) { s.air(at, 0.016, 5400, { q: 0.6, shape: 'ring', vol: 0.4 }); s.air(at + 0.04, 0.012, 6800, { shape: 'ring', vol: 0.24 }); }
+    s.air(0.47, 0.03, 1700, { shape: 'ring', vol: 0.7 }); s.thump(0.47, 220, 80, 0.08, 0.4); // pop
+    s.ring(1.38, 2300, 0.05, [[1, 1, 0.3], [2.7, 0.6, 0.16]]);
+    s.room('room', 0.25);
+  });
+  horn('studs', 0.1, (s) => { // a step, a click, and everybody in the house is awake
+    s.thump(0, 150, 85, 0.1, 0.4); s.air(0, 0.05, 500, { type: 'lowpass', shape: 'ring', vol: 0.3 });
+    s.air(0.3, 0.014, 3800, { q: 1.4, shape: 'ring', vol: 0.8 }); s.ring(0.3, 1700, 0.2, [[1, 1, 0.05], [1.9, 0.7, 0.03]]);
+    s.air(0.36, 0.14, [[0, 900], [1, 2600]], { q: 1, shape: [[0.8, 1], [1, 0]], vol: 0.16 }); // breath in
+    s.throat(0.52, 0.72, [[0, 420], [0.18, 880], [0.6, 790], [1, 430]], { v: [[0, 'a'], [0.5, 'a'], [1, 'u']], size: 1.2, grit: 0.4, tear: 80, breath: 0.07, jit: 18, attack: 0.015, release: 0.12, vol: 0.4 });
+    run(4, (i) => { s.thump(1.35 + i * 0.17, 170, 95, 0.07, 0.3); s.throat(1.36 + i * 0.17, 0.08, [[0, 520], [1, 400]], { v: 'o', size: 1.2, vol: 0.12 }); }); // hopping
+    s.room('room', 0.3);
+  });
+  horn('ascii', 0.371, (s) => { // eh. eh. eh-eh-eh. chunk.
+    const to = s.box(['peaking', 620, 2, 9], ['highpass', 130], ['lowpass', 3000], ['gain', 0.7]);
+    s.tone(0, 1.7, 118, { wave: 'sawtooth', cut: 420, attack: 0.1, release: 0.1, vol: 0.05 });
+    const step = (at, f, len = 0.045) => { s.tone(at, len, f, { wave: 'square', jit: 12, attack: 0.003, release: 0.008, vol: 0.14, to }); s.air(at, 0.012, 1300, { q: 1.6, shape: 'ring', vol: 0.26 }); };
+    for (const [at, f] of [[0, 92], [0.24, 92], [0.48, 110], [0.58, 123], [0.68, 139], [0.78, 156], [0.95, 92], [1.07, 92], [1.19, 185]]) step(at, f, at === 1.19 ? 0.2 : 0.06);
+    s.thump(1.6, 170, 80, 0.09, 0.5); s.air(1.6, 0.03, 1500, { shape: 'ring', vol: 0.6 }); s.ring(1.62, 880, 0.06, [[1, 1, 0.2], [2.4, 0.5, 0.1]]);
+    s.room('room', 0.2);
+  });
+  horn('frozen', 0.162, (s) => { // it sings before it goes
+    const ping = (at, hi, vol) => { s.tone(at, 0.5, [[0, hi], [0.1, hi * 0.35], [1, hi * 0.09]], { shape: 'ring', vol: vol * 0.5 }); s.air(at, 0.018, 4200, { q: 0.7, shape: 'ring', vol }); s.ring(at, hi * 0.6, vol * 0.12, [[1, 1, 0.5], [2.4, 0.6, 0.3], [4.1, 0.3, 0.15]]); };
+    ping(0, 3600, 0.4); ping(0.42, 4400, 0.34); ping(0.6, 3000, 0.5);
+    for (let i = 0; i < 16; i++) s.air(0.62 + i * rnd(0.02, 0.035), 0.007, rnd(2600, 7000), { q: 2, shape: 'ring', vol: rnd(0.08, 0.26) });
+    s.tone(0.7, 0.75, [[0, 95], [0.6, 135], [1, 70]], { wave: 'sawtooth', cut: 520, jit: 40, shape: [[0.5, 1], [1, 0]], vol: 0.2 }); // the whole pond
+    ping(1.4, 5200, 0.7); s.thump(1.4, 140, 48, 0.4, 0.5);
+    s.room('hall', 0.55);
+  });
 })();

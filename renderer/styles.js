@@ -1607,11 +1607,13 @@ const Styles = (() => {
   // ---------- putting a car together ----------
   // Draws body, driver and (unless other wheels are fitted) wheels. The canvas is already moved so
   // that 0,0 is the body's top left corner and one unit is one art pixel.
+  const at = (g, x, y, draw) => { g.save(); g.translate(x, y); draw(); g.restore(); };
   function paint(g, body, s, k) {
     const style = STYLES[body.style];
     const [w, h] = body.size;
     const take = Math.floor(s.time * style.fps) % style.takes;
-    const shape = baked(`${body.id}.${take}`, w, h, k, (c) => body.draw(c, take));
+    const up = body.headroom || 0; // for signs, masts and hats that go up past the usual spare room
+    const shape = baked(`${body.id}.${take}`, w, h + up, k, (c) => { c.translate(0, up); body.draw(c, take); });
     const driver = () => {
       if (!body.seat) return;
       driverAt(g, body.style, body.seat[0], body.seat[1], s, take, k);
@@ -1620,7 +1622,7 @@ const Styles = (() => {
     if (style.pose) style.pose(g, s, body); // some styles never stand quite still
     if (body.behind) body.behind(g, s, body.size, k);
     if (body.open && !body.foremost) driver();
-    lay(g, shape);
+    at(g, 0, -up, () => lay(g, shape));
     if (body.window) inside(g, body.window, driver);
     if (body.live) body.live(g, s, k);
     if (body.foremost) driver();
@@ -1717,6 +1719,6 @@ const Styles = (() => {
     return false;
   }
 
-  const api = { wheelhouse, BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, sculpt, blurred, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
+  const api = { wheelhouse, driverAt, BODIES, STYLES, add, set, kana, strokes, paint, wheel, puff, icon, fish, baked, lay, sculpt, blurred, tools: { P, oval, ink, dots, inside, down, glow, rng, lump, hash, noise, wrap, scenery, sweep, speedLines, TAU } };
   return api;
 })();

@@ -10,13 +10,17 @@ const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8')
 const lists = { horns: {}, shows: {}, fx: {} };
 const add = (list) => (id, loud, make, uses) => (list[id] = { loud, make, uses: [uses || []].flat() });
 const page = vm.createContext({ Sound: { addHorn: add(lists.horns), addShow: add(lists.shows), addFx: add(lists.fx) } });
-const files = ['shared/more.js', 'shared/items.js', 'renderer/recordings.js', 'renderer/band.js', 'renderer/horns.js', 'renderer/shows.js', 'renderer/fx.js'];
+const files = ['shared/more.js', 'shared/items.js', 'renderer/recordings.js', 'renderer/band.js', 'renderer/horns.js', 'renderer/shows.js', 'renderer/newshows.js', 'renderer/fx.js'];
 vm.runInContext(files.map(read).join('\n;') + '\n;globalThis.kept = { Items, Recordings };', page);
 const { Items, Recordings } = page.kept;
 const items = Object.values(Items.ITEMS);
 
 test('every horn has a sound', () => {
   for (const { id } of items.filter((i) => i.slot === 'horn')) assert.ok(lists.horns[id], `${id} is silent`);
+});
+
+test('every set horn says something of its own', () => {
+  for (const { id } of Items.STYLES) assert.ok(read('renderer/sound.js').includes(`'horn.${id}': `), `horn.${id} would just say BEEP`);
 });
 
 test('every signature move has a sound', () => {

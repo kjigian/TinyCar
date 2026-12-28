@@ -37,6 +37,8 @@ const Sound = (() => {
     'horn.cat': 'MEOW', 'horn.dog': 'WOOF WOOF', 'horn.sheep': 'BAAAA', 'horn.doorbell': 'DING DONG', 'horn.phone': 'RING RING', 'horn.whistle': 'TWEEET!', 'horn.spring': 'BOING!',
     'horn.ribbit': 'RIBBIT', 'horn.cuckoo': 'CUCKOO', 'horn.rooster': 'COCK A DOODLE DOO', 'horn.arcade': 'LEVEL UP!', 'horn.opera': 'LAAAAAA',
     'horn.clay': 'SPLOP!', 'horn.manga': 'DON DON!', 'horn.comic': 'KAPOW!', 'horn.marble': 'PLING', 'horn.aero': 'TA DAAA', 'horn.leaded': 'BONG BONG', 'horn.paper': 'POP!', 'horn.retro': 'BIP BIP BWEE!',
+    'horn.felt': 'ZIIIIP!', 'horn.toon': 'AH OO GAH!', 'horn.chalk': 'SKREEEEE', 'horn.foil': 'SQUEEEAK', 'horn.print': 'TOK TOK TOK',
+    'horn.scribe': 'TOOT TOOT TOO!', 'horn.sign': 'BZZT POP BZZZT', 'horn.studs': 'CLICK AAARGH!', 'horn.ascii': 'EH EH EH EH CHUNK', 'horn.frozen': 'CRRRK PEW CRACK',
   };
 
   // Nothing runs while it is quiet: the sound card is let go a few seconds after the last sound.

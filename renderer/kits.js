@@ -592,6 +592,8 @@
     },
   };
 
+  for (const [id, style] of Object.entries(Styles.STYLES)) if (style.kit) KITS[id] = style.kit; // the newer ones keep theirs in newkits.js
+
   const styleOf = (id) => (id && !id.startsWith('body.') && Items.ITEMS[id] ? Items.ITEMS[id].style : null);
 
   // One piece of a style's trail, ready for world.emit. x and y are where it should sit, in CSS pixels.
@@ -629,7 +631,7 @@
     });
     else {
       const { trail } = kit;
-      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], foil: [4, 1.25], print: [6, 1.25], retro: [7, 1.7] }[style];
+      const [n, scale] = { clay: [7, 2], manga: [4, 1.5], comic: [16, 1.6], marble: [8, 2], aero: [12, 1.9], leaded: [6, 1.7], paper: [6, 1.6], felt: [6, 1.15], toon: [5, 1.35], chalk: [4, 1.2], foil: [4, 1.25], print: [6, 1.25], retro: [7, 1.7] }[style] || kit.icon;
       for (let i = 0; i < n; i++) {
         const art = trail.drop(k * 2, i);
         const w = art.width / art.k - EDGE * 2;

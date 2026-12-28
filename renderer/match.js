@@ -573,14 +573,15 @@ const Match = (() => {
       }
       const old = id && last.get(id);
       if (spent > LIMIT && old && old.k === k && old.w === img.width && old.h === img.height) return old;
-      const lined = !STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt' && style !== 'chalk' && style !== 'print'; // their edges are thinner than a pixel, so they're added later
+      const lined = STYLES[style].lined ?? (!STYLES[style].sculpted && style !== 'leaded' && style !== 'paper' && style !== 'retro' && style !== 'felt' && style !== 'chalk' && style !== 'print'); // their edges are thinner than a pixel, so they're added later
       if (!shapes.has(img)) shapes.set(img, {});
       const s = (shapes.get(img)[lined] = shapes.get(img)[lined] || smooth(img, lined));
       const c = Sprites.canvas((img.width + PAD * 2) * k, (img.height + PAD * 2) * k);
       const g = c.getContext('2d');
       g.setTransform(k, 0, 0, k, PAD * k, PAD * k);
       g.imageSmoothingQuality = 'high';
-      MADE[style](g, s);
+      if (MADE[style]) MADE[style](g, s);
+      else STYLES[style].remake(g, s, { put, plain, only, PAD, M }); // the newer styles bring their own
       Object.assign(c, { k, w: img.width, h: img.height });
       mine[style] = c;
       spent += performance.now() - now;

@@ -196,11 +196,12 @@ const Drivers = (() => {
   function paint(style, g, who, x, y, look, mood, take = 0) {
     const s = SHAPES[who];
     if (!s) return void STYLES[style].frog(g, x, y, look, mood, take);
-    const line = LINE[style];
+    const line = LINE[style] || STYLES[style].line;
     s.parts.forEach(([shape, color], n) => {
       const [p, box] = outlineOf(shape, x, y);
-      FILL[style](g, p, box, color, n, take);
+      (FILL[style] || STYLES[style].coat)(g, p, box, color, n, take);
     });
+    if (STYLES[style].face) return void STYLES[style].face(g, x, y, look, mood, s);
     for (const [color, strokes] of s.flat || []) {
       for (const [a, b, c, d] of strokes) ink(g, P(`M${x + a} ${y + b}L${x + c} ${y + d}`), 0.5, style === 'manga' || style === 'marble' || style === 'toon' ? line : color);
     }
