@@ -33,12 +33,12 @@ once because it isn't signed: choose More info, then Run anyway. After that it u
   Search by name, or show only what's yours, missing or new
 - **Your own shop:** click the red sign in the garage and type a name, up to 18 letters
 - **Behind the counter:** whoever drives your car. They watch the mouse, tell you about the part you picked, and nod off if you leave
-- **Garage:** 782 parts to find, 23 combos, 13 sets, and 3 spares trade for a part you don't have, up to rare
+- **Garage:** 902 parts to find, 30 combos, 13 sets, and 3 spares trade for a part you don't have, up to rare
 
 | Rarity | Per crate | Parts |
 | --- | --- | --- |
-| Common | 54.7% | 292 |
-| Uncommon | 29.8% | 230 |
+| Common | 54.7% | 352 |
+| Uncommon | 29.8% | 290 |
 | Rare | 11.9% | 159 |
 | Epic | 3% | 54 |
 | Legendary | 0.6% | 42 |
@@ -175,7 +175,7 @@ every friend's computer.
 | `presses.js` | Tells separate presses from a held key |
 | `renderer/sprites.js` | Pixel art |
 | `renderer/parts.js` | The first everyday parts: their pictures and the small things they do |
-| `renderer/more.js`, `renderer/more-*.js` | The other 427, one file per kind of part, and the tools they're drawn with |
+| `renderer/more.js`, `renderer/more-*.js` | The other 547, one file per kind of part, and the tools they're drawn with |
 | `shared/emotes.js`, `renderer/emotes.js`, `talk/` | Emotes, and the little window for picking one or typing |
 | `shared/goals.js` | The achievements |
 | `renderer/big.js`, `big2.js`, `big3.js` | The second wave of legendaries and epics, with their shows |

@@ -471,6 +471,13 @@
     { id: 'festival', name: 'Summer Festival', parts: ['topper.foxmask', 'exhaust.fireworks'], note: 'Honk for the whole display.' },
     { id: 'ducks', name: 'Mother Found', parts: ['topper.duck', 'trail.ducklings'], note: 'Everyone answers at once.' },
     { id: 'lawn', name: 'Lawn Service', parts: ['wheels.saw', 'trail.leaves'], note: 'Leaves fly in every direction.' },
+    { id: 'crit', name: 'Critical Hit', parts: ['topper.natural20', 'trail.damage'], note: 'Honking hurts. The numbers prove it.' },
+    { id: 'jackpot', name: 'One More Game', parts: ['body.arcade', 'horn.insertcoin'], note: 'Honk and it pays out in tickets.' },
+    { id: 'dusty', name: 'Blow On It', parts: ['body.gamecart', 'exhaust.dusty'], note: 'Three times the dust. That should fix it.' },
+    { id: 'initiative', name: 'Roll for Initiative', parts: ['wheels.d20', 'trail.dice'], note: 'Honk to roll far too many dice.' },
+    { id: 'medic', name: 'Team Medic', parts: ['topper.healthbar', 'trail.healthpacks'], note: 'Honk and everybody gets hearts.' },
+    { id: 'boss', name: 'Boss Fight', parts: ['body.slimecube', 'horn.bossmusic'], note: 'It jumps when the music starts. Slime everywhere.' },
+    { id: 'quest', name: 'Quest Accepted', parts: ['topper.quest', 'trail.route'], note: 'Honk to accept. The reward is stars.' },
   ];
 
   // Epics and legendaries get the big reveal and a signature move when you honk.

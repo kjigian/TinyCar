@@ -495,6 +495,178 @@
     harborking | Harbor King | Number 7. There is no number 6.
   `);
 
+  // ---------- video games (renderer/more-games.js) ----------
+  add('body', 'common', `
+    gamecart | Game Cartridge | Did you try blowing on it?
+    handheld | Pocket Console | Four batteries. Two hours. Worth it.
+    floppy | Floppy Disk | Holds one and a half frogs.
+    console | Living Room Console | Five more minutes, it said, five hours ago.
+    pcmouse | Computer Mouse | Goes wherever you point it. Eventually.
+  `);
+  add('body', 'uncommon', `
+    arcade | Arcade Cabinet | The high score is just the word BUTT.
+    loading | Loading Screen | Tip: cars go faster when they are moving.
+    gamerchair | Gaming Chair | Terrible posture, incredible speed.
+    sixteen | Sixteen Color Car | Three of them are pink.
+    starfighter | Pixel Starfighter | Last hope of a galaxy with one screen.
+  `);
+  add('wheels', 'common', `
+    joystick | Joysticks | One of them drifts. You can guess which.
+    dpad | D-Pads | Up, up, down, down, and so on.
+    facebuttons | Face Buttons | Press any of them. They all jump.
+    power | Power Buttons | Have you tried turning it off and on again?
+    steering | Steering Wheels | Four steering wheels and nobody steering.
+  `);
+  add('wheels', 'uncommon', `
+    pixelround | Pixel Circles | As round as eight bits will allow.
+    knob | Volume Knobs | They all go to eleven.
+    cooldown | Cooldown Timers | Ready again in a moment. And again.
+    healthorb | Health Orbs | Half full. Your healer says half empty.
+    minimap | Mini Maps | You are here. You are always here.
+  `);
+  add('topper', 'common', `
+    quest | Quest Marker | I need ten frogs. Don't ask me why.
+    healthbar | Health Bar | Try not to bump into anyone.
+    lowbattery | Low Battery | It's been at one percent for a year.
+    extralife | Extra Life | Save it. You will save it until the credits.
+    playerone | Player One Arrow | For finding yourself in a crowd of one.
+  `);
+  add('topper', 'uncommon', `
+    headset | Gaming Headset | Someone's microphone is picking up a fan.
+    goggles | Virtual Reality Goggles | Believes it is a much larger car.
+    fairy | Tutorial Fairy | Has one tip. Has already told you.
+    pressstart | Press Start | It started an hour ago.
+    combo | Combo Counter | Nobody knows what it's counting.
+  `);
+  add('exhaust', 'common', `
+    dusty | Dusty Cartridge | Thirty years of carpet comes out.
+    keyboard | Rage Quit Keyboard | The space bar went first.
+    blaster | Pixel Blaster | Pew. That's the whole feature.
+    chips | Bag of Chips | Everything you touch is orange now.
+    powerstrip | Power Strip | Eleven things plugged into six holes.
+  `);
+  add('exhaust', 'uncommon', `
+    tickets | Ticket Dispenser | Nine hundred more for the pencil eraser.
+    bugs | Software Bugs | Known issue. Will not be fixed.
+    digipet | Digital Pet | It's hungry. It was hungry a minute ago.
+    eightbit | Eight-Bit Booster | Real fire has more colors than this.
+    circuit | Circuit Board | Runs on smoke. Stops when the smoke gets out.
+  `);
+  add('horn', 'common', `
+    mash | Button Mashing | It is a strategy.
+    insertcoin | Insert Coin | Just one more.
+    jump | Big Jump | Does not make you jump any higher.
+    wrong | Wrong Answer | So sorry. Here's a toaster.
+    gameover | Game Over | Continue? Nine. Eight. Seven.
+  `);
+  add('horn', 'uncommon', `
+    countdown | Countdown | Somebody always leaves on two.
+    bossmusic | Boss Music | Why did the room just get bigger?
+    lowhealth | Low Health | Will not stop until you find a sandwich.
+    achievement | Achievement | You honked! Two percent of drivers have this.
+    lobby | Lobby Music | Waiting for one more player since 2009.
+  `);
+  add('trail', 'common', `
+    dots | Snack Dots | For someone behind you with a big mouth.
+    pixels | Stray Pixels | They fell off something. Hopefully not the car.
+    pointers | Mouse Pointers | Click, click, click.
+    prompts | Button Prompts | Press A to continue. Press A. Press A.
+    checkpoints | Checkpoint Flags | You'll be back here in a minute.
+  `);
+  add('trail', 'uncommon', `
+    damage | Damage Numbers | The road never stood a chance.
+    xp | Experience Points | Driving in a straight line has taught you much.
+    errors | Error Messages | Something happened. OK.
+    healthpacks | Health Packs | Left right before the big scary door.
+    snake | Long Snake | Gets longer every time you believe in it.
+  `);
+
+  // ---------- dungeons (renderer/more-dungeon.js) ----------
+  add('body', 'common', `
+    barrel | Ale Barrel | Every adventure starts next to one.
+    minecart | Mine Cart | It only goes one way, and that way is down.
+    boulder | Big Boulder | Somebody took the wrong statue.
+    backpack | Adventurer's Backpack | Forty pounds of rope and one apple.
+    scroll | Old Scroll | Nobody at the table can read it.
+  `);
+  add('body', 'uncommon', `
+    goblincart | Goblin Cart | Built by goblins, for goblins, out of your cart.
+    siegeram | Siege Ram | The door was unlocked, by the way.
+    slimecube | Hungry Slime | The last driver is still in there somewhere.
+    spider | Giant Spider | Yes, I'm sure. Roll for it.
+    carpet | Magic Carpet | Flies very, very low.
+  `);
+  add('wheels', 'common', `
+    shield | Wooden Shields | Good against arrows. Poor against splinters.
+    millstone | Millstones | Grinds slowly, but it does grind.
+    barrellid | Barrel Lids | The rest of the barrel is upset.
+    waxseal | Wax Seals | Do not open until the next chapter.
+    rope | Coiled Rope | Fifty feet of it. You will never need it.
+  `);
+  add('wheels', 'uncommon', `
+    d20 | Twenty-Sided Dice | Every bump is a roll.
+    skull | Skulls | They were like that when we got here.
+    rune | Rune Stones | The big one means "this side up".
+    geode | Geodes | Boring on the outside. Same as most people.
+    vault | Vault Doors | Left, right, left. No, your other left.
+  `);
+  add('topper', 'common', `
+    torch | Torch | Burns forever. Don't think about it.
+    knighthelm | Knight's Helm | He can't see a thing in there.
+    strayarrow | Stray Arrow | Used to be an adventurer's.
+    bedroll | Bedroll | A long rest, then. Again.
+    jester | Jester Hat | The king laughed once, in spring.
+  `);
+  add('topper', 'uncommon', `
+    swordstone | Sword in the Stone | You're holding it wrong.
+    goblin | Tiny Goblin | He's with you now. You did this.
+    natural20 | Natural Twenty | You try to seduce the door. It works.
+    gargoyle | Gargoyle | Definitely just a statue.
+    spellbook | Open Spellbook | It turns its own pages when it's bored.
+  `);
+  add('exhaust', 'common', `
+    healing | Healing Potion | Tastes like cherries and regret.
+    bellows | Bellows | Huffs. Also puffs.
+    quiver | Quiver | You did not count your arrows. You never do.
+    drinkinghorn | Drinking Horn | Can't be put down until it's empty.
+    drain | Dungeon Drain | Do not split the party. Do not touch the drain.
+  `);
+  add('exhaust', 'uncommon', `
+    staff | Wizard Staff | He said he only had two spells left.
+    rathole | Rat Hole | Your first quest. Everyone's first quest.
+    urn | Cursed Urn | You opened it. Of course you opened it.
+    forge | Blacksmith's Forge | Sells swords. Buys nothing you have.
+    bottomless | Bottomless Bag | There's a ladder in here, and it isn't yours.
+  `);
+  add('horn', 'common', `
+    diceroll | Dice Roll | One of them went under the couch.
+    creak | Creaky Door | You wanted to go in quietly.
+    swords | Sword Fight | Nobody is winning.
+    bowshot | Bow and Arrow | Sounds like it hit something important.
+    gulp | Potion Gulp | It was the wrong bottle.
+  `);
+  add('horn', 'uncommon', `
+    angrygoblin | Angry Goblin | He wants to speak to whoever is in charge.
+    hurdygurdy | Hurdy-Gurdy | The bard found a new instrument. Sorry.
+    cheers | Cheers | To the ones who sat near the door.
+    rattle | Rattling Bones | Walks like a xylophone.
+    anvil | Anvil | He's been at that same horseshoe all day.
+  `);
+  add('trail', 'common', `
+    route | Treasure Route | X marks the spot. There are several spots.
+    cobbles | Cobblestones | The road builders are just behind you.
+    pages | Torn Pages | The one that explains the ending is missing.
+    dice | Rolling Dice | One, one, one, two.
+    bones | Old Bones | Somebody else's shortcut.
+  `);
+  add('trail', 'uncommon', `
+    torches | Torches | Lit just before anyone arrives, every time.
+    hands | Grabbing Hands | They only want to say hello.
+    spikes | Spike Trap | I did ask if you were checking for traps.
+    party | Adventuring Party | They have been arguing about the door for an hour.
+    babyslimes | Baby Slimes | They think you're their mother.
+  `);
+
   // ---------- winter holidays (renderer/more-winter.js) ----------
   add('body', 'common', `
     firtree | Fir Tree | Needles in the carpet until June.

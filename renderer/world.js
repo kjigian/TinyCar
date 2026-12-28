@@ -566,7 +566,7 @@ class Car {
     const x = this.x + this.pipe[0] * S;
     const y = this.y + (this.h / S - this.pipe[1] - 1) * S;
     const own = this.habit.exhaust;
-    const rate = own.rate ? (own.rate[0] + this.speed * own.rate[1]) * (this.combos.has('winter') ? 3 : 1) : {
+    const rate = own.rate ? (own.rate[0] + this.speed * own.rate[1]) * (this.combos.has('winter') || this.combos.has('dusty') ? 3 : 1) : {
       'exhaust.stock': 1.2 + this.speed * 12,
       'exhaust.bubbles': (1.5 + this.speed * 7) * (this.combos.has('spa') ? 3 : 1),
       'exhaust.stack': 1.6 + this.speed * 6,

@@ -149,6 +149,16 @@
     if (car.combos.has('ducks')) sound(() => [250, 400, 550, 700].forEach((at) => setTimeout(() => Sound.fx('quack'), at)));
     if (car.combos.has('farm')) world.burst(car.cx, car.y + 8, 22, () => ({ vx: (Math.random() - 0.5) * 380, vy: 120 + Math.random() * 190, fall: 420, life: 1.2, size: 2, color: any(['#ffd23f', '#d1921a', '#ffffff']), front: true }));
     if (car.combos.has('recital')) world.burst(car.cx, car.y + car.h * 0.6, 18, () => ({ vx: (Math.random() - 0.5) * 300, vy: 70 + Math.random() * 120, life: 1.6, art: any(Parts.ART.notes), front: true }));
+    const toss = (many, art, more) => world.burst(car.cx, car.y + car.h * 0.7, many, () => ({ vx: (Math.random() - 0.5) * 420, vy: 140 + Math.random() * 230, fall: 430, life: 1.7, art: any(art), front: true, ...more }));
+    if (car.combos.has('crit')) toss(7, Parts.ART.crits);
+    if (car.combos.has('jackpot')) toss(20, Parts.ART.tickets, { fall: 260, life: 2.2 });
+    if (car.combos.has('initiative')) toss(12, Parts.ART.dice);
+    if (car.combos.has('medic')) toss(14, [Parts.ART.heart], { fall: 30 });
+    if (car.combos.has('quest')) toss(16, [Sprites.star], { fall: 200 });
+    if (car.combos.has('boss')) {
+      car.hop(460);
+      world.burst(car.cx, car.y + 10, 26, () => ({ vx: (Math.random() - 0.5) * 460, vy: 60 + Math.random() * 220, fall: 520, life: 1.3, size: 3, color: any(['#6cbf4b', '#a6e07a', '#3f8a3a']), front: true }));
+    }
     if (own) {
       send({ t: 'fx', kind: 'honk' });
       desk.did('honks');
@@ -781,7 +791,7 @@
       }
       if (dare && dare.until) return takeDare();
       honk(mine, true, mine.bigParts.length && !mine.move ? 0.45 : 1); // quieter when there's a show to hear
-      if (!showOff() && !mine.airborne && !mine.move && !mine.combos.has('sleighride')) mine.hop(280);
+      if (!showOff() && !mine.airborne && !mine.move && !mine.combos.has('sleighride') && !mine.combos.has('boss')) mine.hop(280);
       return;
     }
     mine.lifted = false;
