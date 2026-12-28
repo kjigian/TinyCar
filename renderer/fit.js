@@ -2,7 +2,8 @@
 // it looks at the car's own outline and works out where the item goes.
 //   worn   on the driver's head if it's out in the open, otherwise on the roof
 //   hovers in the air over that same spot, with nothing under it
-//   the rest stand on the car. If there isn't enough roof under them, they get a roof rack.
+//   the rest stand on the car. If there isn't enough roof under them, they get a roof rack. On a car without a roof
+//          they stand behind the driver, or in front, and only if neither has room on a canopy over the driver
 const Fit = (() => {
   const { INK, canvas } = Sprites;
   const { painter, remember } = Sprites.tools;
@@ -78,7 +79,9 @@ const Fit = (() => {
         const xs = Array.from({ length: w }, (_, x) => x).filter((x) => rows.some((y) => y >= 0 && at(x, y)));
         return [xs[0] - Math.floor(w / 2), xs[xs.length - 1] - Math.floor(w / 2)];
       };
-      shapes.set(id, { all: ends(Array.from({ length: h }, (_, y) => y)), feet: ends([base, base - 1]), sunk: h - 1 - base });
+      const dots = [];
+      for (let y = 0; y <= base; y++) for (let x = 0; x < w; x++) if (at(x, y)) dots.push([x - Math.floor(w / 2), y - base]);
+      shapes.set(id, { all: ends(Array.from({ length: h }, (_, y) => y)), feet: ends([base, base - 1]), sunk: h - 1 - base, dots });
     }
     return shapes.get(id);
   }
@@ -111,12 +114,13 @@ const Fit = (() => {
     if (!art) return { x, y, rack: null };
     if (id === 'topper.stringlights') return { x, y, rack: null, strung: strung(body, line, head) };
 
-    const { all, feet, sunk } = shapeOf(id, art);
+    const { all, feet, sunk, dots } = shapeOf(id, art);
     const wide = feet[1] - feet[0] + 1;
     let over = false; // up on a rack above the driver
     if (onHead) {
-      over = wide > 11;
-      y = Math.min(y, head.y);
+      const spot = !HOVERS.has(id) && beside();
+      if (spot) return spot;
+      over = true;
     } else if (head) {
       // Beside the driver, not across its face.
       const [l, r] = [head.x - 1, head.x + HEAD];
@@ -124,22 +128,71 @@ const Fit = (() => {
         const left = x < head.x + HEAD / 2;
         const room = left ? l - first : last - r;
         if (all[1] - all[0] + 1 <= room + 3) x = left ? l - 1 - all[1] : r + 1 - all[0];
-        else over = true;
+        else {
+          const spot = !HOVERS.has(id) && beside();
+          if (spot) return spot;
+          over = true;
+        }
       }
     }
     if (HOVERS.has(id)) return over ? { x: head.x + HEAD / 2, y: Math.min(y, head.y - 2), rack: null } : { x, y, rack: null };
-    if (over) return racked(Math.round(clamp(head.x + HEAD / 2, first - feet[0] - 2, last - feet[1] + 2)), head.y - 1, true);
+    if (over) return racked(overhead(), head.y - 1, true);
+    if (head && !onHead) { // the car's usual spot, unless it's a mast or a point
+      const under = Array.from({ length: wide }, (_, i) => down(x + feet[0] + i));
+      const spot = Math.max(...under) - Math.min(...under) > 1 && beside();
+      if (spot) return spot;
+    }
     const flat = settle(x, y, feet);
     x = flat.x;
     y = flat.y + sunk;
     const hangs = (col) => down(col) - flat.y > 3;
-    if (wide >= 9 && !onHead && (hangs(x + feet[0]) || hangs(x + feet[1]))) return racked(x, flat.y, false);
+    if (head && (hangs(x + feet[0]) || hangs(x + feet[1]))) return racked(overhead(), head.y - 1, true);
+    if (wide >= 9 && (hangs(x + feet[0]) || hangs(x + feet[1]))) return racked(x, flat.y, false);
     return { x, y, rack: null };
+
+    // The best place to stand near the driver without hiding them: solid car all the way under it, not a tail or a feeler,
+    // and level enough. It goes as low as the lowest bit of car under it, so no corner is left in the air.
+    function beside() {
+      let best = null;
+      for (let sx = first - feet[0] + 1; sx <= last - feet[1] - 1; sx++) {
+        if (sx + feet[1] >= head.x - 1 && sx + feet[0] <= head.x + HEAD) continue; // that's the driver
+        const under = tops.slice(sx + feet[0], sx + feet[1] + 1);
+        const low = Math.max(...under);
+        const uneven = low - Math.min(...under);
+        if (low > 90 || uneven > 3 || low < head.y + 3) continue; // nor up on the car's own head
+        if (under.some((t, i) => [2, 4, 6].some((d) => !line.solid(sx + feet[0] + i, t + d)))) continue;
+        let hidden = 0;
+        for (const [dx, dy] of dots) {
+          const [cx, cy] = [sx + dx, low + dy];
+          if (cx >= head.x && cx < head.x + HEAD && cy >= head.y && cy < head.y + 9) hidden += 9; // the driver's face
+          else if (cx >= 0 && cx < tops.length && cy < tops[cx] + 1 && cy >= -10 && line.solid(cx, cy)) hidden += 1;
+          else if (cx >= first && cx <= last && cy > tops[cx] + 1 && dy < -3) hidden += 0.5; // the car's own face, neck or sail
+        }
+        if (hidden > 14) continue;
+        const middle = sx + (feet[0] + feet[1]) / 2;
+        const away = Math.abs(middle - head.x - HEAD / 2);
+        if (away > 26) continue;
+        const cost = away * 0.5 + uneven * 2 + hidden * 1.5 + (middle > head.x ? 6 : 0) + Math.max(0, low - head.y - 9) * 0.5;
+        if (!best || cost < best.cost) best = { cost, x: sx, y: low + 1 + sunk, rack: null };
+      }
+      return best && { x: best.x, y: best.y, rack: null };
+    }
+
+    // The middle of its feet over the driver, unless that puts it past the end of the car.
+    function overhead() {
+      return Math.round(clamp(head.x + HEAD / 2 - (wide < 9 ? (feet[0] + feet[1]) / 2 : 0), first - feet[0] - 2, Math.max(first - feet[0] - 2, last - feet[1] + 2)));
+    }
 
     // Down until something under it touches the car.
     function settle(sx, sy, [a, b]) {
       const under = Math.min(...Array.from({ length: b - a + 1 }, (_, i) => down(sx + a + i)));
       return { x: sx, y: under > sy && under < sy + 9 ? under : sy, rack: null };
+    }
+
+    function canopy(sx, top, legs) {
+      const l = Math.min(sx + feet[0], legs[0] - 2, head.x - 2);
+      const r = Math.max(sx + feet[1], legs[1] + 2, head.x + HEAD + 1);
+      return { x: sx, y: top + sunk, rack: { img: awning(r - l + 1, legs.map((c) => c - l), legs.map((c) => (tops[c] < 90 && tops[c] > head.y ? tops[c] : head.y + 7) - top + 2)), x: l, y: top } };
     }
 
     // A bar for it to stand on, with a leg at each end that reaches the car.
@@ -156,6 +209,7 @@ const Fit = (() => {
         a = a === null || a > head.x ? leg(head.x - 3, -1, first + 1) : a;
         b = b === null || b < head.x + HEAD ? leg(head.x + HEAD + 2, 1, last - 1) : b;
       }
+      if (above) return canopy(sx, top, [a === null ? Math.max(first, head.x - 2) : a, b === null ? Math.min(last, head.x + HEAD + 1) : b]);
       const legs = [a, b].filter((col, i, both) => col !== null && both.indexOf(col) === i);
       const l = Math.min(sx - 3, Math.max(sx + feet[0], first - 1), ...legs.map((c) => c - 2));
       const r = Math.max(sx + 3, Math.min(sx + feet[1], last + 1), ...legs.map((c) => c + 2));
@@ -170,6 +224,28 @@ const Fit = (() => {
       px('#c3c9d8', 1, 1, r - l - 1, 1);
       return { x: sx, y: top + sunk, rack: { img: c, x: l, y: top } };
     }
+  }
+
+  // A striped awning over the driver, on two thin poles.
+  function awning(wide, poles, deep) {
+    return remember(`awning${wide},${poles.join()},${deep.join()}`, () => {
+      const c = canvas(wide, Math.max(6, ...deep));
+      const px = painter(c);
+      poles.forEach((x, i) => {
+        px(INK, x - 1, 3, 3, deep[i] - 3);
+        px('#fff0d0', x, 3, 1, deep[i] - 3);
+      });
+      px(INK, 0, 0, wide, 4);
+      for (let x = 1; x < wide - 1; x++) {
+        const red = ((x - 1) >> 1) % 2 === 0;
+        px(red ? '#e8484f' : '#ffffff', x, 1, 1, 2);
+        if (red) {
+          px(INK, x, 4);
+          px('#b32c42', x, 3);
+        }
+      }
+      return c;
+    });
   }
 
   // Lights on two poles that stand on the car, wherever that is, and clear everything in between.
