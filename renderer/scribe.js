@@ -329,7 +329,7 @@
     if (arm) arm(g);
   });
   add('body.rabbitsiege', {
-    style: 'scribe', size: [49, 27], axles: [11, 37], rise: 9, seat: [24, -6.2], open: true, top: [24, -10.6], nose: [48, 20], pipe: [0, 22],
+    style: 'scribe', size: [49, 27], axles: [11, 37], rise: 9, seat: [24, -8.4], open: true, top: [24, -12.8], nose: [48, 20], pipe: [0, 22],
     behind(g, s, size, k) {
       g.save(); g.scale(0.85, 0.85);
       const w = Math.floor(s.time * 7) / 7;

@@ -146,7 +146,7 @@
   // ---------- cowboy boot ----------
   const BOOT = 'M6 -8C10 -5.6 18 -5.6 23 -8L24.6 7C30 10.4 40 9.6 47 13.4C51 15.6 51.6 19 50.6 21H20L18.4 19L14 24H6.6C8 16 8 4 6 -8Z';
   add('body.boot', {
-    style: 'sign', size: [54, 25], axles: [12, 42], rise: 9, seat: [14.4, -9], open: true, headroom: 4, top: [14.4, -13.6], nose: [52, 16], pipe: [3, 18],
+    style: 'sign', size: [54, 25], axles: [12, 42], rise: 9, seat: [14.4, -10.8], open: true, headroom: 6, top: [14.4, -15.4], nose: [52, 16], pipe: [3, 18],
     draw(c) { board(c, BOOT, 1.6); parts([[BOOT, PINK, 1], ['M9.4 -4.4C13 -3 17 -3 20.4 -4.4M10 0C13 1.2 17 1.2 20.8 0', YELLOW, 0.6], ['M15.4 4L16.4 6.6H19L17 8.4L17.8 11L15.4 9.4L13 11L13.8 8.4L11.8 6.6H14.4Z', YELLOW, 0.6], ['M27 12.6Q35 12.4 41 15.6M26 15.6Q34 15 40 18.4', BLUE, 0.6]])(c); },
     live(g, s) { const a = Sprites.pace(s, 3, 22); at(g, 4.6, 17.6, () => { tube(g, 'M4 0H0.4', WHITE, 1, 0.5); const f = Math.floor(a * 1.2) % 2; for (const [i, turn] of [0, 0.39].entries()) { const p = new Path2D(); for (let q = 0; q < 4; q++) { const b = turn + (q / 4) * Math.PI; p.moveTo(Math.cos(b) * 2.8 - 2, Math.sin(b) * 2.8); p.lineTo(-Math.cos(b) * 2.8 - 2, -Math.sin(b) * 2.8); } tube(g, p, MINT, f === i ? 1 : 0, 0.42); } }); },
   });

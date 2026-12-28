@@ -124,7 +124,7 @@
   // ---------- hello, world ----------
   add('body.helloworld', {
     style: 'ascii', size: [54, 19], axles: [12, 41], rise: 9, seat: [27, -4], open: true, top: [27, -8.6], nose: [53, 12], pipe: [0, 13],
-    draw(c) { type(c, ['.---------------------------.', '|                           |', '|  print("hello, world")    |', '|                           |', '|       > hello, world      |', "'---------------------------'"], ['ggggggggggggggggggggggggggggg', 'g                           g', 'g  cccccwyyyyyyyyyyyyyyw    g', 'g                           g', 'g       d wwwwwwwwwwwww     g', 'ggggggggggggggggggggggggggggg']); },
+    draw(c) { type(c, ['.---------------------------.', '|                           |', '|  print("hello, world")    |', '|                           |', '|      > hello, world       |', "'---------------------------'"], ['ggggggggggggggggggggggggggggg', 'g                           g', 'g  cccccwyyyyyyyyyyyyyyw    g', 'g                           g', 'g      d wwwwwwwwwwwww      g', 'ggggggggggggggggggggggggggggg']); },
     live(g, s) { if (Math.floor(s.time * 2.4) % 2) { g.fillStyle = INKS.w; g.fillRect(23 * CW, 4 * CH + 0.3, CW * 0.9, CH * 0.8); } },
   });
 
@@ -157,7 +157,7 @@
 
   // ---------- installer, nearly ----------
   add('body.installer', {
-    style: 'ascii', size: [58, 22], axles: [13, 45], rise: 9, seat: [45, 0], open: true, top: [45, -4.6], nose: [57, 15], pipe: [0, 15],
+    style: 'ascii', size: [58, 22], axles: [13, 45], rise: 9, seat: [45, -2.4], open: true, top: [45, -7], nose: [57, 15], pipe: [0, 15],
     draw(c) { type(c, ['.=======[ SETUP ]=========.', '|                          |___ ', '|  Installing hop.exe      |   |', '|  [                    ]  |   |', '|                          |[O]|', '|        [ Cancel? ]       |   |', "'=========================='---'"], ['bbbbbbbbbwwwwwbbbbbbbbbbbbb', 'b                          bbbb ', 'b  wwwwwwwwwwwwwwwwww      b   b', 'b  d                    d  b   b', 'b                          byyyb', 'b        yyyyyyyyyyy       b   b', 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'], { rim: '#3a6ac0' }); },
     live(g, s) {
       // Goes up fast, slows down, and spends the rest of its life on ninety-nine.
@@ -169,7 +169,7 @@
   // ---------- a frog that has something to say ----------
   const WISDOM = ['hop first.', 'eat the fly.', 'ribbit.', 'log off.', 'be the pond.', '404: legs'];
   add('body.fortune', {
-    style: 'ascii', size: [58, 25], axles: [13, 44], rise: 9, seat: [28, 3.6], open: true, top: [28, -1], nose: [57, 13], pipe: [0, 18],
+    style: 'ascii', size: [58, 25], axles: [13, 44], rise: 9, seat: [28, 1], open: true, top: [28, -3.6], nose: [57, 13], pipe: [0, 18],
     draw(c) { type(c, ['   .-.       .-.     ', '  ( @ )_____( @ )    ', ' /               \\   ', '(    \\_______/    )--.', ' \\  \\         /  /   |', '--)--)-------(--(----|', "'--------------------'"], ['   ggg       ggg     ', '  gwwwggggggggwwwg    ', ' g               g   ', 'g    ggggggggg    gggg', ' g  g         g  g   g', 'gggggggggggggggggggggg', 'dddddddddddddddddddddd'], { x: 15, y: 3 }); },
     live(g, s) {
       const n = Math.floor(s.time / 4.2) % WISDOM.length; const t = s.time % 4.2; const text = WISDOM[n].slice(0, Math.floor(t * 14)); if (t < 3.9 && text) { const w = WISDOM[n].length * CW * 0.86 + 3; const p = P(`M${1.6} -12H${w}Q${w + 1.6} -12 ${w + 1.6} -10.4V-7.4Q${w + 1.6} -5.8 ${w} -5.8H15L17.4 -1L10.6 -5.8H1.6Q0 -5.8 0 -7.4V-10.4Q0 -12 1.6 -12Z`); glass(g, p, GLASS, INKS.y); say(g, text, 1.6, -10.2, INKS.y, 0.86); }

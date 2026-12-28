@@ -180,7 +180,7 @@
 
   // ---------- one ice skate ----------
   add('body.iceskate', {
-    style: 'frozen', size: [58, 25], axles: [12, 44], rise: 9, seat: [15.4, -9.4], open: true, top: [15.4, -14], nose: [57, 15], pipe: [1, 12], headroom: 4,
+    style: 'frozen', size: [58, 25], axles: [12, 44], rise: 9, seat: [15.4, -11.2], open: true, top: [15.4, -15.8], nose: [57, 15], pipe: [1, 12], headroom: 6,
     draw(c) {
       ice(c, 'M4 21.4H50Q56 21.4 58.4 17.4Q60 21 57.4 24.8H4Z', { tint: '#a8c4e0', chisel: 0.3, clear: 0.96 }); ice(c, 'M9 17.6H15V22H9ZM38 17.6H45V22H38Z', { chisel: 0.2 });
       ice(c, 'M7 -9C11 -7 19 -7 23.6 -9L25 5C31 8 41 7.6 47 11C51 13 52 16.6 51 18.6H6C8 10 8.6 0 7 -9Z', { cell: 5.6 });
