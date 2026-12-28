@@ -712,9 +712,10 @@ function listen() {
     if (!got) return;
     loot.tally(save, 'trades');
     deliver([]);
-    const set = got.set && Items.STYLES.find((s) => s.id === got.set);
-    notice(`You got ${Items.ITEMS[got.item].name}.${set ? ` That finishes the ${set.name} set! Pick a background.` : ''}`);
+    if (garage) garage.webContents.send('garage-traded', got);
   });
+  // The garage makes no sound itself: the car does it, so there's one volume and one mute.
+  ipcMain.on('swap-sound', (_e, name) => ['swapin', 'swaptick', 'swapkick', 'prize', 'legendary'].includes(name) && act('sfx', name));
   ipcMain.on('gift', (_e, item, friendId) => {
     if (isItem(item) && loot.extras(save, item) && convoy.people.some((p) => p.id === friendId)) act('gift', friendId, item);
   });

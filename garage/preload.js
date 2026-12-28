@@ -10,6 +10,8 @@ contextBridge.exposeInMainWorld('garage', {
   seen: (ids) => ipcRenderer.send('seen', ids),
   shopName: (text) => ipcRenderer.send('shop-name', text),
   trade: () => ipcRenderer.send('trade'),
+  onTraded: (fn) => ipcRenderer.on('garage-traded', (_e, got) => fn(got)),
+  swapSound: (name) => ipcRenderer.send('swap-sound', name),
   gift: (item, friendId) => ipcRenderer.send('gift', item, friendId),
   mailPart: (item, friendId) => ipcRenderer.send('mail-send', friendId, { kind: 'gift', item }),
   menu: () => ipcRenderer.send('open-menu', 'friends'),

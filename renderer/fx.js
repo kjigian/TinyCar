@@ -48,6 +48,20 @@
   });
 
   // ---------- pranks ----------
+  // The swap machine in the garage.
+  fx('swapin', 0.25, (s) => { // a spare goes down the hopper
+    B.clunk(s, 0, 0.5);
+    B.tinkle(s, 0.06, 4, 0.05, 0.05);
+    B.clunk(s, 0.13, 0.25);
+  });
+  fx('swaptick', 0.7, (s) => B.tick(s, 0, 0.4, 1700));
+  fx('swapkick', 0.34, (s) => { // that did it
+    s.thump(0, 190, 60, 0.18, 0.8);
+    s.air(0, 0.05, 1500, { q: 0.5, shape: 'ring', vol: 0.8 });
+    B.clunk(s, 0.01, 0.6);
+    s.ring(0.2, 1568, 0.24, B.SMALLBELL);
+    s.room('room', 0.25);
+  });
   fx('pie', 0.252, (s) => {
     B.splat(s, 0, 0.7);
     s.air(0, 0.14, 1500, { q: 0.5, shape: 'ring', vol: 0.3 });

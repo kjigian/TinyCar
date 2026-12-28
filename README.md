@@ -165,6 +165,7 @@ every friend's computer.
 | `shared/items.js` | Every part, its rarity, and the combos |
 | `shared/trips.js` | Group road trips: the places, and how everyone's miles are added up without a server |
 | `shared/history.js` | What each car has done, and its badges |
+| `garage/swap.js` | Trading spares: the swap machine, and the card that shows what came out, up close and on your car |
 | `loot.js` | Drops, trades, gifts, souvenirs |
 | `main.js` | Windows, tray icon, saving |
 | `panel.js`, `panel/` | The menu window, and the shortcut that opens it |

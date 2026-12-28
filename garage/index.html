@@ -105,6 +105,23 @@
   </section>
 </div>
 
+<dialog id="swap" aria-labelledby="swapName">
+  <canvas id="swapShow" aria-hidden="true"></canvas>
+  <p id="swapSkip">Click to skip</p>
+  <div id="swapCard" class="box">
+    <h2 id="swapWhat"></h2>
+    <div class="views">
+      <div class="prize"><canvas id="swapPart" aria-hidden="true"></canvas></div>
+      <div class="road"><canvas id="swapCar" aria-hidden="true"></canvas><b>On your car</b></div>
+    </div>
+    <h3><span id="swapName"></span> <em class="tag" id="swapRarity"></em></h3>
+    <p id="swapNote"></p>
+    <div id="swapSet" hidden><p id="swapSetText"></p><div id="swapPieces"></div></div>
+    <p id="swapGave"></p>
+    <div class="acts" id="swapActs"></div>
+  </div>
+</dialog>
+
 <p id="notice" role="status"></p>
 <script src="../shared/more.js"></script>
 <script src="../shared/items.js"></script>
@@ -189,6 +206,7 @@
 <script src="../renderer/studsmoves.js"></script>
 <script src="../renderer/asciimoves.js"></script>
 <script src="../renderer/frozenmoves.js"></script>
+<script src="swap.js"></script>
 <script src="garage.js"></script>
 </body>
 </html>

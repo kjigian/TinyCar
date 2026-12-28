@@ -995,6 +995,23 @@
     noticeTimer = setTimeout(() => $('notice').classList.remove('show'), 4500);
   }
   garage.onNotice(say);
+  const swap = Swap({
+    state: () => state,
+    pieces: (style) => Items.SLOTS.map(({ id: slot }) => {
+      const its = slot === 'body' ? Items.STYLES.find((s) => s.id === style).bodies.map((b) => `body.${b}`) : [ALL.find((i) => i.style === style && i.slot === slot).id];
+      const id = its.find(has);
+      return { id: id || its[0], got: !!id };
+    }),
+    paint, pic, button, listOf,
+    wear(id) {
+      const { slot } = Items.ITEMS[id];
+      keeper.glad = performance.now() + 800;
+      garage.equip(slot, id);
+      openTab(slot, { pick: id });
+    },
+    backgrounds: (style) => openTab(SCENE, { pick: Items.STYLES.find((s) => s.id === style).bodies.map((b) => `body.${b}`).find(has) }),
+  });
+  garage.onTraded(swap);
   garage.onState((s) => {
     state = s;
     render();
@@ -1056,7 +1073,7 @@
     next.focus();
   });
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || page !== 'car' || !state) return;
+    if ($('swap').open || e.key !== 'Escape' || page !== 'car' || !state) return;
     if (!$('shopForm').hidden) {
       askSign(false);
       return void $('shop').focus();

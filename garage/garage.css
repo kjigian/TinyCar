@@ -263,6 +263,39 @@ tr.you td { background: var(--lit); color: var(--lit-text); }
 
 #notice { position: fixed; left: 50%; bottom: 165px; transform: translateX(-50%); z-index: 5; max-width: 80%; padding: 8px 16px 10px; background: var(--ink); color: #fff; box-shadow: 0 -3px var(--ink), 0 3px var(--ink), -3px 0 var(--ink), 3px 0 var(--ink); visibility: hidden; }
 #notice.show { visibility: visible; }
+/* ---- trading: the machine, then what came out of it ---- */
+#swap { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: var(--page-text); overflow: hidden; }
+#swap[open] { display: grid; place-items: center; }
+#swap::backdrop { background: rgba(12, 24, 30, 0.82); }
+#swapShow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#swapSkip { position: absolute; bottom: 18px; color: var(--page-soft); }
+#swapCard { --edge: var(--ink); position: relative; width: 612px; padding: 14px 18px 18px; text-align: center; box-shadow: 0 -3px var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 3px 0 var(--edge), inset 0 -6px var(--card-under), 9px 12px rgba(0, 0, 0, 0.35); }
+#swap.running #swapCard { visibility: hidden; }
+#swap:not(.running) #swapSkip { visibility: hidden; }
+#swap:not(.running) #swapCard { animation: land 0.24s steps(5); }
+#swap:not(.running) #swapShow { z-index: 1; } /* confetti falls in front */
+@keyframes land { from { transform: scale(0.82); } 60% { transform: scale(1.04); } }
+#swapWhat { font-size: var(--big); line-height: 36px; }
+.views { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 12px 3px 14px; }
+.views > div { position: relative; height: 171px; overflow: hidden; box-shadow: 0 0 0 3px var(--ink); }
+.views canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.prize { background: #173f42; }
+.road { background: linear-gradient(var(--ink), var(--ink)) 0 calc(100% - 18px) / 100% 3px no-repeat, linear-gradient(#76808a, #76808a) 0 100% / 100% 18px no-repeat, url('../assets/pics/ui.clouds.webp') 0 9px / 480px 120px repeat-x, url('../assets/pics/ui.hills.webp') 0 calc(100% - 18px) / 480px 102px repeat-x, #8fd0ec; image-rendering: pixelated; }
+.road b { position: absolute; left: 6px; top: 6px; padding: 0 7px 2px; background: var(--ink); color: #fff; }
+#swapCard h3 { font-size: var(--big); line-height: 34px; }
+#swapCard h3 .tag { font-size: 18.6667px; line-height: 20px; vertical-align: 7px; margin-left: 6px; }
+#swapNote { margin-top: 2px; }
+#swapGave { margin-top: 10px; color: var(--soft); }
+#swapSet { margin: 10px 3px 0; padding: 6px 9px 9px; background: var(--rule); }
+#swapSet.done { background: var(--go); color: #fff; }
+#swapPieces { display: flex; justify-content: center; gap: 6px; margin-top: 6px; }
+#swapPieces span { width: 66px; height: 36px; display: grid; place-items: center; background: var(--field); }
+#swapPieces span.now { background: var(--paint); box-shadow: 0 0 0 3px var(--ink); }
+#swapPieces span.no { background: var(--groove); }
+#swapPieces span.no img { filter: var(--ghost); }
+#swapPieces img { width: 60px; height: 30px; object-fit: contain; }
+#swapCard .acts { justify-content: center; max-width: none; min-height: 0; margin-top: 16px; }
+@media (prefers-reduced-motion: reduce) { #swap:not(.running) #swapCard { animation: none; } }
 /* In a small window the search goes under the sign. */
 @media (max-width: 1080px) {
   main { --side: 27px; --ceiling: 45px; }

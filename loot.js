@@ -154,15 +154,17 @@ function nextForSet(save) {
 // have to come out of a crate, or trading would hand them all over in the end.
 function trade(save, rand = Math.random) {
   if (totalExtras(save) < TRADE_COST) return null;
+  const gave = [];
   for (let i = 0; i < TRADE_COST; i++) {
     const most = Object.keys(save.owned).sort((a, b) => extras(save, b) - extras(save, a))[0];
     save.owned[most] -= 1;
+    gave.push(most);
   }
   const pool = droppable().filter((i) => !Items.isBig(i.id));
   const missing = pool.filter((i) => !save.owned[i.id]);
   const needed = nextForSet(save);
-  if (needed.length && rand() < SET_HELP) return grant(save, roll(rand, needed));
-  return grant(save, roll(rand, missing.length ? missing : pool));
+  if (needed.length && rand() < SET_HELP) return { ...grant(save, roll(rand, needed)), gave };
+  return { ...grant(save, roll(rand, missing.length ? missing : pool)), gave };
 }
 
 // ---------- achievements ----------

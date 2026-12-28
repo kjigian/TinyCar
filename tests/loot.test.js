@@ -31,6 +31,7 @@ test('drops never include starters or souvenirs, and rarities roughly match thei
 test('trading takes exactly 3 spares, keeps one of each, and gives something new', () => {
   const s = fresh({ owned: { 'body.mint': 3, 'topper.duck': 2, 'wheels.donut': 1 } });
   const got = loot.trade(s);
+  assert.equal(got.gave.length, loot.TRADE_COST); // the garage shows them going into the machine
   assert.ok(got.isNew);
   assert.equal(s.owned['body.mint'], 1);
   assert.equal(s.owned['topper.duck'], 1);
