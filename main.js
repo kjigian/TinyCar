@@ -12,6 +12,7 @@ const panel = require('./panel');
 const Trips = require('./shared/trips');
 const Items = require('./shared/items');
 const { has: hasEmote, cleanText } = require('./shared/emotes');
+const savefile = require('./savefile');
 const updates = require('./updates');
 const uninstall = require('./uninstall');
 
@@ -56,20 +57,10 @@ const DEFAULTS = {
 let save = null;
 const saveFile = () => path.join(app.getPath('userData'), 'settings.json');
 
+let rescued = null; // the day of the copy we had to go back to, if the save was damaged
 function load() {
-  let stored = {};
-  try {
-    stored = JSON.parse(fs.readFileSync(saveFile(), 'utf8'));
-  } catch (err) {
-    // First run is normal. A damaged file is kept aside so progress isn't silently lost.
-    if (err.code !== 'ENOENT') {
-      try {
-        fs.copyFileSync(saveFile(), saveFile() + '.damaged');
-      } catch {
-        // Nothing more to do; start fresh.
-      }
-    }
-  }
+  const { save: stored, from } = savefile.read(saveFile());
+  if (from && from !== 'save') rescued = from;
   save = loot.repair({ ...DEFAULTS, ...stored });
   if (!/^[a-z0-9]{8,32}$/.test(save.playerId || '')) save.playerId = crypto.randomBytes(8).toString('hex');
   if (!goodSize(save.size)) save.size = DEFAULTS.size;
@@ -104,11 +95,16 @@ function newCode() {
   return Array.from({ length: 6 }, () => letters[crypto.randomInt(letters.length)]).join('');
 }
 
+const BACK_UP_EVERY = 10 * 60 * 1000;
+let backedUp = 0;
 function store() {
   try {
-    const tmp = saveFile() + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(save, null, 2));
-    fs.renameSync(tmp, saveFile());
+    const text = JSON.stringify(save, null, 2);
+    savefile.write(saveFile(), text);
+    if (Date.now() - backedUp > BACK_UP_EVERY) {
+      savefile.backUp(saveFile(), text);
+      backedUp = Date.now();
+    }
   } catch (err) {
     console.error('Could not save:', err.message);
   }
@@ -789,6 +785,7 @@ if (!app.requestSingleInstanceLock()) {
     createStrip();
     if (firstRun || smoke.on) openGarage();
     if (updated) win.webContents.once('did-finish-load', () => setTimeout(() => act('updated', app.getVersion()), 3000));
+    if (rescued) win.webContents.once('did-finish-load', () => setTimeout(() => act('tip', `SAVE WAS DAMAGED. BACK TO ${rescued}`), 6000));
     if (!save.toldMenu && panel.keys().works && !smoke.on) {
       setTimeout(() => {
         act('tip', `PRESS ${save.hotkey ? save.hotkey.replace('Control', 'CTRL').replace(/\+/g, ' + ').toUpperCase() : ''} FOR THE MENU`);

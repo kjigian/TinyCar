@@ -154,7 +154,7 @@ go too. The only thing left is the Tiny-Car-Setup file you downloaded.
 
 ## Your save
 
-Everything is saved in `%APPDATA%\Tiny Car\settings.json`. To use your own PeerJS server, quit the
+Everything is saved in `%APPDATA%\Tiny Car\settings.json`. The `backups` folder beside it has a copy from each of the last 7 days you played, used by itself if the save is ever damaged. To use your own PeerJS server, quit the
 app and set `"signalServer": { "host": "...", "port": 443, "path": "/", "secure": true }` there, on
 every friend's computer.
 
